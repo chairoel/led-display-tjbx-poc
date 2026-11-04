@@ -1,0 +1,257 @@
+package com.tije.led.poc.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.tije.led.poc.App
+import com.tije.led.poc.domain.adapter.LEDAdapter
+import com.tije.led.poc.domain.adapter.SimpleTextAdapter
+import com.tije.led.poc.domain.model.AdapterType
+import com.tije.led.poc.domain.model.Bx5ScreenConfig
+import com.tije.led.poc.domain.model.LogEntry
+import com.tije.led.poc.domain.model.TextColor
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+class MainViewModel(private val app: App) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(MainUiState())
+    val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
+
+    private var currentAdapter: LEDAdapter? = null
+
+    init {
+        refreshPorts()
+        collectLogs()
+    }
+
+    // ========== Connection ==========
+
+    fun refreshPorts() {
+        val ports = app.serialPortManager.listPorts()
+        _uiState.update { it.copy(availablePorts = ports) }
+    }
+
+    fun setSelectedPort(port: String) {
+        _uiState.update { it.copy(selectedPort = port) }
+    }
+
+    fun setBaudRate(baudRate: Int) {
+        _uiState.update { it.copy(baudRate = baudRate) }
+    }
+
+    fun setAdapterType(type: AdapterType) {
+        // Disconnect jika sedang connected
+        if (_uiState.value.connectionStatus == ConnectionStatus.CONNECTED) {
+            disconnect()
+        }
+        _uiState.update { it.copy(adapterType = type) }
+    }
+
+    fun connect() {
+        val state = _uiState.value
+        if (state.selectedPort.isBlank()) {
+            _uiState.update {
+                it.copy(
+                    connectionStatus = ConnectionStatus.ERROR,
+                    connectionError = "Please select a port",
+                )
+            }
+            return
+        }
+
+        _uiState.update { it.copy(connectionStatus = ConnectionStatus.CONNECTING) }
+
+        viewModelScope.launch {
+            // Create adapter berdasarkan type
+            val adapter = when (state.adapterType) {
+                AdapterType.SIMPLE_TEXT -> SimpleTextAdapter(app.serialPortManager)
+                AdapterType.BX_5 -> SimpleTextAdapter(app.serialPortManager) // TODO: Phase 3
+            }
+            currentAdapter = adapter
+
+            val result = adapter.connect(
+                portName = state.selectedPort,
+                baudRate = state.baudRate,
+                screenConfig = if (state.adapterType == AdapterType.BX_5) state.bx5Config else null,
+            )
+
+            result.fold(
+                onSuccess = {
+                    _uiState.update {
+                        it.copy(
+                            connectionStatus = ConnectionStatus.CONNECTED,
+                            connectionError = "",
+                        )
+                    }
+                },
+                onFailure = { e ->
+                    _uiState.update {
+                        it.copy(
+                            connectionStatus = ConnectionStatus.ERROR,
+                            connectionError = e.message ?: "Connection failed",
+                        )
+                    }
+                },
+            )
+        }
+    }
+
+    fun disconnect() {
+        viewModelScope.launch {
+            currentAdapter?.disconnect()
+            currentAdapter = null
+            _uiState.update {
+                it.copy(
+                    connectionStatus = ConnectionStatus.DISCONNECTED,
+                    connectionError = "",
+                )
+            }
+        }
+    }
+
+    // ========== Send Text ==========
+
+    fun sendText() {
+        val adapter = currentAdapter ?: return
+        val payload = _uiState.value.buildPayload()
+
+        _uiState.update { it.copy(isSending = true) }
+
+        viewModelScope.launch {
+            val result = adapter.sendText(payload)
+            result.fold(
+                onSuccess = {
+                    _uiState.update {
+                        it.copy(
+                            isSending = false,
+                            lastSendResult = SendResult(
+                                success = true,
+                                message = "Sent successfully",
+                            ),
+                        )
+                    }
+                },
+                onFailure = { e ->
+                    _uiState.update {
+                        it.copy(
+                            isSending = false,
+                            lastSendResult = SendResult(
+                                success = false,
+                                message = e.message ?: "Send failed",
+                            ),
+                        )
+                    }
+                },
+            )
+        }
+    }
+
+    // ========== Indoor Section ==========
+
+    fun setIndoorStatic(text: String) {
+        _uiState.update { it.copy(indoorStatic = text) }
+    }
+
+    fun setIndoorDynamic(text: String) {
+        _uiState.update { it.copy(indoorDynamic = text) }
+    }
+
+    fun setIndoorStaticColor(color: TextColor) {
+        _uiState.update { it.copy(indoorStaticColor = color) }
+    }
+
+    fun setIndoorDynamicColor(color: TextColor) {
+        _uiState.update { it.copy(indoorDynamicColor = color) }
+    }
+
+    fun setIndoorEnabled(enabled: Boolean) {
+        _uiState.update { it.copy(indoorEnabled = enabled) }
+    }
+
+    // ========== Side Section ==========
+
+    fun setSideStatic(text: String) {
+        _uiState.update { it.copy(sideStatic = text) }
+    }
+
+    fun setSideDynamic(text: String) {
+        _uiState.update { it.copy(sideDynamic = text) }
+    }
+
+    fun setSideStaticColor(color: TextColor) {
+        _uiState.update { it.copy(sideStaticColor = color) }
+    }
+
+    fun setSideDynamicColor(color: TextColor) {
+        _uiState.update { it.copy(sideDynamicColor = color) }
+    }
+
+    fun setSideEnabled(enabled: Boolean) {
+        _uiState.update { it.copy(sideEnabled = enabled) }
+    }
+
+    // ========== Front/Rear Section ==========
+
+    fun setFrontStatic(text: String) {
+        _uiState.update { it.copy(frontStatic = text) }
+    }
+
+    fun setFrontDynamic(text: String) {
+        _uiState.update { it.copy(frontDynamic = text) }
+    }
+
+    fun setFrontStaticColor(color: TextColor) {
+        _uiState.update { it.copy(frontStaticColor = color) }
+    }
+
+    fun setFrontDynamicColor(color: TextColor) {
+        _uiState.update { it.copy(frontDynamicColor = color) }
+    }
+
+    fun setFrontEnabled(enabled: Boolean) {
+        _uiState.update { it.copy(frontEnabled = enabled) }
+    }
+
+    // ========== BX-5 Config (Phase 3) ==========
+
+    fun setBx5Config(config: Bx5ScreenConfig) {
+        _uiState.update { it.copy(bx5Config = config) }
+    }
+
+    // ========== Log ==========
+
+    private fun collectLogs() {
+        viewModelScope.launch {
+            app.serialPortManager.logFlow.collect { entry ->
+                _uiState.update { state ->
+                    // Keep max 500 entries
+                    val newLogs = (state.logEntries + entry).takeLast(500)
+                    state.copy(logEntries = newLogs)
+                }
+            }
+        }
+    }
+
+    fun setLogFilter(filter: LogEntry.LogDirection?) {
+        _uiState.update { it.copy(logFilter = filter) }
+    }
+
+    fun clearLogs() {
+        _uiState.update { it.copy(logEntries = emptyList()) }
+    }
+
+    // ========== Cleanup ==========
+
+    override fun onCleared() {
+        super.onCleared()
+        currentAdapter?.let {
+            // Fire and forget disconnect
+            viewModelScope.launch {
+                it.disconnect()
+            }
+        }
+    }
+}
