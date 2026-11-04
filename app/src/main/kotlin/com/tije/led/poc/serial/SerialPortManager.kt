@@ -109,4 +109,20 @@ class SerialPortManager(
      * Check if serial port is currently open/connected.
      */
     val isConnected: Boolean get() = controller.isOpen
+
+    /**
+     * Emit a status log entry.
+     * Used by adapters to log protocol-level events.
+     */
+    fun emitStatus(message: String) {
+        _logFlow.tryEmit(LogEntry.status(message))
+    }
+
+    /**
+     * Emit an error log entry.
+     * Used by adapters to log error events.
+     */
+    fun emitError(message: String) {
+        _logFlow.tryEmit(LogEntry.error(message))
+    }
 }

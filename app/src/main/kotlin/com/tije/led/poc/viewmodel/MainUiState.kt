@@ -48,7 +48,8 @@ data class MainUiState(
     // Status
     val isSending: Boolean = false,
     val lastSendResult: SendResult? = null,
-    val pingResult: PingResult? = null,
+    val isPinging: Boolean = false,
+    val lastPingResult: PingResult? = null,
 
     // Log
     val logEntries: List<LogEntry> = emptyList(),

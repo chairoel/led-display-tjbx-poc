@@ -3,8 +3,9 @@ package com.tije.led.poc.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tije.led.poc.App
+import com.tije.led.poc.domain.adapter.Bx5Adapter
 import com.tije.led.poc.domain.adapter.LEDAdapter
-import com.tije.led.poc.domain.adapter.SimpleTextAdapter
+import com.tije.led.poc.domain.adapter.PingResult
 import com.tije.led.poc.domain.model.AdapterType
 import com.tije.led.poc.domain.model.Bx5ScreenConfig
 import com.tije.led.poc.domain.model.LogEntry
@@ -65,11 +66,8 @@ class MainViewModel(private val app: App) : ViewModel() {
         _uiState.update { it.copy(connectionStatus = ConnectionStatus.CONNECTING) }
 
         viewModelScope.launch {
-            // Create adapter berdasarkan type
-            val adapter = when (state.adapterType) {
-                AdapterType.SIMPLE_TEXT -> SimpleTextAdapter(app.serialPortManager)
-                AdapterType.BX_5 -> SimpleTextAdapter(app.serialPortManager) // TODO: Phase 3
-            }
+            // Create adapter berdasarkan type menggunakan App.createAdapter()
+            val adapter = app.createAdapter(state.adapterType)
             currentAdapter = adapter
 
             val result = adapter.connect(
@@ -215,10 +213,131 @@ class MainViewModel(private val app: App) : ViewModel() {
         _uiState.update { it.copy(frontEnabled = enabled) }
     }
 
-    // ========== BX-5 Config (Phase 3) ==========
+    // ========== BX-5 Config ==========
 
     fun setBx5Config(config: Bx5ScreenConfig) {
         _uiState.update { it.copy(bx5Config = config) }
+    }
+
+    fun setBx5Width(width: Int) {
+        _uiState.update { it.copy(bx5Config = it.bx5Config.copy(width = width)) }
+    }
+
+    fun setBx5Height(height: Int) {
+        _uiState.update { it.copy(bx5Config = it.bx5Config.copy(height = height)) }
+    }
+
+    fun setBx5FontSize(fontSize: Int) {
+        _uiState.update { it.copy(bx5Config = it.bx5Config.copy(fontSize = fontSize)) }
+    }
+
+    fun setBx5ColorType(colorType: Int) {
+        _uiState.update { it.copy(bx5Config = it.bx5Config.copy(colorType = colorType)) }
+    }
+
+    fun setBx5ControllerAddress(address: Int) {
+        _uiState.update { it.copy(bx5Config = it.bx5Config.copy(controllerAddress = address)) }
+    }
+
+    fun setBx5ScrollSpeed(speed: Int) {
+        _uiState.update { it.copy(bx5Config = it.bx5Config.copy(scrollSpeed = speed)) }
+    }
+
+    // ========== Quick Actions ==========
+
+    /**
+     * Ping the LED controller.
+     * Updates lastPingResult in UI state.
+     */
+    fun ping() {
+        val adapter = currentAdapter ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isPinging = true) }
+            val result = adapter.ping()
+            result.fold(
+                onSuccess = { pingResult ->
+                    _uiState.update {
+                        it.copy(
+                            isPinging = false,
+                            lastPingResult = pingResult,
+                        )
+                    }
+                },
+                onFailure = { e ->
+                    _uiState.update {
+                        it.copy(
+                            isPinging = false,
+                            lastPingResult = PingResult(
+                                isConnected = false,
+                                controllerType = "Error: ${e.message}",
+                            ),
+                        )
+                    }
+                },
+            )
+        }
+    }
+
+    /**
+     * Turn screen ON (BX-5 only).
+     */
+    fun screenOn() {
+        val adapter = currentAdapter as? Bx5Adapter ?: return
+        viewModelScope.launch {
+            adapter.turnOn().fold(
+                onSuccess = {
+                    _uiState.update {
+                        it.copy(
+                            lastSendResult = SendResult(
+                                success = true,
+                                message = "Screen turned ON",
+                            ),
+                        )
+                    }
+                },
+                onFailure = { e ->
+                    _uiState.update {
+                        it.copy(
+                            lastSendResult = SendResult(
+                                success = false,
+                                message = "Screen ON failed: ${e.message}",
+                            ),
+                        )
+                    }
+                },
+            )
+        }
+    }
+
+    /**
+     * Turn screen OFF (BX-5 only).
+     */
+    fun screenOff() {
+        val adapter = currentAdapter as? Bx5Adapter ?: return
+        viewModelScope.launch {
+            adapter.turnOff().fold(
+                onSuccess = {
+                    _uiState.update {
+                        it.copy(
+                            lastSendResult = SendResult(
+                                success = true,
+                                message = "Screen turned OFF",
+                            ),
+                        )
+                    }
+                },
+                onFailure = { e ->
+                    _uiState.update {
+                        it.copy(
+                            lastSendResult = SendResult(
+                                success = false,
+                                message = "Screen OFF failed: ${e.message}",
+                            ),
+                        )
+                    }
+                },
+            )
+        }
     }
 
     // ========== Log ==========
