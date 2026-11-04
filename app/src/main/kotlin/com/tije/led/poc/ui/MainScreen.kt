@@ -104,6 +104,7 @@ fun MainScreen(
                         onFrontDynamicColorChange = viewModel::setFrontDynamicColor,
                         onFrontEnabledChange = viewModel::setFrontEnabled,
                         onSendClick = viewModel::sendText,
+                        onLoadPreset = viewModel::loadSamplePreset,
                     )
 
                     Screen.CONFIG -> ConfigScreen(
@@ -114,6 +115,9 @@ fun MainScreen(
                         onRefreshPorts = viewModel::refreshPorts,
                         onConnect = viewModel::connect,
                         onDisconnect = viewModel::disconnect,
+                        onPing = viewModel::ping,
+                        onScreenOn = viewModel::screenOn,
+                        onScreenOff = viewModel::screenOff,
                     )
 
                     Screen.LOG -> LogScreen(

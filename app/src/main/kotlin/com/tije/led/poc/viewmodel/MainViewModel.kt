@@ -9,6 +9,7 @@ import com.tije.led.poc.domain.adapter.PingResult
 import com.tije.led.poc.domain.model.AdapterType
 import com.tije.led.poc.domain.model.Bx5ScreenConfig
 import com.tije.led.poc.domain.model.LogEntry
+import com.tije.led.poc.domain.model.SamplePreset
 import com.tije.led.poc.domain.model.TextColor
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -48,7 +49,13 @@ class MainViewModel(private val app: App) : ViewModel() {
         if (_uiState.value.connectionStatus == ConnectionStatus.CONNECTED) {
             disconnect()
         }
-        _uiState.update { it.copy(adapterType = type) }
+        // Auto-set baud rate ke default untuk adapter yang dipilih
+        _uiState.update {
+            it.copy(
+                adapterType = type,
+                baudRate = type.defaultBaudRate,
+            )
+        }
     }
 
     fun connect() {
@@ -211,6 +218,34 @@ class MainViewModel(private val app: App) : ViewModel() {
 
     fun setFrontEnabled(enabled: Boolean) {
         _uiState.update { it.copy(frontEnabled = enabled) }
+    }
+
+    // ========== Sample Data Presets ==========
+
+    /**
+     * Load sample preset ke semua field.
+     * Mengisi indoor/side/front static/dynamic text dan color sesuai preset.
+     */
+    fun loadSamplePreset(preset: SamplePreset) {
+        _uiState.update {
+            it.copy(
+                // Indoor
+                indoorStatic = preset.indoorStatic,
+                indoorDynamic = preset.indoorDynamic,
+                indoorStaticColor = preset.indoorStaticColor,
+                indoorDynamicColor = preset.indoorDynamicColor,
+                // Side
+                sideStatic = preset.sideStatic,
+                sideDynamic = preset.sideDynamic,
+                sideStaticColor = preset.sideStaticColor,
+                sideDynamicColor = preset.sideDynamicColor,
+                // Front/Rear
+                frontStatic = preset.frontStatic,
+                frontDynamic = preset.frontDynamic,
+                frontStaticColor = preset.frontStaticColor,
+                frontDynamicColor = preset.frontDynamicColor,
+            )
+        }
     }
 
     // ========== BX-5 Config ==========

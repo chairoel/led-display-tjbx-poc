@@ -7,6 +7,9 @@ import kotlinx.coroutines.flow.SharedFlow
 
 /**
  * Result dari ping command ke LED controller.
+ *
+ * Untuk BX-5, response menyertakan info baud rate hardware dari ReturnPingStatus.Baudrate.
+ * Ini bisa dipakai untuk verifikasi bahwa baud rate app sama dengan baud rate controller.
  */
 data class PingResult(
     val isConnected: Boolean,
@@ -17,6 +20,7 @@ data class PingResult(
     val colorType: Int = 0,
     val brightness: Int = 0,
     val isOn: Boolean = false,
+    val baudRate: Int = 0, // Baud rate yang di-set di controller (dari ping response)
 )
 
 /**

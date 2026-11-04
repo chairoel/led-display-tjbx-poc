@@ -95,6 +95,7 @@ class Bx5Adapter(
                                         ?: screenConfig.colorType,
                                     brightness = parsed.brightness,
                                     isOn = parsed.isOn,
+                                    baudRate = parsed.baudrate, // Baud rate dari controller
                                 ),
                             )
                         }
