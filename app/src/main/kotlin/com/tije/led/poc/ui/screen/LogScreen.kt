@@ -129,7 +129,7 @@ fun LogScreen(
                         .padding(8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    items(logEntries, key = { it.timestamp }) { entry ->
+                    items(logEntries, key = { it.id }) { entry ->
                         LogEntryItem(entry = entry)
                     }
                 }
