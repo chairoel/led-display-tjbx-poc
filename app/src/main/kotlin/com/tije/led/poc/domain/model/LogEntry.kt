@@ -3,8 +3,10 @@ package com.tije.led.poc.domain.model
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicLong
 
 data class LogEntry(
+    val id: Long = nextId(),
     val timestamp: Long = System.currentTimeMillis(),
     val direction: LogDirection,
     val rawData: ByteArray? = null,
@@ -19,6 +21,10 @@ data class LogEntry(
         rawData?.joinToString(" ") { "%02X".format(it) } ?: ""
 
     companion object {
+        private val ids = AtomicLong()
+
+        private fun nextId(): Long = ids.incrementAndGet()
+
         fun tx(data: ByteArray) = LogEntry(direction = LogDirection.TX, rawData = data)
         fun rx(data: ByteArray) = LogEntry(direction = LogDirection.RX, rawData = data)
         fun status(msg: String) = LogEntry(direction = LogDirection.STATUS, message = msg)
@@ -28,12 +34,13 @@ data class LogEntry(
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other !is LogEntry) return false
-        return timestamp == other.timestamp && direction == other.direction &&
+        return id == other.id && timestamp == other.timestamp && direction == other.direction &&
             rawData.contentEquals(other.rawData) && message == other.message
     }
 
     override fun hashCode(): Int {
-        var result = timestamp.hashCode()
+        var result = id.hashCode()
+        result = 31 * result + timestamp.hashCode()
         result = 31 * result + direction.hashCode()
         result = 31 * result + (rawData?.contentHashCode() ?: 0)
         result = 31 * result + message.hashCode()
