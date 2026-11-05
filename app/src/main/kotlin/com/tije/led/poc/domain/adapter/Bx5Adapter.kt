@@ -11,6 +11,7 @@ import com.tije.led.poc.protocol.bx5.Bx5MessageHeader
 import com.tije.led.poc.protocol.bx5.Bx5ProgramFile
 import com.tije.led.poc.protocol.bx5.Bx5ResponseParser
 import com.tije.led.poc.protocol.bx5.ErrorType
+import com.tije.led.poc.protocol.bx5.FileType
 import com.tije.led.poc.protocol.bx5.ParsedResponse
 import com.tije.led.poc.protocol.bx5.ProgramLockType
 import com.tije.led.poc.protocol.bx5.TextCaptionArea
@@ -21,14 +22,23 @@ import kotlinx.coroutines.flow.SharedFlow
 /**
  * LED adapter untuk ONBON BX-5 binary protocol.
  *
- * Mengimplementasi full WriteProgram flow:
- * 1. ProgramLock(UNLOCK)
- * 2. Ping (verify connection)
- * 3. GetMemVolume (check space)
- * 4. DeletePrograms
- * 5. Render text → Bitmap → Encode → BxProgramFile
- * 6. StartFileTransf → WriteFileBlock loop → EndFileTransf
- * 7. ProgramLock(SAVE_NO_POWER)
+ * Flow berdasarkan log console TJBX.exe real (4 Nov 2026):
+ *
+ * Connect:
+ *   - ProgramLock(UNLOCK)
+ *   - Ping
+ *
+ * WriteProgram (per-screen):
+ *   1. SFT — StartFileTransf
+ *   2. RDB — ReadDirBlock (check existing files)
+ *   3. GMV — GetMemVolume (verify memory)
+ *   4. SWF — StartWriteFile ← BARU
+ *   5. WFB — WriteFileBlock loop
+ *   6. EFT — EndFileTransf
+ *   → write program success
+ *
+ * Disconnect:
+ *   - ProgramLock(SAVE_NO_POWER)
  *
  * Baud rate: 57600 (sesuai TJBX.exe)
  */
@@ -66,7 +76,29 @@ class Bx5Adapter(
         frameBuilder = Bx5FrameBuilder(header)
 
         // Connect to serial port (BX-5 default baud rate is 57600)
-        return serialPortManager.connect(portName, baudRate)
+        val result = serialPortManager.connect(portName, baudRate)
+        if (result.isFailure) return result
+
+        // Post-connect: Unlock + Ping (sekali saja, berdasarkan log TJBX.exe real)
+        val builder = frameBuilder ?: return result
+
+        emitStatus("Unlocking program...")
+        sendCommand(builder, Bx5Commands.buildProgramLock(ProgramLockType.UNLOCK))
+        delay(interCommandDelayMs)
+
+        emitStatus("Pinging controller...")
+        val pingResult = ping()
+        pingResult.fold(
+            onSuccess = { info ->
+                emitStatus("Ping OK: ${info.controllerType}")
+            },
+            onFailure = {
+                emitStatus("Ping warning: ${it.message}")
+            },
+        )
+        delay(interCommandDelayMs)
+
+        return Result.success(Unit)
     }
 
     override suspend fun ping(): Result<PingResult> {
@@ -143,35 +175,7 @@ class Bx5Adapter(
             ?: return Result.failure(IllegalStateException("Not connected"))
 
         return try {
-            // Step 1: Unlock program
-            emitStatus("Unlocking program...")
-            sendCommand(builder, Bx5Commands.buildProgramLock(ProgramLockType.UNLOCK))
-                .onFailure { return Result.failure(it) }
-            delay(interCommandDelayMs)
-
-            // Step 2: Ping (verify connection)
-            emitStatus("Verifying connection...")
-            val pingResult = ping().getOrNull()
-            if (pingResult?.isConnected != true) {
-                return Result.failure(Bx5ProtocolException("Connection verification failed"))
-            }
-            delay(interCommandDelayMs)
-
-            // Step 3: Get memory volume
-            emitStatus("Checking memory...")
-            val memResult = getMemoryVolume(builder)
-            if (memResult.isFailure) {
-                emitStatus("Warning: Could not check memory, continuing anyway...")
-            }
-            delay(interCommandDelayMs)
-
-            // Step 4: Delete old programs
-            emitStatus("Deleting old programs...")
-            sendCommand(builder, Bx5Commands.buildFileDelete("P000.PRG"))
-            // Ignore delete errors (file may not exist)
-            delay(interCommandDelayMs)
-
-            // Step 5: Generate program file from payload
+            // Generate program file from payload
             emitStatus("Generating program file...")
             val areas = buildTextCaptionAreas(payload)
             if (areas.isEmpty()) {
@@ -186,21 +190,13 @@ class Bx5Adapter(
                 colorType = screenConfig.colorType,
             )
 
-            // Step 6: Transfer file
-            emitStatus("Transferring program file: ${programFile.fileName}")
+            // Execute WriteProgram flow (sesuai log TJBX.exe real)
+            // Flow: SFT → RDB → GMV → SWF → WFB → EFT
+            // ProgramLock sudah dipanggil saat connect, Save saat disconnect
             transferProgramFile(builder, programFile)
                 .onFailure { return Result.failure(it) }
 
-            // Step 7: Save program (non-volatile)
-            emitStatus("Saving program...")
-            delay(interCommandDelayMs)
-            sendCommand(builder, Bx5Commands.buildProgramLock(ProgramLockType.SAVE_NO_POWER))
-                .onFailure {
-                    // Try to save even if previous steps had warnings
-                    emitStatus("Warning: Save command failed, but transfer may have succeeded")
-                }
-
-            emitStatus("Program sent successfully!")
+            emitStatus("Screen 1: write program success.")
             Result.success(Unit)
         } catch (e: Exception) {
             emitError("SendText failed: ${e.message}")
@@ -229,6 +225,12 @@ class Bx5Adapter(
     }
 
     override suspend fun disconnect() {
+        // Save program sebelum disconnect (sesuai log TJBX.exe real)
+        frameBuilder?.let { builder ->
+            emitStatus("Saving program to flash...")
+            sendCommand(builder, Bx5Commands.buildProgramLock(ProgramLockType.SAVE_NO_POWER))
+        }
+
         frameBuilder?.resetSequence()
         frameBuilder = null
         serialPortManager.disconnect()
@@ -295,6 +297,12 @@ class Bx5Adapter(
         }
     }
 
+    /**
+     * Transfer program file ke controller.
+     *
+     * Flow sesuai log TJBX.exe real (4 Nov 2026):
+     * SFT → RDB → GMV → SWF → WFB → EFT → write program success
+     */
     private suspend fun transferProgramFile(
         builder: Bx5FrameBuilder,
         programFile: com.tije.led.poc.protocol.bx5.ProgramFileData,
@@ -303,15 +311,52 @@ class Bx5Adapter(
         val fileData = programFile.data
         val fileLen = fileData.size
 
-        // StartFileTransf
-        emitStatus("Starting transfer: $fileName ($fileLen bytes)")
+        // Step 1: SFT — StartFileTransf
+        emitStatus("Screen 1: SFT.")
         sendCommand(
             builder,
             Bx5Commands.buildStartFileTransf(fileName, fileLen, overwrite = true),
         ).onFailure { return Result.failure(it) }
         delay(interCommandDelayMs)
 
-        // WriteFileBlock loop
+        // Step 2: RDB — ReadDirBlock (check existing files)
+        emitStatus("Screen 1: RDB.")
+        sendCommand(builder, Bx5Commands.buildStartReadDir(FileType.PROGRAM))
+        // Ignore result — informational only, sesuai TJBX.exe
+        delay(interCommandDelayMs)
+
+        // Step 3: GMV — GetMemVolume
+        emitStatus("Screen 1: GMV.")
+        val memResult = getMemoryVolume(builder)
+        memResult.fold(
+            onSuccess = { memVolume ->
+                if (memVolume.availableBytes < fileLen) {
+                    return Result.failure(
+                        Bx5ProtocolException(
+                            "MEM not enough: need $fileLen bytes, " +
+                            "available ${memVolume.availableBytes}",
+                        ),
+                    )
+                }
+            },
+            onFailure = {
+                emitStatus("GMV: Warning — could not check memory, continuing...")
+            },
+        )
+        delay(interCommandDelayMs)
+
+        // Step 4: SWF — StartWriteFile (BARU! berdasarkan log TJBX.exe)
+        emitStatus("Screen 1: SWF.")
+        sendCommand(
+            builder,
+            Bx5Commands.buildStartWriteFile(fileName, fileLen),
+        ).onFailure {
+            // Jika SWF gagal, coba tanpa SWF (fallback untuk controller yang tidak support)
+            emitStatus("SWF: Command failed (cmd 0x13 not supported?), trying direct write...")
+        }
+        delay(interCommandDelayMs)
+
+        // Step 5: WFB — WriteFileBlock (loop)
         var offset = 0
         var blockNum = 0
         while (offset < fileLen) {
@@ -320,7 +365,9 @@ class Bx5Adapter(
             val blockData = fileData.copyOfRange(offset, offset + blockSize)
 
             blockNum++
-            emitStatus("Sending block $blockNum: offset=$offset, size=$blockSize")
+            if (blockNum == 1) {
+                emitStatus("Screen 1: WFB.")
+            }
 
             sendCommand(builder, Bx5Commands.buildWriteFileBlock(offset, blockData))
                 .onFailure { return Result.failure(it) }
@@ -329,8 +376,8 @@ class Bx5Adapter(
             delay(interCommandDelayMs)
         }
 
-        // EndFileTransf
-        emitStatus("Ending transfer...")
+        // Step 6: EFT — EndFileTransf
+        emitStatus("Screen 1: EFT.")
         sendCommand(builder, Bx5Commands.buildEndFileTransf())
             .onFailure { return Result.failure(it) }
 

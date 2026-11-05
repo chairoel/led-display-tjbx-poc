@@ -43,6 +43,7 @@ object Bx5Commands {
     private const val CMD_START_FILE_TRANSF: Byte = 0x10
     private const val CMD_WRITE_FILE_BLOCK: Byte = 0x11
     private const val CMD_END_FILE_TRANSF: Byte = 0x12
+    private const val CMD_START_WRITE_FILE: Byte = 0x13  // SWF — berdasarkan log TJBX.exe real
 
     // -------------------------------------------------------------------------
     // LED Commands Implementation
@@ -203,6 +204,40 @@ object Bx5Commands {
             cmdGroup = CMD_GROUP_OFS,
             cmd = CMD_END_FILE_TRANSF,
             data = byteArrayOf(),
+        )
+    }
+
+    /**
+     * Build StartWriteFile command (SWF).
+     * Dipanggil setelah StartFileTransf dan sebelum WriteFileBlock.
+     *
+     * Berdasarkan log TJBX.exe: SFT → RDB → GMV → SWF → WFB → EFT
+     * SWF menandai bahwa data siap ditulis ke flash
+     * setelah directory dan memory sudah diverifikasi.
+     *
+     * CATATAN: Command ID 0x13 adalah best guess berdasarkan sequential numbering.
+     * Jika controller reject (NACK), alternatif: 0x14, 0x20.
+     *
+     * @param fileName File name yang akan ditulis
+     * @param fileLen Total file length in bytes
+     */
+    fun buildStartWriteFile(
+        fileName: String,
+        fileLen: Int,
+    ): ByteArray {
+        val data = mutableListOf<Byte>()
+
+        // File name (16 bytes, null-padded)
+        data.addAll(Bx5ByteUtils.fixedLengthString(fileName, 16).toList())
+
+        // File length (4 bytes LE)
+        data.addAll(Bx5ByteUtils.toIntLE(fileLen).toList())
+
+        return buildCommand(
+            rtnReq = 0x01,
+            cmdGroup = CMD_GROUP_OFS,
+            cmd = CMD_START_WRITE_FILE,
+            data = data.toByteArray(),
         )
     }
 
