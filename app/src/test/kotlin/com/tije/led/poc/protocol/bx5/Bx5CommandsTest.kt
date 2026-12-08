@@ -184,4 +184,13 @@ class Bx5CommandsTest {
         // Filename at offset 5
         assertEquals('P'.code.toByte(), delete[5])
     }
+
+    @Test
+    fun `commandName maps known command ids`() {
+        assertEquals("Ping", Bx5Commands.commandName(Bx5Commands.buildPing()))
+        assertEquals("SFT", Bx5Commands.commandName(Bx5Commands.buildStartFileTransf("P000", 10)))
+        assertEquals("WFB", Bx5Commands.commandName(Bx5Commands.buildWriteFileBlock(0, byteArrayOf(1))))
+        assertEquals("EFT", Bx5Commands.commandName(Bx5Commands.buildEndFileTransf()))
+        assertEquals("SWF", Bx5Commands.commandName(Bx5Commands.buildStartWriteFile("P000", 10)))
+    }
 }

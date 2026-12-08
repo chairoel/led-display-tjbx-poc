@@ -18,11 +18,29 @@ package com.tije.led.poc.protocol.bx5
 @Suppress("MagicNumber")
 object Bx5ResponseParser {
 
+    private const val TAG = "Bx5RxParse"
+
     /** Minimum response size: header (15) + status/error/reserved (3) + CRC (2) */
     private const val MIN_RESPONSE_SIZE = 20
 
     /** Response data starts after header (15 bytes) */
     private const val RESPONSE_DATA_OFFSET = 15
+
+    /**
+     * True bila buffer (masih dalam bentuk escaped, seperti yang datang dari serial)
+     * sudah berisi satu frame utuh: panjang minimum terpenuhi dan CRC-16 cocok.
+     */
+    fun isCompleteFrame(escaped: ByteArray): Boolean {
+        if (escaped.isEmpty()) return false
+        // Strip SOF wrapper: [A5][LenLo][LenHi][escaped payload...]
+        val payload = stripWrapper(escaped)
+        val unescaped = Bx5ByteUtils.unescape(payload)
+        if (unescaped.size < MIN_RESPONSE_SIZE) return false
+        val crcOk = Bx5Checksum.verifyCrc(unescaped)
+        android.util.Log.d(TAG, "isCompleteFrame: raw=${escaped.size}B payload=${payload.size}B" +
+            " unescaped=${unescaped.size}B crcOk=$crcOk")
+        return crcOk
+    }
 
     /**
      * Parse raw response data.
@@ -31,8 +49,11 @@ object Bx5ResponseParser {
      * @return Parsed response or error
      */
     fun parseResponse(rawData: ByteArray): ParsedResponse {
+        android.util.Log.d(TAG, "parseResponse: ${rawData.size}B")
+
         // Check minimum size
         if (rawData.size < MIN_RESPONSE_SIZE) {
+            android.util.Log.w(TAG, "  too short: ${rawData.size} < $MIN_RESPONSE_SIZE")
             return ParsedResponse.Error(
                 errorType = "INVALID_SIZE",
                 message = "Response too short: ${rawData.size} bytes",
@@ -41,6 +62,7 @@ object Bx5ResponseParser {
 
         // Verify CRC
         if (!Bx5Checksum.verifyCrc(rawData)) {
+            android.util.Log.w(TAG, "  CRC mismatch!")
             return ParsedResponse.CrcError
         }
 
@@ -48,17 +70,21 @@ object Bx5ResponseParser {
         val header = try {
             Bx5MessageHeader.deserialize(rawData)
         } catch (e: Exception) {
+            android.util.Log.e(TAG, "  header parse failed: ${e.message}")
             return ParsedResponse.Error(
                 errorType = "HEADER_PARSE",
                 message = "Failed to parse header: ${e.message}",
             )
         }
+        android.util.Log.d(TAG, "  header: src=0x%02X dst=0x%02X seq=${header.msgSeq}".format(
+            header.srcAddr, header.dstAddr))
 
         // Data without CRC (last 2 bytes)
         val dataWithoutCrc = rawData.copyOf(rawData.size - 2)
 
         // Response data starts after header
         if (dataWithoutCrc.size <= RESPONSE_DATA_OFFSET) {
+            android.util.Log.w(TAG, "  no response data after header")
             return ParsedResponse.Error(
                 errorType = "NO_RESPONSE_DATA",
                 message = "No response data after header",
@@ -66,15 +92,18 @@ object Bx5ResponseParser {
         }
 
         val responseData = dataWithoutCrc.copyOfRange(RESPONSE_DATA_OFFSET, dataWithoutCrc.size)
+        android.util.Log.d(TAG, "  responseData (${responseData.size}B): " +
+            responseData.take(30).joinToString(" ") { "%02X".format(it) })
 
         // Parse status (first byte of response data)
         val status = responseData[0]
         val errorByte = if (responseData.size > 1) responseData[1] else 0
-        // val reserved = if (responseData.size > 2) responseData[2] else 0
+        android.util.Log.d(TAG, "  status=0x%02X error=0x%02X".format(status, errorByte))
 
         // Check for NACK
         if (status == 0x01.toByte()) {
             val errorType = ErrorType.fromByte(errorByte)
+            android.util.Log.w(TAG, "  → NACK: ${errorType.name} (${errorType.description})")
             return ParsedResponse.Nack(errorType)
         }
 
@@ -82,22 +111,33 @@ object Bx5ResponseParser {
         // Response payload starts at offset 3 (after status, error, reserved)
         val payloadOffset = 3
         if (responseData.size <= payloadOffset) {
-            // Simple ACK without payload
+            android.util.Log.d(TAG, "  → ACK (simple, no payload)")
             return ParsedResponse.Ack
         }
 
         val payload = responseData.copyOfRange(payloadOffset, responseData.size)
+        android.util.Log.d(TAG, "  payload (${payload.size}B): " +
+            payload.take(40).joinToString(" ") { "%02X".format(it) })
 
         // Try to detect response type based on payload structure
         return when {
             // PingStatus: has specific fields
-            isPingStatusResponse(payload) -> parsePingStatus(payload)
+            isPingStatusResponse(payload) -> {
+                android.util.Log.d(TAG, "  → detected PingStatus")
+                parsePingStatus(payload)
+            }
 
             // MemVolume: 8 bytes (2x 4-byte integers)
-            payload.size == 8 -> parseMemVolume(payload)
+            payload.size == 8 -> {
+                android.util.Log.d(TAG, "  → detected MemVolume (8B)")
+                parseMemVolume(payload)
+            }
 
             // Default: generic ACK with data
-            else -> ParsedResponse.AckWithData(payload)
+            else -> {
+                android.util.Log.d(TAG, "  → AckWithData (${payload.size}B)")
+                ParsedResponse.AckWithData(payload)
+            }
         }
     }
 
@@ -209,6 +249,34 @@ object Bx5ResponseParser {
                 message = "Failed to parse MemVolume: ${e.message}",
             )
         }
+    }
+
+    /**
+     * Strip SOF wrapper dari response.
+     *
+     * Response format: [0xA5][LenLo][LenHi][escaped payload...]
+     * Return hanya escaped payload tanpa SOF + length header.
+     * Kalau format tidak cocok (misal tidak diawali A5), return data apa adanya.
+     */
+    fun stripWrapper(data: ByteArray): ByteArray {
+        if (data.size >= 3 && data[0] == 0xA5.toByte()) {
+            val declaredLen = (data[1].toInt() and 0xFF) or
+                ((data[2].toInt() and 0xFF) shl 8)
+            val payload = data.copyOfRange(3, data.size)
+            android.util.Log.d(TAG, "stripWrapper: SOF found, declaredLen=$declaredLen," +
+                " actualPayload=${payload.size}B")
+            return payload
+        }
+        // Fallback: strip leading A5 bytes (kalau controller kirim preamble multi-A5)
+        var start = 0
+        while (start < data.size && data[start] == 0xA5.toByte()) {
+            start++
+        }
+        if (start > 0) {
+            android.util.Log.d(TAG, "stripWrapper: stripped $start leading A5 bytes (no length header)")
+            return data.copyOfRange(start, data.size)
+        }
+        return data
     }
 }
 

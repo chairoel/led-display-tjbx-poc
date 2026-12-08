@@ -43,6 +43,7 @@ fun ConfigScreen(
     onConnect: () -> Unit,
     onDisconnect: () -> Unit,
     onPing: () -> Unit,
+    onDiagnosticPing: () -> Unit,
     onScreenOn: () -> Unit,
     onScreenOff: () -> Unit,
     modifier: Modifier = Modifier,
@@ -170,6 +171,7 @@ fun ConfigScreen(
                 isConnected = isConnected,
                 isPinging = uiState.isPinging,
                 onPing = onPing,
+                onDiagnosticPing = onDiagnosticPing,
                 onScreenOn = onScreenOn,
                 onScreenOff = onScreenOff,
             )
@@ -229,6 +231,7 @@ private fun QuickActionsSection(
     isConnected: Boolean,
     isPinging: Boolean,
     onPing: () -> Unit,
+    onDiagnosticPing: () -> Unit,
     onScreenOn: () -> Unit,
     onScreenOff: () -> Unit,
     modifier: Modifier = Modifier,
@@ -281,6 +284,26 @@ private fun QuickActionsSection(
                 ) {
                     Text("⬛ OFF")
                 }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            OutlinedButton(
+                onClick = onDiagnosticPing,
+                enabled = isConnected && !isPinging,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = Color(0xFFFF9800),
+                ),
+            ) {
+                if (isPinging) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.width(16.dp).height(16.dp),
+                        strokeWidth = 2.dp,
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                }
+                Text("🔬 DIAGNOSTIC (try all formats)")
             }
         }
     }

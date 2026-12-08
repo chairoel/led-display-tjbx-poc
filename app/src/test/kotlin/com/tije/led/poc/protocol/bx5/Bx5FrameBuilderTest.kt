@@ -1,6 +1,7 @@
 package com.tije.led.poc.protocol.bx5
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -95,5 +96,13 @@ class Bx5FrameBuilderTest {
                 unescaped[headerSize + i],
             )
         }
+    }
+
+    @Test
+    fun `isCompleteFrame accepts a crc-valid frame and rejects a truncated one`() {
+        val frame = Bx5FrameBuilder.createDefault().buildFrame(Bx5Commands.buildPing())
+
+        assertTrue(Bx5ResponseParser.isCompleteFrame(frame))
+        assertFalse(Bx5ResponseParser.isCompleteFrame(frame.copyOf(frame.size / 2)))
     }
 }

@@ -25,8 +25,11 @@ data class LogEntry(
 
         private fun nextId(): Long = ids.incrementAndGet()
 
-        fun tx(data: ByteArray) = LogEntry(direction = LogDirection.TX, rawData = data)
-        fun rx(data: ByteArray) = LogEntry(direction = LogDirection.RX, rawData = data)
+        fun tx(data: ByteArray, message: String = "") =
+            LogEntry(direction = LogDirection.TX, rawData = data, message = message)
+
+        fun rx(data: ByteArray, message: String = "") =
+            LogEntry(direction = LogDirection.RX, rawData = data, message = message)
         fun status(msg: String) = LogEntry(direction = LogDirection.STATUS, message = msg)
         fun error(msg: String) = LogEntry(direction = LogDirection.ERROR, message = msg)
     }

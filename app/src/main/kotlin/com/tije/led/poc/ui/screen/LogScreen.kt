@@ -155,33 +155,38 @@ private fun LogEntryItem(
         LogEntry.LogDirection.ERROR -> "❌ " to LogErrorColor
     }
 
-    val content = when {
-        entry.rawData != null -> entry.formatHex()
-        else -> entry.message
-    }
-
-    Row(
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Text(
-            text = entry.formatTimestamp(),
-            style = MaterialTheme.typography.bodySmall,
-            fontFamily = FontFamily.Monospace,
-            color = Color.Gray,
-        )
-        Text(
-            text = " $directionText",
-            style = MaterialTheme.typography.bodySmall,
-            fontFamily = FontFamily.Monospace,
-            color = textColor,
-        )
-        Text(
-            text = content,
-            style = MaterialTheme.typography.bodySmall,
-            fontFamily = FontFamily.Monospace,
-            color = textColor,
-            maxLines = 2,
-        )
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = entry.formatTimestamp(),
+                style = MaterialTheme.typography.bodySmall,
+                fontFamily = FontFamily.Monospace,
+                color = Color.Gray,
+            )
+            Text(
+                text = " $directionText",
+                style = MaterialTheme.typography.bodySmall,
+                fontFamily = FontFamily.Monospace,
+                color = textColor,
+            )
+            if (entry.message.isNotBlank()) {
+                Text(
+                    text = entry.message,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontFamily = FontFamily.Monospace,
+                    color = textColor,
+                )
+            }
+        }
+        if (entry.rawData != null) {
+            Text(
+                text = entry.formatHex(),
+                style = MaterialTheme.typography.bodySmall,
+                fontFamily = FontFamily.Monospace,
+                color = textColor,
+            )
+        }
     }
 }
 

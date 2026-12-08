@@ -1,5 +1,6 @@
 package com.tije.led.poc.viewmodel
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tije.led.poc.App
@@ -120,26 +121,61 @@ class MainViewModel(private val app: App) : ViewModel() {
     // ========== Send Text ==========
 
     fun sendText() {
-        val adapter = currentAdapter ?: return
-        val payload = _uiState.value.buildPayload()
+        val state = _uiState.value
+        val adapter = currentAdapter
+
+        // ── DEBUG: Log full state sebelum kirim ──
+        Log.i(TAG, "┌─────────────────────────────────────────────────")
+        Log.i(TAG, "│ VM.sendText() CALLED")
+        Log.i(TAG, "│ adapter=${adapter?.adapterName ?: "NULL"}")
+        Log.i(TAG, "│ adapterType=${state.adapterType}  port=${state.selectedPort}  baud=${state.baudRate}")
+        Log.i(TAG, "│ connectionStatus=${state.connectionStatus}")
+        Log.i(TAG, "│ bx5Config: ${state.bx5Config.width}x${state.bx5Config.height}" +
+            "  color=${state.bx5Config.colorType}" +
+            "  fontSize=${state.bx5Config.fontSize}" +
+            "  addr=${state.bx5Config.controllerAddress}" +
+            "  speed=${state.bx5Config.scrollSpeed}")
+        Log.i(TAG, "│ Indoor:  en=${state.indoorEnabled} static=\"${state.indoorStatic}\" dynamic=\"${state.indoorDynamic}\" color=${state.indoorStaticColor}")
+        Log.i(TAG, "│ Side:    en=${state.sideEnabled} static=\"${state.sideStatic}\" dynamic=\"${state.sideDynamic}\" color=${state.sideStaticColor}")
+        Log.i(TAG, "│ Front:   en=${state.frontEnabled} static=\"${state.frontStatic}\" dynamic=\"${state.frontDynamic}\" color=${state.frontStaticColor}")
+        Log.i(TAG, "└─────────────────────────────────────────────────")
+
+        if (adapter == null) {
+            Log.e(TAG, "sendText ABORTED: adapter is null (not connected)")
+            app.serialPortManager.emitError("Kirim dibatalkan: belum terkoneksi")
+            _uiState.update {
+                it.copy(lastSendResult = SendResult(success = false, message = "Belum terkoneksi"))
+            }
+            return
+        }
+        val payload = state.buildPayload()
+        Log.d(TAG, "Payload built: indoor.en=${payload.indoor.enabled} side.en=${payload.side.enabled} front.en=${payload.frontRear.enabled}")
+        app.serialPortManager.emitStatus(
+            "Mulai kirim · ${state.adapterType.label} · ${state.selectedPort} @ ${state.baudRate}",
+        )
 
         _uiState.update { it.copy(isSending = true) }
 
         viewModelScope.launch {
+            val startMs = System.currentTimeMillis()
             val result = adapter.sendText(payload)
+            val elapsedMs = System.currentTimeMillis() - startMs
             result.fold(
                 onSuccess = {
+                    Log.i(TAG, "✅ sendText SUCCESS in ${elapsedMs}ms")
+                    app.serialPortManager.emitStatus("Kirim selesai (${elapsedMs}ms)")
                     _uiState.update {
                         it.copy(
                             isSending = false,
                             lastSendResult = SendResult(
                                 success = true,
-                                message = "Sent successfully",
+                                message = "Sent successfully (${elapsedMs}ms)",
                             ),
                         )
                     }
                 },
                 onFailure = { e ->
+                    Log.e(TAG, "❌ sendText FAILED in ${elapsedMs}ms: ${e.message}", e)
                     _uiState.update {
                         it.copy(
                             isSending = false,
@@ -152,6 +188,10 @@ class MainViewModel(private val app: App) : ViewModel() {
                 },
             )
         }
+    }
+
+    companion object {
+        private const val TAG = "MainVM"
     }
 
     // ========== Indoor Section ==========
@@ -244,6 +284,9 @@ class MainViewModel(private val app: App) : ViewModel() {
                 frontDynamic = preset.frontDynamic,
                 frontStaticColor = preset.frontStaticColor,
                 frontDynamicColor = preset.frontDynamicColor,
+                indoorEnabled = preset.indoorStatic.isNotBlank() || preset.indoorDynamic.isNotBlank(),
+                sideEnabled = preset.sideStatic.isNotBlank() || preset.sideDynamic.isNotBlank(),
+                frontEnabled = preset.frontStatic.isNotBlank() || preset.frontDynamic.isNotBlank(),
             )
         }
     }
@@ -279,6 +322,27 @@ class MainViewModel(private val app: App) : ViewModel() {
     }
 
     // ========== Quick Actions ==========
+
+    /**
+     * Run diagnostic ping: tries all frame formats and addresses.
+     */
+    fun diagnosticPing() {
+        val adapter = currentAdapter as? Bx5Adapter ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isPinging = true) }
+            val report = adapter.diagnosticPing()
+            Log.i(TAG, "Diagnostic report:\n$report")
+            _uiState.update {
+                it.copy(
+                    isPinging = false,
+                    lastSendResult = SendResult(
+                        success = false,
+                        message = "Diagnostic done — check Log tab",
+                    ),
+                )
+            }
+        }
+    }
 
     /**
      * Ping the LED controller.

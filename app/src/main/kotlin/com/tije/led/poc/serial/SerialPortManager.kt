@@ -1,14 +1,15 @@
 package com.tije.led.poc.serial
 
+import android.util.Log
 import com.mascill.serialport.access.SerialModuleAccess
 import com.tije.led.poc.domain.model.LogEntry
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
+import java.io.ByteArrayOutputStream
 import java.util.concurrent.TimeoutException
 import kotlin.coroutines.resume
 
@@ -20,17 +21,20 @@ import kotlin.coroutines.resume
  * - Gunakan send(ByteArray) untuk kirim data binary (BX-5 protocol)
  * - sendAndReceive() untuk command-response pattern dengan timeout
  * - logFlow emit setiap TX/RX untuk debugging
+ * - Logcat tag: LedSend
  */
 class SerialPortManager(
     private val serialModuleAccess: SerialModuleAccess,
 ) {
-    val controller = BidirectionalSerialController()
-
     private val _logFlow = MutableSharedFlow<LogEntry>(
         extraBufferCapacity = 256,
         onBufferOverflow = BufferOverflow.DROP_OLDEST,
     )
     val logFlow: SharedFlow<LogEntry> = _logFlow.asSharedFlow()
+
+    val controller = BidirectionalSerialController(
+        onPayload = { payload -> logRx(payload) },
+    )
 
     /**
      * List available serial ports.
@@ -50,10 +54,14 @@ class SerialPortManager(
         return suspendCancellableCoroutine { cont ->
             serialModuleAccess.connect(controller, portName, baudRate) { ok, msg ->
                 if (ok) {
-                    _logFlow.tryEmit(LogEntry.status("Connected to $portName @ $baudRate"))
+                    val line = "Connected to $portName @ $baudRate"
+                    _logFlow.tryEmit(LogEntry.status(line))
+                    Log.i(TAG, line)
                     cont.resume(Result.success(Unit))
                 } else {
-                    _logFlow.tryEmit(LogEntry.error("Connect failed: $msg"))
+                    val line = "Connect failed: $msg"
+                    _logFlow.tryEmit(LogEntry.error(line))
+                    Log.e(TAG, line)
                     cont.resume(Result.failure(Exception(msg)))
                 }
             }
@@ -67,11 +75,13 @@ class SerialPortManager(
      */
     fun send(data: ByteArray): Result<Unit> {
         return try {
-            _logFlow.tryEmit(LogEntry.tx(data))
-            controller.send(data)
+            logTx(data)
+            writeOrThrow(data)
             Result.success(Unit)
         } catch (e: Exception) {
-            _logFlow.tryEmit(LogEntry.error("Send failed: ${e.message}"))
+            val line = "Kirim gagal: ${e.message}"
+            _logFlow.tryEmit(LogEntry.error(line))
+            Log.e(TAG, line, e)
             Result.failure(e)
         }
     }
@@ -79,19 +89,49 @@ class SerialPortManager(
     /**
      * Send data and wait for response with timeout.
      * Untuk BX-5 protocol yang butuh command-response pattern.
+     *
+     * Chunk RX dicatat begitu sampai. Byte dikumpulkan sampai [isComplete]
+     * true, atau sampai tidak ada byte baru selama [RX_IDLE_MS].
+     * Kalau tidak ada byte sama sekali sampai timeout, hasilnya gagal.
      */
     suspend fun sendAndReceive(
         data: ByteArray,
-        timeoutMs: Long = 3000,
+        timeoutMs: Long = 15000,
+        isComplete: (ByteArray) -> Boolean = { true },
     ): Result<ByteArray> {
-        _logFlow.tryEmit(LogEntry.tx(data))
-        controller.send(data)
-        return withTimeoutOrNull(timeoutMs) {
-            controller.responseFlow.first().also { payload ->
-                _logFlow.tryEmit(LogEntry.rx(payload))
+        Log.d(TAG, "sendAndReceive() TX ${data.size} B, timeout=${timeoutMs}ms, isOpen=${controller.isOpen}")
+        controller.drainIncoming()
+        return try {
+            logTx(data)
+            writeOrThrow(data)
+            // RS485 turnaround delay: beri waktu converter switch dari TX → RX mode
+            // Tanpa delay ini, bytes pertama dari response bisa hilang di half-duplex RS485
+            Thread.sleep(RS485_TURNAROUND_MS)
+            Log.d(TAG, "  TX written OK + ${RS485_TURNAROUND_MS}ms turnaround, waiting for response...")
+            val startMs = System.currentTimeMillis()
+            val bytes = collectResponse(timeoutMs, isComplete)
+            val elapsedMs = System.currentTimeMillis() - startMs
+            if (bytes.isEmpty()) {
+                val line = "Tidak ada respons dalam ${timeoutMs}ms (waited ${elapsedMs}ms)"
+                _logFlow.tryEmit(LogEntry.error(line))
+                Log.w(TAG, line)
+                Result.failure(TimeoutException(line))
+            } else {
+                val complete = isComplete(bytes)
+                Log.d(TAG, "  RX collected ${bytes.size} B in ${elapsedMs}ms, frameComplete=$complete")
+                if (!complete) {
+                    val line = "RX belum frame utuh (${bytes.size} B), tetap di-parse"
+                    _logFlow.tryEmit(LogEntry.status(line))
+                    Log.w(TAG, "$line ${hexPreview(bytes)}")
+                }
+                Result.success(bytes)
             }
-        }?.let { Result.success(it) }
-            ?: Result.failure(TimeoutException("No response within ${timeoutMs}ms"))
+        } catch (e: Exception) {
+            val line = "Kirim gagal: ${e.message}"
+            _logFlow.tryEmit(LogEntry.error(line))
+            Log.e(TAG, line, e)
+            Result.failure(e)
+        }
     }
 
     /**
@@ -101,7 +141,9 @@ class SerialPortManager(
         if (controller.isOpen) {
             controller.destroySend()
             controller.close()
-            _logFlow.tryEmit(LogEntry.status("Disconnected"))
+            val line = "Disconnected"
+            _logFlow.tryEmit(LogEntry.status(line))
+            Log.i(TAG, line)
         }
     }
 
@@ -116,6 +158,7 @@ class SerialPortManager(
      */
     fun emitStatus(message: String) {
         _logFlow.tryEmit(LogEntry.status(message))
+        Log.i(TAG, message)
     }
 
     /**
@@ -124,5 +167,86 @@ class SerialPortManager(
      */
     fun emitError(message: String) {
         _logFlow.tryEmit(LogEntry.error(message))
+        Log.e(TAG, message)
+    }
+
+    private fun writeOrThrow(data: ByteArray) {
+        if (!controller.isOpen) {
+            throw IllegalStateException("Port serial belum terbuka")
+        }
+        controller.send(data)
+    }
+
+    private suspend fun collectResponse(
+        timeoutMs: Long,
+        isComplete: (ByteArray) -> Boolean,
+    ): ByteArray {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        val buffer = ByteArrayOutputStream()
+        var chunkCount = 0
+        while (true) {
+            val remaining = deadline - System.currentTimeMillis()
+            if (remaining <= 0L) {
+                Log.d(TAG, "  collectResponse: deadline reached, buffer=${buffer.size()} B, chunks=$chunkCount")
+                break
+            }
+            val wait = if (buffer.size() == 0) remaining else minOf(remaining, RX_IDLE_MS)
+            val chunk = withTimeoutOrNull(wait) { controller.receiveChunk() }
+            if (chunk == null) {
+                Log.d(TAG, "  collectResponse: idle timeout (${wait}ms), buffer=${buffer.size()} B, chunks=$chunkCount")
+                break
+            }
+            chunkCount++
+            buffer.write(chunk)
+            Log.d(TAG, "  collectResponse: chunk#$chunkCount +${chunk.size} B → total=${buffer.size()} B" +
+                "  data=[${chunk.joinToString(" ") { "%02X".format(it) }}]")
+            if (isComplete(buffer.toByteArray())) {
+                Log.d(TAG, "  collectResponse: frame complete! total=${buffer.size()} B")
+                break
+            }
+        }
+        return buffer.toByteArray()
+    }
+
+    private fun logTx(data: ByteArray) {
+        val ascii = asciiPreview(data)
+        val summary = if (ascii.isBlank()) "${data.size} B" else "${data.size} B \"$ascii\""
+        _logFlow.tryEmit(LogEntry.tx(data, summary))
+        Log.d(TAG, "TX $summary ${hexPreview(data)}")
+    }
+
+    private fun logRx(data: ByteArray) {
+        val summary = "${data.size} B"
+        _logFlow.tryEmit(LogEntry.rx(data, summary))
+        Log.d(TAG, "RX $summary ${hexPreview(data)}")
+    }
+
+    private fun hexPreview(data: ByteArray, maxBytes: Int = 48): String {
+        val shown = data.take(maxBytes).joinToString(" ") { "%02X".format(it) }
+        return if (data.size > maxBytes) "$shown …" else shown
+    }
+
+    private fun asciiPreview(data: ByteArray): String {
+        if (data.isEmpty()) return ""
+        val printable = data.count { (it.toInt() and 0xFF) in 32..126 }
+        if (printable * 2 < data.size) return ""
+        return data.map { b ->
+            val c = b.toInt() and 0xFF
+            if (c in 32..126) c.toChar() else '.'
+        }.joinToString("").take(120)
+    }
+
+    companion object {
+        const val TAG = "LedSend"
+
+        /** Jeda setelah chunk terakhir sebelum frame dianggap selesai datang. */
+        private const val RX_IDLE_MS = 200L
+
+        /**
+         * RS485 turnaround delay (ms).
+         * Waktu tunggu setelah TX selesai agar converter RS485 half-duplex
+         * sempat switch dari mode transmit ke mode receive.
+         */
+        private const val RS485_TURNAROUND_MS = 20L
     }
 }

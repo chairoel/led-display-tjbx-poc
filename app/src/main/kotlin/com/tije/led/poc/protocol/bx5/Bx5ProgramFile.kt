@@ -1,6 +1,7 @@
 package com.tije.led.poc.protocol.bx5
 
 import android.graphics.Bitmap
+import android.util.Log
 
 /**
  * BX-5 Program File Generator.
@@ -44,6 +45,12 @@ object Bx5ProgramFile {
         colorType: Int,
         programIndex: Int = 0,
     ): ProgramFileData {
+        Log.d(TAG, "┌── generateProgramFile ──")
+        Log.d(TAG, "│ text=\"${areaConfig.text}\"")
+        Log.d(TAG, "│ screen=${screenWidth}x${screenHeight} colorType=$colorType")
+        Log.d(TAG, "│ fontSize=${areaConfig.fontSize} textColor=0x${"%08X".format(areaConfig.textColor)}")
+        Log.d(TAG, "│ displayMode=${areaConfig.displayMode} scrollSpeed=${areaConfig.scrollSpeed}")
+
         // Render text to bitmap
         val bitmap = Bx5BitmapRenderer.renderText(
             text = areaConfig.text,
@@ -52,9 +59,12 @@ object Bx5ProgramFile {
             fontSize = areaConfig.fontSize.toFloat(),
             textColor = areaConfig.textColor,
         )
+        Log.d(TAG, "│ bitmap rendered: ${bitmap.width}x${bitmap.height} config=${bitmap.config}")
 
         // Encode bitmap to pixel data
         val pixelData = Bx5ColorEncoder.encode(bitmap, colorType)
+        Log.d(TAG, "│ pixelData: ${pixelData.size} bytes (colorType=$colorType)")
+        Log.d(TAG, "│ pixelData first 32B: ${pixelData.take(32).joinToString(" ") { "%02X".format(it) }}")
 
         // Generate file name
         val fileName = "$PROGRAM_PREFIX${programIndex.toString().padStart(3, '0')}.PRG"
@@ -68,6 +78,10 @@ object Bx5ProgramFile {
             screenHeight = screenHeight,
             colorType = colorType,
         )
+        Log.d(TAG, "│ fileData total: ${fileData.size} bytes")
+        Log.d(TAG, "│   header≈20B + areaDesc≈20B + pixelData=${pixelData.size}B")
+        Log.d(TAG, "│ fileName=$fileName")
+        Log.d(TAG, "└──────────────────────────")
 
         return ProgramFileData(
             fileName = fileName,
@@ -76,6 +90,8 @@ object Bx5ProgramFile {
             bitmapHeight = bitmap.height,
         )
     }
+
+    private const val TAG = "Bx5ProgFile"
 
     /**
      * Generate multiple program files from a list of areas.

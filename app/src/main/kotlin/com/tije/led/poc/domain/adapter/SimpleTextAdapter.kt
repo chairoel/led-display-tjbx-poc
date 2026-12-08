@@ -48,7 +48,7 @@ class SimpleTextAdapter(
         if (frame.isBlank()) {
             return Result.failure(IllegalArgumentException("No text to send"))
         }
-        // Kirim sebagai UTF-8 byte array
+        serialPortManager.emitStatus("TX SimpleText · ${frame.length} chars · $frame")
         return serialPortManager.send(frame.toByteArray(Charsets.UTF_8))
     }
 

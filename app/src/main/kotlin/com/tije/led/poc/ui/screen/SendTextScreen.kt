@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.tije.led.poc.domain.model.SampleDataPresets
 import com.tije.led.poc.domain.model.SamplePreset
 import com.tije.led.poc.ui.component.SectionInput
+import com.tije.led.poc.viewmodel.ConnectionStatus
 import com.tije.led.poc.viewmodel.MainUiState
 import com.tije.led.poc.viewmodel.SendResult
 import java.text.SimpleDateFormat
@@ -143,6 +144,18 @@ fun SendTextScreen(
                 Spacer(modifier = Modifier.padding(horizontal = 8.dp))
                 Text("KIRIM KE DISPLAY")
             }
+        }
+
+        if (!uiState.canSend) {
+            Text(
+                text = if (uiState.connectionStatus == ConnectionStatus.CONNECTED) {
+                    "Aktifkan minimal satu bagian dan isi teks. Tombol kirim aktif setelah preview terisi."
+                } else {
+                    "Hubungkan serial port dulu di tab Config, lalu kirim."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
 
         // Preview Panel

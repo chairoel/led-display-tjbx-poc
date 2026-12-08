@@ -313,6 +313,30 @@ object Bx5Commands {
 
         return buffer.toByteArray()
     }
+
+    /**
+     * Nama singkat perintah dari body (tanpa header), untuk log kirim.
+     * Layout body: RtnReq, CmdGroup, Cmd, DataLen, Data.
+     */
+    fun commandName(body: ByteArray): String {
+        if (body.size < 3) return "Unknown"
+        val group = body[1].toInt() and 0xFF
+        val cmd = body[2].toInt() and 0xFF
+        return when (group to cmd) {
+            0x01 to 0x00 -> "Ping"
+            0x01 to 0x01 -> "ProgramLock"
+            0x01 to 0x02 -> "SwitchScreen"
+            0x02 to 0x00 -> "GMV"
+            0x02 to 0x01 -> "RDB"
+            0x02 to 0x02 -> "ReadDirBlock"
+            0x02 to 0x03 -> "FileDelete"
+            0x02 to 0x10 -> "SFT"
+            0x02 to 0x11 -> "WFB"
+            0x02 to 0x12 -> "EFT"
+            0x02 to 0x13 -> "SWF"
+            else -> "cmd %02X/%02X".format(group, cmd)
+        }
+    }
 }
 
 /**
