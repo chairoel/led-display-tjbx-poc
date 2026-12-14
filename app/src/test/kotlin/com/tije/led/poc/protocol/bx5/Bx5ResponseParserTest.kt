@@ -14,7 +14,7 @@ import org.junit.Test
  * - Ping response layout: ControllerType(2B) + Firmware(8B ASCII) + ...
  * - MemVolume response layout: TotalMem(4B) + AvailMem(4B)
  * - DirSize / DirBlock parsing
- * - NACK detection (errorCode != 0 at body prefix byte 3)
+ * - NACK detection (status bit 0). Status 0x02 means online, not an error.
  * - Envelope CRC-16 and XOR verification
  * - Edge cases: short data, empty body, unknown command
  *
@@ -341,16 +341,36 @@ class Bx5ResponseParserTest {
     // =========================================================================
 
     @Test
-    fun `NACK detected when errorCode is nonzero`() {
+    fun `hardware ping status 0x02 and cmd 0x80 is PingStatus not NO_CMD`() {
+        // Captured 14 Des 2026: status 0x02 (bit1 = online), cmd echoed as 0x80.
+        val message = buildTestMessage(
+            cmdGroup = 0xA2,
+            cmd = 0x80,
+            errorCode = 0x02,
+            data = pingData,
+        )
+        val result = Bx5ResponseParser.parseResponse(message)
+
+        assertTrue("Expected PingStatus, got ${result::class.simpleName}", result is ParsedResponse.PingStatus)
+        val ping = result as ParsedResponse.PingStatus
+        assertEquals("16110305", ping.firmwareVersion)
+        assertEquals(64, ping.screenWidth)
+        assertEquals(16, ping.screenHeight)
+        assertEquals(3, ping.address)
+        assertEquals(1, ping.colorType)
+    }
+
+    @Test
+    fun `NACK detected when status bit 0 is set`() {
         val message = buildTestMessage(
             cmdGroup = 0xA2, cmd = 0x00,
-            errorCode = 6, // FILE_NOT_EXIST in C#
+            errorCode = 0x01,
             data = byteArrayOf(),
         )
         val result = Bx5ResponseParser.parseResponse(message)
 
         assertTrue("Expected Nack", result is ParsedResponse.Nack)
-        assertEquals(ErrorType.FILE_NOT_EXIST, (result as ParsedResponse.Nack).errorType)
+        assertEquals(ErrorType.OUT_OF_GROUP, (result as ParsedResponse.Nack).errorType)
     }
 
     @Test

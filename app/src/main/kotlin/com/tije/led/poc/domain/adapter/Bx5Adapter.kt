@@ -83,6 +83,8 @@ class Bx5Adapter(
         Log.i(TAG, "│   Screen 3:  96x16 BTID=\$100 (Side)")
         Log.i(TAG, "│   Screen 4:  96x16 BTID=\$100 (Side/Rear)")
         val matchedScreen = when {
+            this.screenConfig.width == 64 && this.screenConfig.height == 16 ->
+                "Panel uji BX-5U1 64x16 (bukan layar bus 96x16 / 128x32)"
             this.screenConfig.width == 128 && this.screenConfig.height == 32 -> "Screen 1 (Front 128x32)"
             this.screenConfig.width == 96 && this.screenConfig.height == 16 -> "Screen 2/3/4 (96x16) — bisa Indoor/Side/Rear"
             else -> "UNKNOWN — tidak cocok dengan TJBX.txt"
@@ -169,7 +171,7 @@ class Bx5Adapter(
                                         ?: screenConfig.colorType,
                                     brightness = parsed.brightness,
                                     isOn = parsed.isOn,
-                                    baudRate = parsed.baudrate, // Baud rate dari controller
+                                    baudRate = decodeBaudRate(parsed.baudrate),
                                 ),
                             )
                         }
@@ -876,6 +878,16 @@ class Bx5Adapter(
 
     private fun emitError(message: String) {
         serialPortManager.emitError(message)
+    }
+
+    /**
+     * Ping returns a baud code, not the numeric rate.
+     * 0x01 = 9600, 0x02 = 57600. A value already above 255 is left as-is.
+     */
+    private fun decodeBaudRate(code: Int): Int = when (code) {
+        1 -> 9600
+        2 -> DEFAULT_BAUD_RATE
+        else -> code
     }
 
     companion object {

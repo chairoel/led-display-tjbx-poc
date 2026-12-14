@@ -15,11 +15,12 @@ package com.tije.led.poc.protocol.bx5
  * │  CRC-16/ARC(body) (LE)         2 bytes                    │
  * │  XOR(bytes 0..25)              1 byte                     │
  * ├── Body Prefix (9 bytes) ──────────────────────────────────┤
- * │  RtnReq              1 byte    (response indicator, 0x02) │
- * │  CmdGroup            1 byte    (echo of request)          │
- * │  Cmd                 1 byte    (echo of request)          │
- * │  ErrorCode           1 byte    (0x00 = OK)                │
- * │  Reserved/Status     5 bytes                              │
+ * │  Flag                1 byte                               │
+ * │  CmdGroup            1 byte                               │
+ * │  Cmd                 1 byte    (request cmd, often | 0x80)│
+ * │  Status              1 byte    bit0 = NACK, bit1 = online │
+ * │  Reserved            3 bytes                              │
+ * │  DataLen             2 bytes   LE                         │
  * ├── Response Data (N bytes) ────────────────────────────────┤
  * │  Command-specific fields                                  │
  * └────────────────────────────────────────────────────────────┘
@@ -54,7 +55,8 @@ object Bx5ResponseParser {
     private const val BP_RTN_REQ = 0
     private const val BP_CMD_GROUP = 1
     private const val BP_CMD = 2
-    private const val BP_ERROR_CODE = 3
+    /** C# `Response.IsNack`: bit 0 set. Bit 1 set means the controller is online (`0x02`). */
+    private const val BP_STATUS = 3
 
     // ── Command constants ──
     private const val CMD_GROUP_LED = 0xA2
@@ -125,20 +127,23 @@ object Bx5ResponseParser {
         }
 
         // ── Parse body prefix ──
+        // Hardware Ping (14 Des 2026): 00 A2 80 02 00 00 00 1F 00, then ReturnPingStatus.
+        // Cmd is echoed with bit 7 set (0x00 → 0x80). Status 0x02 means online, not NO_CMD.
         val cmdGroup = body[BP_CMD_GROUP].toInt() and 0xFF
-        val cmd = body[BP_CMD].toInt() and 0xFF
-        val errorCode = body[BP_ERROR_CODE].toInt() and 0xFF
+        val rawCmd = body[BP_CMD].toInt() and 0xFF
+        val cmd = rawCmd and 0x7F
+        val status = body[BP_STATUS].toInt() and 0xFF
 
         android.util.Log.d(
-            TAG, "  prefix: rtnReq=0x%02X cmdGroup=0x%02X cmd=0x%02X err=0x%02X".format(
-                body[BP_RTN_REQ].toInt() and 0xFF, cmdGroup, cmd, errorCode,
+            TAG, "  prefix: flag=0x%02X cmdGroup=0x%02X cmd=0x%02X (raw=0x%02X) status=0x%02X".format(
+                body[BP_RTN_REQ].toInt() and 0xFF, cmdGroup, cmd, rawCmd, status,
             ),
         )
 
-        // ── NACK detection ──
-        if (errorCode != 0) {
-            val errorType = ErrorType.fromCode(errorCode)
-            android.util.Log.w(TAG, "  → NACK: err=$errorCode ${errorType.name} (${errorType.description})")
+        // ── NACK detection: only bit 0, matching C# Response.IsNack() ──
+        if ((status and 0x01) != 0) {
+            val errorType = ErrorType.fromCode(status)
+            android.util.Log.w(TAG, "  → NACK: status=0x%02X ${errorType.name}".format(status))
             return ParsedResponse.Nack(errorType)
         }
 
