@@ -139,6 +139,83 @@ object Bx5ProgramFile {
         )
     }
 
+    /** Posisi horizontal dan lebar satu area pada layar. */
+    data class AreaLayout(val x: Int, val width: Int)
+
+    /**
+     * Tata letak area, port dari `Program.cs` (TJBX).
+     *
+     * - 1 teks: satu area selebar layar.
+     * - 2 teks: area kiri (statis) selebar `8 * ceil(lebarTeksPertama / 8)`, area kanan
+     *   (bergerak) mengisi sisa layar.
+     *
+     * @param textWidths lebar teks tiap area dalam piksel (hanya [0] yang dipakai untuk 2 area)
+     * @throws IllegalArgumentException jumlah teks bukan 1 atau 2, atau area statis tidak muat
+     */
+    fun layoutAreas(textWidths: List<Int>, screenWidth: Int): List<AreaLayout> {
+        return when (textWidths.size) {
+            1 -> listOf(AreaLayout(0, screenWidth))
+            2 -> {
+                val staticWidth = 8 * Math.ceil(textWidths[0] / 8.0).toInt()
+                require(staticWidth in 1 until screenWidth) {
+                    "Static area width $staticWidth does not fit screen width $screenWidth"
+                }
+                listOf(AreaLayout(0, staticWidth), AreaLayout(staticWidth, screenWidth - staticWidth))
+            }
+            else -> throw IllegalArgumentException("Expected 1 or 2 text areas, got ${textWidths.size}")
+        }
+    }
+
+    /**
+     * Generate satu program file berisi 1 atau 2 area teks, seperti `Program.cs`:
+     * dua teks menjadi area statis di kiri dan area bergerak di kanan.
+     *
+     * @param measureTextWidth mengukur lebar teks (piksel) pada ukuran font tertentu;
+     *        dipakai hanya untuk menentukan lebar area statis
+     */
+    fun generateProgramFile(
+        areas: List<TextCaptionArea>,
+        screenWidth: Int,
+        screenHeight: Int,
+        colorType: Int,
+        programIndex: Int = 0,
+        measureTextWidth: (text: String, fontSize: Int) -> Int,
+    ): ProgramFileData {
+        val layouts = layoutAreas(
+            areas.map { measureTextWidth(it.text, it.fontSize) },
+            screenWidth,
+        )
+        Log.d(TAG, "generateProgramFile: ${areas.size} area(s) layout=$layouts")
+
+        val built = areas.mapIndexed { i, a ->
+            val layout = layouts[i]
+            BxTextCaptionArea.create(
+                x = layout.x,
+                y = 0,
+                width = layout.width,
+                height = screenHeight,
+                colorType = colorType,
+                fontColor = a.textColor,
+                fontSize = a.fontSize.toFloat(),
+                text = a.text,
+                displayMode = a.displayMode,
+                speed = a.scrollSpeed,
+            )
+        }
+
+        val fileName = programName(programIndex)
+        val fileData = build(fileName, built.map { it.data })
+        Log.d(TAG, "pages=${built.map { it.pageCount }} fileData=${fileData.size} B" +
+            " crc32=${fileData.takeLast(CRC_SIZE).joinToString("") { "%02X".format(it) }}")
+
+        return ProgramFileData(
+            fileName = fileName,
+            data = fileData,
+            bitmapWidth = built.maxOf { it.pageCount } * screenWidth,
+            bitmapHeight = screenHeight,
+        )
+    }
+
     /** Generate beberapa program file, satu per area. */
     fun generateProgramFiles(
         areas: List<TextCaptionArea>,

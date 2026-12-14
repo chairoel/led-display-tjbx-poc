@@ -4,7 +4,7 @@ import android.util.Log
 import com.tije.led.poc.domain.model.Bx5ScreenConfig
 import com.tije.led.poc.domain.model.LogEntry
 import com.tije.led.poc.domain.model.RunningTextPayload
-import com.tije.led.poc.domain.model.SectionPayload
+import com.tije.led.poc.protocol.bx5.Bx5BitmapRenderer
 import com.tije.led.poc.protocol.bx5.Bx5ByteUtils
 import com.tije.led.poc.protocol.bx5.Bx5Commands
 import com.tije.led.poc.protocol.bx5.Bx5FrameBuilder
@@ -13,7 +13,6 @@ import com.tije.led.poc.protocol.bx5.Bx5ProgramFile
 import com.tije.led.poc.protocol.bx5.Bx5ResponseParser
 import com.tije.led.poc.protocol.bx5.ErrorType
 import com.tije.led.poc.protocol.bx5.ParsedResponse
-import com.tije.led.poc.protocol.bx5.TextCaptionArea
 import com.tije.led.poc.serial.SerialPortManager
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharedFlow
@@ -241,7 +240,13 @@ class Bx5Adapter(
 
             // Generate program file from payload
             emitStatus("Generating program file...")
-            val areas = buildTextCaptionAreas(payload)
+            val areas = Bx5TextSegments.fromPayload(
+                payload = payload,
+                screenWidth = screenConfig.width,
+                fontSize = screenConfig.fontSize,
+                scrollSpeed = screenConfig.scrollSpeed,
+                measureTextWidth = Bx5BitmapRenderer::measureCaptionWidth,
+            )
             Log.i(TAG, "TextCaptionAreas generated: ${areas.size} area(s)")
             areas.forEachIndexed { i, area ->
                 Log.d(TAG, "  Area[$i]: text=\"${area.text}\"" +
@@ -255,13 +260,14 @@ class Bx5Adapter(
                 return Result.failure(IllegalArgumentException("No text areas to send"))
             }
 
-            // Use first enabled area for now (can extend to multi-area later)
-            Log.d(TAG, "Generating program file for area[0]...")
+            // 1 area (teks tunggal) atau 2 area (statis kiri + berjalan kanan), seperti TJBX
+            Log.d(TAG, "Generating program file for ${areas.size} area(s)...")
             val programFile = Bx5ProgramFile.generateProgramFile(
-                areaConfig = areas.first(),
+                areas = areas,
                 screenWidth = screenConfig.width,
                 screenHeight = screenConfig.height,
                 colorType = screenConfig.colorType,
+                measureTextWidth = Bx5BitmapRenderer::measureCaptionWidth,
             )
             Log.i(TAG, "┌── PROGRAM FILE ──")
             Log.i(TAG, "│ fileName=${programFile.fileName}")
@@ -808,87 +814,6 @@ class Bx5Adapter(
         Log.i(TAG, "═══ TRANSFER COMPLETE in ${elapsedMs}ms ═══")
         emitStatus("Transfer complete: $fileName ($fileLen B) in ${elapsedMs}ms")
         return Result.success(Unit)
-    }
-
-    private fun buildTextCaptionAreas(payload: RunningTextPayload): List<TextCaptionArea> {
-        Log.d(TAG, "buildTextCaptionAreas() →")
-        val areas = mutableListOf<TextCaptionArea>()
-
-        // Build combined text from enabled sections
-        fun addSection(section: SectionPayload, prefix: String) {
-            if (!section.enabled) return
-
-            val text = buildString {
-                if (section.staticText.isNotBlank()) {
-                    append(section.staticText)
-                }
-                if (section.dynamicText.isNotBlank()) {
-                    if (isNotEmpty()) append(" ")
-                    append(section.dynamicText)
-                }
-            }
-
-            if (text.isNotBlank()) {
-                areas.add(
-                    TextCaptionArea(
-                        text = text,
-                        textColor = section.staticColor.argb,
-                        fontSize = screenConfig.fontSize,
-                        scrollSpeed = screenConfig.scrollSpeed,
-                        displayMode = Bx5ProgramFile.DISPLAY_MODE_SCROLL_LEFT,
-                    ),
-                )
-            }
-        }
-
-        // For now, combine all enabled sections into one
-        // (BX-5 supports multiple areas, but we'll start simple)
-        val sections = listOf(
-            payload.indoor to "Indoor",
-            payload.side to "Side",
-            payload.frontRear to "FrontRear",
-        )
-        val combinedText = buildString {
-            sections.forEach { (section, name) ->
-                Log.d(TAG, "  section=$name enabled=${section.enabled}" +
-                    " static=\"${section.staticText}\" dynamic=\"${section.dynamicText}\"")
-                if (section.enabled) {
-                    if (section.staticText.isNotBlank()) {
-                        if (isNotEmpty()) append(" | ")
-                        append(section.staticText)
-                    }
-                    if (section.dynamicText.isNotBlank()) {
-                        if (isNotEmpty()) append(" ")
-                        append(section.dynamicText)
-                    }
-                }
-            }
-        }
-        Log.d(TAG, "  combinedText=\"$combinedText\" (${combinedText.length} chars)")
-
-        if (combinedText.isNotBlank()) {
-            // Use the color from the first enabled section with content
-            val primarySection = listOf(payload.indoor, payload.side, payload.frontRear)
-                .firstOrNull { it.enabled && (it.staticText.isNotBlank() || it.dynamicText.isNotBlank()) }
-                ?: payload.indoor
-            Log.d(TAG, "  primaryColor=0x${"%08X".format(primarySection.staticColor.argb)}" +
-                " fontSize=${screenConfig.fontSize} scrollSpeed=${screenConfig.scrollSpeed}")
-
-            areas.add(
-                TextCaptionArea(
-                    text = combinedText,
-                    textColor = primarySection.staticColor.argb,
-                    fontSize = screenConfig.fontSize,
-                    scrollSpeed = screenConfig.scrollSpeed,
-                    displayMode = Bx5ProgramFile.DISPLAY_MODE_SCROLL_LEFT,
-                ),
-            )
-        } else {
-            Log.w(TAG, "  combinedText is BLANK — no areas generated!")
-        }
-
-        Log.d(TAG, "  → ${areas.size} area(s) built")
-        return areas
     }
 
     private fun emitStatus(message: String) {

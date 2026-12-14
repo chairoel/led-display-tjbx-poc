@@ -165,6 +165,24 @@ object Bx5BitmapRenderer {
     }
 
     /**
+     * Lebar teks (piksel) dengan font dan pengukuran yang sama dengan [renderCaptionPages].
+     * Dipakai untuk menentukan lebar area statis pada layout dua teks.
+     */
+    fun measureCaptionWidth(
+        text: String,
+        fontSize: Int,
+        fontName: String = DEFAULT_CAPTION_FONT,
+    ): Int {
+        val cleaned = text.replace("\n", "").replace("\r", "")
+        val paint = TextPaint().apply {
+            this.textSize = fontSize.toFloat()
+            this.typeface = Typeface.create(fontName, Typeface.NORMAL)
+            this.isAntiAlias = false
+        }
+        return paint.measureText(cleaned).toInt()
+    }
+
+    /**
      * Get text width for given font settings.
      * Useful for calculating scroll area.
      */
