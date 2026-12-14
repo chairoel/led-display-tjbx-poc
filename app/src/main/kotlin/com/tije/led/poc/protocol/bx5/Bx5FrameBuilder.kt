@@ -65,7 +65,7 @@ class Bx5FrameBuilder(
          * Create a FrameBuilder with default settings.
          * @param controllerAddress Controller address (1-65535)
          */
-        fun createDefault(controllerAddress: Int = 1): Bx5FrameBuilder {
+        fun createDefault(controllerAddress: Int = 3): Bx5FrameBuilder {
             return Bx5FrameBuilder(
                 Bx5MessageHeader.withAddress(controllerAddress),
             )

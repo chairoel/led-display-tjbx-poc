@@ -95,7 +95,7 @@ class Bx5Adapter(
         // Create frame builder with controller address (2-byte LE)
         val header = Bx5MessageHeader.withAddress(
             controllerAddress = this.screenConfig.controllerAddress,
-            deviceType = Bx5MessageHeader.DEVICE_TYPE_BX5_R5,
+            deviceType = Bx5MessageHeader.DEVICE_TYPE_BX_U2,
         )
         frameBuilder = Bx5FrameBuilder(header)
         Log.d(TAG, "FrameBuilder created: dstAddr=[%02X %02X] deviceType=[%02X %02X]".format(
@@ -353,7 +353,7 @@ class Bx5Adapter(
             }
 
             // Build ping frame with correct protocol format
-            val tempBuilder = Bx5FrameBuilder.createDefault(controllerAddress = 1)
+            val tempBuilder = Bx5FrameBuilder.createDefault(controllerAddress = 3)
             val frame = tempBuilder.buildFrame(Bx5Commands.buildPing())
 
             Log.d(TAG, "  frame: ${frame.take(30).joinToString(" ") { "%02X".format(it) }}")
@@ -429,16 +429,20 @@ class Bx5Adapter(
         )
 
         val configs = listOf(
+            TestConfig("addr=3 (BX-5U1)", 3),
             TestConfig("addr=0x01", 0x01),
-            TestConfig("addr=0x00 (broadcast?)", 0x00),
-            TestConfig("addr=0xFE", 0xFE),
-            TestConfig("addr=0xFF (broadcast?)", 0xFF),
+            TestConfig("addr=0x02", 0x02),
+            TestConfig("addr=0x04", 0x04),
+            TestConfig("addr=0xFEFF (broadcast)", 0xFEFF),
             TestConfig("addr=${screenConfig.controllerAddress} (config)", screenConfig.controllerAddress),
         )
 
         for (config in configs) {
             val builder = Bx5FrameBuilder(
-                Bx5MessageHeader.withAddress(config.controllerAddress),
+                Bx5MessageHeader.withAddress(
+                    controllerAddress = config.controllerAddress,
+                    deviceType = Bx5MessageHeader.DEVICE_TYPE_BX_U2,
+                ),
             )
             val frame = builder.buildFrame(pingBody)
 
@@ -563,6 +567,7 @@ class Bx5Adapter(
         is ParsedResponse.PingStatus ->
             "Ping ${parsed.screenWidth}x${parsed.screenHeight} fw=${parsed.firmwareVersion}"
         is ParsedResponse.MemVolume -> "Mem ${parsed.availableBytes}/${parsed.totalBytes}"
+        is ParsedResponse.DirSize -> "Dir ${parsed.dirNum} files"
         is ParsedResponse.DirBlock -> "Dir ${parsed.fileNames.size} files"
         is ParsedResponse.Error -> parsed.message
     }
@@ -592,6 +597,7 @@ class Bx5Adapter(
                         is ParsedResponse.AckWithData,
                         is ParsedResponse.PingStatus,
                         is ParsedResponse.MemVolume,
+                        is ParsedResponse.DirSize,
                         -> {
                             Log.d(TAG, "  → OK ($name)")
                             Result.success(parsed)

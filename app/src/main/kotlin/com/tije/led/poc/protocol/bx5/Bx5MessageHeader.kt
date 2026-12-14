@@ -30,7 +30,7 @@ data class Bx5MessageHeader(
     val srcAddr: ByteArray = byteArrayOf(0x00, 0x00),
     val protocolVer: Int = 5,
     val protocolType: Int = 0,
-    val deviceType: ByteArray = DEVICE_TYPE_BX5_R5,
+    val deviceType: ByteArray = DEVICE_TYPE_BX_U2,
     val phyType: Int = 0,
     val frmRsved1: Byte = 0x00,
     val msgSeq: Int = 10,
@@ -102,7 +102,7 @@ data class Bx5MessageHeader(
 
         // Device types (from config DeviceType Base64)
         // UgU= → 0x52, 0x05 → BX-5 R5 series
-        // VQI= → 0x55, 0x02 → BX-5U1/U2 series
+        // VQI= → 0x55, 0x02 → BX-5U1 (597). Panel uji menjawab tipe ini.
         val DEVICE_TYPE_BX5_R5 = byteArrayOf(0x52, 0x05)
         val DEVICE_TYPE_BX_U2 = byteArrayOf(0x55, 0x02)
 
@@ -112,7 +112,7 @@ data class Bx5MessageHeader(
          */
         fun withAddress(
             controllerAddress: Int,
-            deviceType: ByteArray = DEVICE_TYPE_BX5_R5,
+            deviceType: ByteArray = DEVICE_TYPE_BX_U2,
         ): Bx5MessageHeader {
             return Bx5MessageHeader(
                 dstAddr = byteArrayOf(

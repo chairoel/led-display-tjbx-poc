@@ -101,7 +101,7 @@ class Bx5MessageHeaderTest {
         val header = Bx5MessageHeader.withAddress(controllerAddress = 3)
 
         assertArrayEquals(byteArrayOf(0x03, 0x00), header.dstAddr)
-        assertArrayEquals(Bx5MessageHeader.DEVICE_TYPE_BX5_R5, header.deviceType)
+        assertArrayEquals(Bx5MessageHeader.DEVICE_TYPE_BX_U2, header.deviceType)
     }
 
     @Test
