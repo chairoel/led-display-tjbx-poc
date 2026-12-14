@@ -115,7 +115,11 @@ class Bx5Adapter(
 
         emitStatus("Unlocking program...")
         Log.d(TAG, "Sending ProgramLock(UNLOCK)...")
-        sendCommand(builder, Bx5Commands.buildProgramLock(locked = false))
+        // Hasil UNLOCK hanya dicatat. TJBX.exe tidak menggagalkan koneksi karena ini;
+        // Ping di bawah yang menentukan apakah controller benar-benar menjawab.
+        sendCommand(builder, Bx5Commands.buildProgramLock(locked = false)).onFailure {
+            Log.w(TAG, "⚠ ProgramLock(UNLOCK) failed (ignored): ${it.message}")
+        }
         delay(interCommandDelayMs)
 
         emitStatus("Pinging controller...")
@@ -134,9 +138,25 @@ class Bx5Adapter(
             },
             onFailure = {
                 emitStatus("Ping warning: ${it.message}")
-                Log.w(TAG, "Ping failed: ${it.message}")
+                Log.e(TAG, "Ping failed: ${it.message}")
             },
         )
+        // Bx5ProtocolException = controller menjawab tetapi isinya NACK / CRC / tidak terduga,
+        // jadi masih hidup: cukup peringatan. Selain itu (timeout, I/O) = tidak ada controller.
+        pingResult.exceptionOrNull()?.takeIf { it !is Bx5ProtocolException }?.let { cause ->
+            // Port serial terbuka belum berarti controller ada. Tutup port supaya tidak bocor,
+            // dan laporkan gagal agar UI tidak menampilkan Connected.
+            emitError("Controller tidak menjawab Ping: ${cause.message}")
+            frameBuilder?.resetSequence()
+            frameBuilder = null
+            serialPortManager.disconnect()
+            return Result.failure(
+                Bx5ProtocolException(
+                    "Controller tidak menjawab Ping (${cause.message}). " +
+                        "Periksa port, baud rate, dan alamat controller.",
+                ),
+            )
+        }
         delay(interCommandDelayMs)
 
         return Result.success(Unit)
@@ -204,8 +224,9 @@ class Bx5Adapter(
                         }
                     }
                 },
+                // Timeout / tanpa balasan = gagal, bukan "sukses dengan isConnected=false".
                 onFailure = {
-                    Result.success(PingResult(isConnected = false))
+                    Result.failure(it)
                 },
             )
         } catch (e: Exception) {
@@ -708,8 +729,13 @@ class Bx5Adapter(
         val rdbResult = sendCommand(builder, Bx5Commands.buildStartReadDir())
         rdbResult.fold(
             onSuccess = { Log.i(TAG, "✓ SRD OK: ${describe(it)}") },
-            onFailure = { Log.w(TAG, "⚠ SRD failed (ignored): ${it.message}") },
+            onFailure = { Log.w(TAG, "⚠ SRD failed: ${it.message}") },
         )
+        // C# BxScreen.WriteProgram: SRD tanpa balasan -> throw. NACK tetap hanya peringatan.
+        rdbResult.exceptionOrNull()?.takeIf { it.isNoResponse() }?.let {
+            Log.e(TAG, "✗ SRD no response — transfer dibatalkan")
+            return Result.failure(it)
+        }
         delay(interCommandDelayMs)
 
         // Step 2b: RDB — ReadDirBlock sampai LastBlockFlag = 1 (C# BxScreen.WriteProgram)
@@ -719,6 +745,11 @@ class Bx5Adapter(
             emitStatus("RDB: ReadDirBlock offset=$dirOffset")
             val block = sendCommand(builder, Bx5Commands.buildReadDirBlock(dirOffset))
                 .getOrElse {
+                    // C#: Deserialize array kosong -> exception -> WriteProgram batal.
+                    if (it.isNoResponse()) {
+                        Log.e(TAG, "✗ RDB no response — transfer dibatalkan")
+                        return Result.failure(it)
+                    }
                     Log.w(TAG, "⚠ RDB failed (ignored): ${it.message}")
                     null
                 }
@@ -748,6 +779,12 @@ class Bx5Adapter(
                 }
             },
             onFailure = {
+                // C#: GMV tanpa balasan -> Deserialize gagal -> WriteProgram batal.
+                if (it.isNoResponse()) {
+                    Log.e(TAG, "✗ GMV no response — transfer dibatalkan")
+                    emitStatus("GMV: no response — aborting")
+                    return Result.failure(it)
+                }
                 Log.w(TAG, "⚠ GMV failed (continuing): ${it.message}")
                 emitStatus("GMV: Warning — could not check memory, continuing...")
             },
@@ -864,3 +901,10 @@ class Bx5Adapter(
  * Exception for BX-5 protocol errors.
  */
 class Bx5ProtocolException(message: String) : Exception(message)
+
+/**
+ * True bila controller tidak membalas sama sekali (timeout), setara `Send()` C# yang
+ * mengembalikan array kosong. NACK / CRC error adalah [Bx5ProtocolException] dan
+ * berarti controller masih menjawab.
+ */
+internal fun Throwable.isNoResponse(): Boolean = this is java.util.concurrent.TimeoutException
