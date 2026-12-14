@@ -1,6 +1,7 @@
 package com.tije.led.poc.domain.adapter
 
 import com.tije.led.poc.domain.model.RunningTextPayload
+import com.tije.led.poc.domain.model.TjbxScreens
 import com.tije.led.poc.protocol.bx5.Bx5ProgramFile
 import com.tije.led.poc.protocol.bx5.TextCaptionArea
 
@@ -15,9 +16,8 @@ import com.tije.led.poc.protocol.bx5.TextCaptionArea
  * Bukti sniff TJBX (14 Des 2026): `1K|` statis (mode 1, x=0, lebar 32) dan
  * `Cibubur - Blok M` berjalan (mode 4, x=32, lebar 32) pada panel 64×16.
  *
- * Satu controller hanya punya satu layar, jadi teks dari semua section yang aktif digabung:
- * teks statis dipisah " | ", teks dinamis dipisah spasi. Warna diambil dari section pertama
- * yang punya teks jenis itu.
+ * Hanya bagian yang BTIDnya sama dengan screen tujuan yang dipakai (`TjbxScreens`).
+ * Screen 3 dan 4 memakai `$100`; `$000` dan `$200` tidak ditulis ke panel itu.
  */
 object Bx5TextSegments {
 
@@ -26,20 +26,18 @@ object Bx5TextSegments {
      */
     fun fromPayload(
         payload: RunningTextPayload,
+        btid: String,
         screenWidth: Int,
         fontSize: Int,
         scrollSpeed: Int,
         measureTextWidth: (text: String, fontSize: Int) -> Int,
     ): List<TextCaptionArea> {
-        val sections = listOf(payload.indoor, payload.side, payload.frontRear).filter { it.enabled }
+        val section = TjbxScreens.section(payload, btid)?.takeIf { it.enabled } ?: return emptyList()
 
-        val staticSections = sections.filter { it.staticText.isNotBlank() }
-        val dynamicSections = sections.filter { it.dynamicText.isNotBlank() }
-
-        val staticText = staticSections.joinToString(" | ") { it.staticText }
-        val dynamicText = dynamicSections.joinToString(" ") { it.dynamicText }
-        val staticColor = staticSections.firstOrNull()?.staticColor?.argb
-        val dynamicColor = dynamicSections.firstOrNull()?.dynamicColor?.argb
+        val staticText = section.staticText.takeIf { it.isNotBlank() }
+        val dynamicText = section.dynamicText.takeIf { it.isNotBlank() }
+        val staticColor = staticText?.let { section.staticColor.argb }
+        val dynamicColor = dynamicText?.let { section.dynamicColor.argb }
 
         fun scrolling(text: String, color: Int) = TextCaptionArea(
             text = text,
@@ -50,15 +48,15 @@ object Bx5TextSegments {
         )
 
         return when {
-            staticColor != null && dynamicColor != null -> {
+            staticText != null && dynamicText != null -> {
                 val staticArea = TextCaptionArea(
                     text = staticText,
-                    textColor = staticColor,
+                    textColor = staticColor!!,
                     fontSize = fontSize,
                     scrollSpeed = scrollSpeed,
                     displayMode = Bx5ProgramFile.DISPLAY_MODE_STATIC,
                 )
-                val dynamicArea = scrolling(dynamicText, dynamicColor)
+                val dynamicArea = scrolling(dynamicText, dynamicColor!!)
                 val fits = runCatching {
                     Bx5ProgramFile.layoutAreas(
                         listOf(measureTextWidth(staticText, fontSize), measureTextWidth(dynamicText, fontSize)),
@@ -72,8 +70,8 @@ object Bx5TextSegments {
                     listOf(scrolling("$staticText $dynamicText", staticColor))
                 }
             }
-            staticColor != null -> listOf(scrolling(staticText, staticColor))
-            dynamicColor != null -> listOf(scrolling(dynamicText, dynamicColor))
+            staticText != null -> listOf(scrolling(staticText, staticColor!!))
+            dynamicText != null -> listOf(scrolling(dynamicText, dynamicColor!!))
             else -> emptyList()
         }
     }

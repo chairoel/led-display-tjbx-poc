@@ -1,5 +1,6 @@
 package com.tije.led.poc.domain.adapter
 
+import com.tije.led.poc.domain.model.DisplayTarget
 import com.tije.led.poc.domain.model.RunningTextPayload
 import com.tije.led.poc.domain.model.SectionPayload
 import com.tije.led.poc.domain.model.TextColor
@@ -12,8 +13,15 @@ class Bx5TextSegmentsTest {
     /** 6 px per karakter, cukup untuk menguji keputusan layout. */
     private val measure: (String, Int) -> Int = { t, _ -> t.length * 6 }
 
-    private fun segments(payload: RunningTextPayload) =
-        Bx5TextSegments.fromPayload(payload, screenWidth = 64, fontSize = 12, scrollSpeed = 4, measureTextWidth = measure)
+    private fun segments(payload: RunningTextPayload, btid: String = DisplayTarget.INDOOR.prefix) =
+        Bx5TextSegments.fromPayload(
+            payload,
+            btid = btid,
+            screenWidth = 64,
+            fontSize = 12,
+            scrollSpeed = 4,
+            measureTextWidth = measure,
+        )
 
     @Test
     fun `static and dynamic become static area plus scrolling area`() {
@@ -65,16 +73,28 @@ class Bx5TextSegmentsTest {
     }
 
     @Test
-    fun `multiple sections are merged per kind`() {
-        val r = segments(
-            RunningTextPayload(
-                indoor = SectionPayload(staticText = "1K", dynamicText = "A"),
-                side = SectionPayload(staticText = "2K", dynamicText = "B"),
-                frontRear = off(),
-            ),
+    fun `screen 3 keeps only the dollar 100 section`() {
+        val payload = RunningTextPayload(
+            indoor = SectionPayload(staticText = "INDOOR", dynamicText = "A"),
+            side = SectionPayload(staticText = "1K|", dynamicText = "Blok M"),
+            frontRear = SectionPayload(staticText = "FRONT", dynamicText = "C"),
         )
-        assertEquals("1K | 2K", r[0].text)
-        assertEquals("A B", r[1].text)
+        val r = segments(payload, btid = DisplayTarget.SIDE.prefix)
+        assertEquals(2, r.size)
+        assertEquals("1K|", r[0].text)
+        assertEquals("Blok M", r[1].text)
+    }
+
+    @Test
+    fun `screen 3 btid skips indoor and front when side is empty`() {
+        val payload = RunningTextPayload(
+            indoor = SectionPayload(staticText = "INDOOR"),
+            frontRear = SectionPayload(staticText = "FRONT"),
+            side = SectionPayload(enabled = false),
+        )
+        assertEquals(0, segments(payload, btid = DisplayTarget.SIDE.prefix).size)
+        assertEquals("INDOOR", segments(payload, btid = DisplayTarget.INDOOR.prefix).single().text)
+        assertEquals("FRONT", segments(payload, btid = DisplayTarget.FRONT_REAR.prefix).single().text)
     }
 
     @Test

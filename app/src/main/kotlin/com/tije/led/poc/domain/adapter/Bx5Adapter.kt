@@ -4,6 +4,7 @@ import android.util.Log
 import com.tije.led.poc.domain.model.Bx5ScreenConfig
 import com.tije.led.poc.domain.model.LogEntry
 import com.tije.led.poc.domain.model.RunningTextPayload
+import com.tije.led.poc.domain.model.TjbxScreens
 import com.tije.led.poc.protocol.bx5.Bx5BitmapRenderer
 import com.tije.led.poc.protocol.bx5.Bx5ByteUtils
 import com.tije.led.poc.protocol.bx5.Bx5Commands
@@ -238,10 +239,17 @@ class Bx5Adapter(
                 "  addr=${screenConfig.controllerAddress}")
             Log.i(TAG, "└─────────────────────────────────────────────────")
 
-            // Generate program file from payload
-            emitStatus("Generating program file...")
+            // TJBX hanya menulis ke screen yang BTIDnya cocok (TJBX.txt).
+            val screenId = screenConfig.controllerAddress
+            val btid = TjbxScreens.btidOf(screenId)
+                ?: return Result.failure(
+                    IllegalArgumentException("Screen $screenId tidak ada di TJBX.txt"),
+                )
+            Log.i(TAG, "Screen $screenId listens to $btid; other prefixes are ignored")
+            emitStatus("Screen $screenId hanya menerima $btid")
             val areas = Bx5TextSegments.fromPayload(
                 payload = payload,
+                btid = btid,
                 screenWidth = screenConfig.width,
                 fontSize = screenConfig.fontSize,
                 scrollSpeed = screenConfig.scrollSpeed,
@@ -256,8 +264,12 @@ class Bx5Adapter(
                     "  displayMode=${area.displayMode}")
             }
             if (areas.isEmpty()) {
-                Log.e(TAG, "No text areas to send! All sections disabled or empty.")
-                return Result.failure(IllegalArgumentException("No text areas to send"))
+                Log.w(TAG, "Screen $screenId ($btid) has no matching text; panel left unchanged")
+                return Result.failure(
+                    IllegalArgumentException(
+                        "Screen $screenId hanya menerima $btid. Teks itu kosong, panel tidak diubah.",
+                    ),
+                )
             }
 
             // 1 area (teks tunggal) atau 2 area (statis kiri + berjalan kanan), seperti TJBX
