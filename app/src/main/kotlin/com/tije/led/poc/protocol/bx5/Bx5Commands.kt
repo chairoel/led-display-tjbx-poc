@@ -7,118 +7,104 @@ package com.tije.led.poc.protocol.bx5
  * The body is then wrapped by Bx5FrameBuilder.
  *
  * Command structure:
- * - RtnReq (1 byte): 0x00 = no return expected, 0x01 = return expected
- * - CmdGroup (1 byte): Command group
+ * - RtnReq (1 byte): 0x01 = return expected
+ * - CmdGroup (1 byte): 0xA2 (LED) or 0xA1 (OFS)
  * - Cmd (1 byte): Command ID within group
  * - DataLen (2 bytes LE): Length of following data
  * - Data (variable): Command-specific data
  *
+ * Port from: rebuild-tjbx/TJBX/Commands/
+ *
  * Command Groups:
- * - 0x01: LED commands (Ping, ProgramLock, SwitchScreen)
- * - 0x02: OFS commands (File operations)
+ * - 0xA2 (162): LED commands — Ping, ProgramLock, SwitchOnOffScreen
+ * - 0xA1 (161): OFS commands — File operations
  */
 @Suppress("MagicNumber")
 object Bx5Commands {
 
     // -------------------------------------------------------------------------
-    // Command Groups
+    // Command Groups — ported from AbstractLedReq.cs / AbstractOfsReq.cs
     // -------------------------------------------------------------------------
-    private const val CMD_GROUP_LED: Byte = 0x01
-    private const val CMD_GROUP_OFS: Byte = 0x02
+    private val CMD_GROUP_LED: Byte = 0xA2.toByte()   // was 0x01
+    private val CMD_GROUP_OFS: Byte = 0xA1.toByte()   // was 0x02
 
     // -------------------------------------------------------------------------
-    // LED Commands (Group 0x01)
+    // LED Commands (Group 0xA2)
     // -------------------------------------------------------------------------
     private const val CMD_PING: Byte = 0x00
-    private const val CMD_PROGRAM_LOCK: Byte = 0x01
-    private const val CMD_SWITCH_SCREEN: Byte = 0x02
+    private const val CMD_PROGRAM_LOCK: Byte = 0x0E         // was 0x01
+    private const val CMD_SWITCH_SCREEN: Byte = 0x05        // was 0x02
 
     // -------------------------------------------------------------------------
-    // OFS Commands (Group 0x02)
+    // OFS Commands (Group 0xA1)
     // -------------------------------------------------------------------------
-    private const val CMD_GET_MEM_VOLUME: Byte = 0x00
-    private const val CMD_START_READ_DIR: Byte = 0x01
-    private const val CMD_READ_DIR_BLOCK: Byte = 0x02
-    private const val CMD_FILE_DELETE: Byte = 0x03
-    private const val CMD_START_FILE_TRANSF: Byte = 0x10
-    private const val CMD_WRITE_FILE_BLOCK: Byte = 0x11
-    private const val CMD_END_FILE_TRANSF: Byte = 0x12
-    private const val CMD_START_WRITE_FILE: Byte = 0x13  // SWF — berdasarkan log TJBX.exe real
+    private const val CMD_FILE_DELETE: Byte = 0x01           // was 0x03
+    private const val CMD_START_WRITE_FILE: Byte = 0x02      // was 0x13
+    private const val CMD_WRITE_FILE_BLOCK: Byte = 0x03      // was 0x11
+    private const val CMD_START_READ_DIR: Byte = 0x06        // was 0x01
+    private const val CMD_READ_DIR_BLOCK: Byte = 0x07        // was 0x02
+    private const val CMD_START_FILE_TRANSF: Byte = 0x08     // was 0x10
+    private const val CMD_END_FILE_TRANSF: Byte = 0x09       // was 0x12
+    private const val CMD_GET_MEM_VOLUME: Byte = 0x12        // was 0x00
 
     // -------------------------------------------------------------------------
     // LED Commands Implementation
     // -------------------------------------------------------------------------
 
     /**
-     * Build Ping command.
+     * Build Ping command (Cmd = 0x00).
      * Response: ReturnPingStatus with controller info.
+     *
+     * Ref: rebuild-tjbx/TJBX/Commands/Led/Ping.cs
      */
     fun buildPing(): ByteArray {
-        return buildCommand(
-            rtnReq = 0x01,
-            cmdGroup = CMD_GROUP_LED,
-            cmd = CMD_PING,
-            data = byteArrayOf(),
+        return byteArrayOf(
+            0x01,               // RtnReq
+            CMD_GROUP_LED,      // CmdGroup = 0xA2
+            CMD_PING,           // Cmd = 0x00
+            0x00, 0x00,         // DataLen = 0
         )
     }
 
     /**
-     * Build ProgramLock command.
+     * Build ProgramLock command (Cmd = 0x0E).
      *
-     * @param lockType Lock operation type
-     * @param programName Optional program name for locking specific program
-     * @param lockDuration Lock duration in seconds (0 = permanent until unlock)
+     * Ref: rebuild-tjbx/TJBX/Commands/Led/ProgramLock.cs
+     *
+     * @param locked true = lock, false = unlock
+     * @param programName Program name, truncated/padded to 4 bytes (default "P000")
      */
     fun buildProgramLock(
-        lockType: ProgramLockType,
-        programName: String = "",
-        lockDuration: Int = 0,
+        locked: Boolean,
+        programName: String = "P000",
     ): ByteArray {
-        val data = mutableListOf<Byte>()
-
-        // Nonvolatile flag (save to flash)
-        data.add(
-            when (lockType) {
-                ProgramLockType.SAVE_NO_POWER, ProgramLockType.UNSAVE_NO_POWER -> 0x01
-                else -> 0x00
-            },
-        )
-
-        // Locked flag
-        data.add(
-            when (lockType) {
-                ProgramLockType.LOCK, ProgramLockType.SAVE_NO_POWER -> 0x01
-                ProgramLockType.UNLOCK, ProgramLockType.UNSAVE_NO_POWER -> 0x00
-            },
-        )
-
-        // Program name (null-terminated, max 16 bytes)
-        val nameBytes = Bx5ByteUtils.fixedLengthString(programName, 16)
-        data.addAll(nameBytes.toList())
-
-        // Lock duration (4 bytes LE)
-        data.addAll(Bx5ByteUtils.toIntLE(lockDuration).toList())
-
-        return buildCommand(
-            rtnReq = 0x01,
-            cmdGroup = CMD_GROUP_LED,
-            cmd = CMD_PROGRAM_LOCK,
-            data = data.toByteArray(),
-        )
+        val fb = FrameBuilder()
+        fb.appendByte(0x01)                         // RtnReq
+        fb.appendByte(CMD_GROUP_LED)                // CmdGroup = 0xA2
+        fb.appendByte(CMD_PROGRAM_LOCK)             // Cmd = 0x0E
+        fb.appendInt(10, 2)                         // DataLen = 10
+        fb.appendByte(0x01)                         // Nonvolatile = save to flash
+        fb.appendByte(if (locked) 0x01 else 0x00)   // Locked
+        fb.appendString(programName, 4)             // ProgramName (4 byte)
+        fb.appendInt(0, 4)                          // LockDuration = 0 (permanent)
+        return fb.buffer
     }
 
     /**
-     * Build SwitchOnOffScreen command.
+     * Build SwitchOnOffScreen command (Cmd = 0x05).
+     *
+     * Ref: rebuild-tjbx/TJBX/Commands/Led/SwitchOnOffScreen.cs
      *
      * @param turnOn true to turn on display, false to turn off
      */
     fun buildSwitchScreen(turnOn: Boolean): ByteArray {
-        return buildCommand(
-            rtnReq = 0x01,
-            cmdGroup = CMD_GROUP_LED,
-            cmd = CMD_SWITCH_SCREEN,
-            data = byteArrayOf(if (turnOn) 0x01 else 0x00),
-        )
+        val fb = FrameBuilder()
+        fb.appendByte(0x01)                         // RtnReq
+        fb.appendByte(CMD_GROUP_LED)                // CmdGroup = 0xA2
+        fb.appendByte(CMD_SWITCH_SCREEN)            // Cmd = 0x05
+        fb.appendInt(1, 2)                          // DataLen = 1
+        fb.appendByte(if (turnOn) 0x01 else 0x00)   // ScreenStatus
+        return fb.buffer
     }
 
     // -------------------------------------------------------------------------
@@ -126,231 +112,197 @@ object Bx5Commands {
     // -------------------------------------------------------------------------
 
     /**
-     * Build GetMemVolume command.
+     * Build GetMemVolume command (Cmd = 0x12).
      * Response: ReturnMemVolume with total and available memory.
+     *
+     * Ref: rebuild-tjbx/TJBX/Commands/Ofs/GetMemVolume.cs
      */
     fun buildGetMemVolume(): ByteArray {
-        return buildCommand(
-            rtnReq = 0x01,
-            cmdGroup = CMD_GROUP_OFS,
-            cmd = CMD_GET_MEM_VOLUME,
-            data = byteArrayOf(),
+        return byteArrayOf(
+            0x01,               // RtnReq
+            CMD_GROUP_OFS,      // CmdGroup = 0xA1
+            CMD_GET_MEM_VOLUME, // Cmd = 0x12
+            0x00, 0x00,         // DataLen = 0
         )
     }
 
     /**
-     * Build StartFileTransf command.
-     * Initiates file transfer to controller.
+     * Build StartFileTransf command (Cmd = 0x08).
+     * Initiates file transfer session. No data payload.
      *
-     * @param fileName File name (max 16 chars, null-terminated)
-     * @param fileLen Total file length in bytes
-     * @param overwrite true to overwrite existing file
+     * Ref: rebuild-tjbx/TJBX/Commands/Ofs/StartFileTransf.cs
      */
-    fun buildStartFileTransf(
-        fileName: String,
-        fileLen: Int,
-        overwrite: Boolean = true,
-    ): ByteArray {
-        val data = mutableListOf<Byte>()
-
-        // File name (16 bytes, null-padded)
-        data.addAll(Bx5ByteUtils.fixedLengthString(fileName, 16).toList())
-
-        // File length (4 bytes LE)
-        data.addAll(Bx5ByteUtils.toIntLE(fileLen).toList())
-
-        // Overwrite flag
-        data.add(if (overwrite) 0x01 else 0x00)
-
-        return buildCommand(
-            rtnReq = 0x01,
-            cmdGroup = CMD_GROUP_OFS,
-            cmd = CMD_START_FILE_TRANSF,
-            data = data.toByteArray(),
+    fun buildStartFileTransf(): ByteArray {
+        return byteArrayOf(
+            0x01,                   // RtnReq
+            CMD_GROUP_OFS,          // CmdGroup = 0xA1
+            CMD_START_FILE_TRANSF,  // Cmd = 0x08
+            0x00, 0x00,             // DataLen = 0
         )
     }
 
     /**
-     * Build WriteFileBlock command.
-     * Sends a chunk of file data.
+     * Build EndFileTransf command (Cmd = 0x09).
+     * Signals end of file transfer session.
      *
-     * @param fileOffset Offset within the file
-     * @param blockData Block data to write
-     */
-    fun buildWriteFileBlock(fileOffset: Int, blockData: ByteArray): ByteArray {
-        val data = mutableListOf<Byte>()
-
-        // File offset (4 bytes LE)
-        data.addAll(Bx5ByteUtils.toIntLE(fileOffset).toList())
-
-        // Block data
-        data.addAll(blockData.toList())
-
-        return buildCommand(
-            rtnReq = 0x01,
-            cmdGroup = CMD_GROUP_OFS,
-            cmd = CMD_WRITE_FILE_BLOCK,
-            data = data.toByteArray(),
-        )
-    }
-
-    /**
-     * Build EndFileTransf command.
-     * Signals end of file transfer.
+     * Ref: rebuild-tjbx/TJBX/Commands/Ofs/EndFileTransf.cs
      */
     fun buildEndFileTransf(): ByteArray {
-        return buildCommand(
-            rtnReq = 0x01,
-            cmdGroup = CMD_GROUP_OFS,
-            cmd = CMD_END_FILE_TRANSF,
-            data = byteArrayOf(),
+        return byteArrayOf(
+            0x01,               // RtnReq
+            CMD_GROUP_OFS,      // CmdGroup = 0xA1
+            CMD_END_FILE_TRANSF, // Cmd = 0x09
+            0x00, 0x00,         // DataLen = 0
         )
     }
 
     /**
-     * Build StartWriteFile command (SWF).
-     * Dipanggil setelah StartFileTransf dan sebelum WriteFileBlock.
+     * Build StartReadDir command (Cmd = 0x06).
+     * Initiates directory listing.
      *
-     * Berdasarkan log TJBX.exe: SFT → RDB → GMV → SWF → WFB → EFT
-     * SWF menandai bahwa data siap ditulis ke flash
-     * setelah directory dan memory sudah diverifikasi.
+     * Ref: rebuild-tjbx/TJBX/Commands/Ofs/StartReadDir.cs
      *
-     * CATATAN: Command ID 0x13 adalah best guess berdasarkan sequential numbering.
-     * Jika controller reject (NACK), alternatif: 0x14, 0x20.
+     * @param fileType Type of files to list (0 = PROGRAM)
+     * @param dirSize Max directory entries to return
+     */
+    fun buildStartReadDir(fileType: Int = 0, dirSize: Int = 5): ByteArray {
+        val fb = FrameBuilder()
+        fb.appendByte(0x01)                         // RtnReq
+        fb.appendByte(CMD_GROUP_OFS)                // CmdGroup = 0xA1
+        fb.appendByte(CMD_START_READ_DIR)           // Cmd = 0x06
+        fb.appendInt(2, 2)                          // DataLen = 2
+        fb.appendByte(fileType.toByte())            // FileType
+        fb.appendByte(dirSize.toByte())             // DirSize
+        return fb.buffer
+    }
+
+    /**
+     * Build ReadDirBlock command (Cmd = 0x07).
+     * Reads a block of directory entries.
      *
-     * @param fileName File name yang akan ditulis
+     * Ref: rebuild-tjbx/TJBX/Commands/Ofs/ReadDirBlock.cs
+     *
+     * @param dirOffset Offset into directory (2 byte LE)
+     */
+    fun buildReadDirBlock(dirOffset: Int = 0): ByteArray {
+        val fb = FrameBuilder()
+        fb.appendByte(0x01)                         // RtnReq
+        fb.appendByte(CMD_GROUP_OFS)                // CmdGroup = 0xA1
+        fb.appendByte(CMD_READ_DIR_BLOCK)           // Cmd = 0x07
+        fb.appendInt(2, 2)                          // DataLen = 2
+        fb.appendInt(dirOffset, 2)                  // DirOffset (2 byte LE)
+        return fb.buffer
+    }
+
+    /**
+     * Build StartWriteFile command (Cmd = 0x02).
+     * Called after StartFileTransf and directory/memory checks.
+     *
+     * Ref: rebuild-tjbx/TJBX/Commands/Ofs/StartWriteFile.cs
+     *
+     * @param fileName File name, truncated/padded to 4 bytes (e.g. "P000")
+     * @param fileType File type (0 = PROGRAM)
      * @param fileLen Total file length in bytes
+     * @param overwrite 1 = overwrite existing file
+     * @param crc CRC-32 of the program file data (4 bytes LE)
      */
     fun buildStartWriteFile(
         fileName: String,
+        fileType: Int = 0,
         fileLen: Int,
+        overwrite: Int = 1,
+        crc: ByteArray,
     ): ByteArray {
-        val data = mutableListOf<Byte>()
-
-        // File name (16 bytes, null-padded)
-        data.addAll(Bx5ByteUtils.fixedLengthString(fileName, 16).toList())
-
-        // File length (4 bytes LE)
-        data.addAll(Bx5ByteUtils.toIntLE(fileLen).toList())
-
-        return buildCommand(
-            rtnReq = 0x01,
-            cmdGroup = CMD_GROUP_OFS,
-            cmd = CMD_START_WRITE_FILE,
-            data = data.toByteArray(),
-        )
+        val fb = FrameBuilder()
+        fb.appendByte(0x01)                         // RtnReq
+        fb.appendByte(CMD_GROUP_OFS)                // CmdGroup = 0xA1
+        fb.appendByte(CMD_START_WRITE_FILE)         // Cmd = 0x02
+        fb.appendInt(14, 2)                         // DataLen = 14
+        fb.appendString(fileName, 4)                // FileName (4 byte)
+        fb.appendByte(fileType.toByte())            // FileType
+        fb.appendInt(fileLen, 4)                    // FileLen (4 byte LE)
+        fb.appendByte(overwrite.toByte())           // Overwrite
+        fb.appendBytes(crc)                         // CRC (4 byte)
+        return fb.buffer
     }
 
     /**
-     * Build FileDelete command.
-     * Deletes a file from controller.
+     * Build WriteFileBlock command (Cmd = 0x03).
+     * Sends a chunk of file data.
      *
-     * @param fileName File name to delete
+     * Ref: rebuild-tjbx/TJBX/Commands/Ofs/WriteFileBlock.cs
+     *
+     * @param fileName File name, truncated/padded to 4 bytes (e.g. "P000")
+     * @param lastBlockFlag 0 = more blocks coming, 1 = last block
+     * @param fileOffset Offset within the file (4 byte LE)
+     * @param data Block data to write
      */
-    fun buildFileDelete(fileName: String): ByteArray {
-        val data = Bx5ByteUtils.fixedLengthString(fileName, 16)
-        return buildCommand(
-            rtnReq = 0x01,
-            cmdGroup = CMD_GROUP_OFS,
-            cmd = CMD_FILE_DELETE,
-            data = data,
-        )
+    fun buildWriteFileBlock(
+        fileName: String,
+        lastBlockFlag: Int,
+        fileOffset: Int,
+        data: ByteArray,
+    ): ByteArray {
+        val fb = FrameBuilder()
+        fb.appendByte(0x01)                         // RtnReq
+        fb.appendByte(CMD_GROUP_OFS)                // CmdGroup = 0xA1
+        fb.appendByte(CMD_WRITE_FILE_BLOCK)         // Cmd = 0x03
+        fb.appendInt(9 + data.size, 2)              // DataLen = 9 + data.size
+        fb.appendString(fileName, 4)                // FileName (4 byte)
+        fb.appendByte(lastBlockFlag.toByte())       // LastBlockFlag
+        fb.appendInt(fileOffset, 4)                 // FileOffset (4 byte LE)
+        fb.appendBytes(data)                        // Block data
+        return fb.buffer
     }
 
     /**
-     * Build StartReadDir command.
-     * Initiates directory listing.
+     * Build FileDelete command (Cmd = 0x01).
+     * Deletes one or more files from controller.
      *
-     * @param fileType Type of files to list
-     */
-    fun buildStartReadDir(fileType: FileType = FileType.PROGRAM): ByteArray {
-        return buildCommand(
-            rtnReq = 0x01,
-            cmdGroup = CMD_GROUP_OFS,
-            cmd = CMD_START_READ_DIR,
-            data = byteArrayOf(fileType.value),
-        )
-    }
-
-    /**
-     * Build ReadDirBlock command.
-     * Reads a block of directory entries.
+     * Ref: rebuild-tjbx/TJBX/Commands/Ofs/FileDelete.cs
      *
-     * @param blockIndex Block index to read
+     * @param fileNames List of file names to delete (each truncated/padded to 4 bytes)
      */
-    fun buildReadDirBlock(blockIndex: Int = 0): ByteArray {
-        return buildCommand(
-            rtnReq = 0x01,
-            cmdGroup = CMD_GROUP_OFS,
-            cmd = CMD_READ_DIR_BLOCK,
-            data = Bx5ByteUtils.toIntLE(blockIndex),
-        )
+    fun buildFileDelete(fileNames: List<String>): ByteArray {
+        val fb = FrameBuilder()
+        fb.appendByte(0x01)                         // RtnReq
+        fb.appendByte(CMD_GROUP_OFS)                // CmdGroup = 0xA1
+        fb.appendByte(CMD_FILE_DELETE)              // Cmd = 0x01
+        fb.appendInt(2 + fileNames.size * 4, 2)     // DataLen
+        fb.appendInt(fileNames.size, 2)             // FileNum (2 byte LE)
+        for (name in fileNames) {
+            fb.appendString(name, 4)                // FileName (4 byte each)
+        }
+        return fb.buffer
     }
 
     // -------------------------------------------------------------------------
     // Helper Methods
     // -------------------------------------------------------------------------
 
-    private fun buildCommand(
-        rtnReq: Byte,
-        cmdGroup: Byte,
-        cmd: Byte,
-        data: ByteArray,
-    ): ByteArray {
-        val buffer = mutableListOf<Byte>()
-
-        buffer.add(rtnReq)
-        buffer.add(cmdGroup)
-        buffer.add(cmd)
-
-        // DataLen: 2 bytes LE
-        val dataLen = data.size
-        buffer.add((dataLen and 0xFF).toByte())
-        buffer.add((dataLen shr 8 and 0xFF).toByte())
-
-        // Data
-        buffer.addAll(data.toList())
-
-        return buffer.toByteArray()
-    }
-
     /**
-     * Nama singkat perintah dari body (tanpa header), untuk log kirim.
-     * Layout body: RtnReq, CmdGroup, Cmd, DataLen, Data.
+     * Nama singkat perintah dari body, untuk log.
+     * Layout body: RtnReq(1) + CmdGroup(1) + Cmd(1) + DataLen(2) + Data(N).
      */
     fun commandName(body: ByteArray): String {
         if (body.size < 3) return "Unknown"
         val group = body[1].toInt() and 0xFF
         val cmd = body[2].toInt() and 0xFF
         return when (group to cmd) {
-            0x01 to 0x00 -> "Ping"
-            0x01 to 0x01 -> "ProgramLock"
-            0x01 to 0x02 -> "SwitchScreen"
-            0x02 to 0x00 -> "GMV"
-            0x02 to 0x01 -> "RDB"
-            0x02 to 0x02 -> "ReadDirBlock"
-            0x02 to 0x03 -> "FileDelete"
-            0x02 to 0x10 -> "SFT"
-            0x02 to 0x11 -> "WFB"
-            0x02 to 0x12 -> "EFT"
-            0x02 to 0x13 -> "SWF"
+            0xA2 to 0x00 -> "Ping"
+            0xA2 to 0x0E -> "ProgramLock"
+            0xA2 to 0x05 -> "SwitchScreen"
+            0xA1 to 0x01 -> "FileDelete"
+            0xA1 to 0x02 -> "SWF"
+            0xA1 to 0x03 -> "WFB"
+            0xA1 to 0x06 -> "SRD"
+            0xA1 to 0x07 -> "RDB"
+            0xA1 to 0x08 -> "SFT"
+            0xA1 to 0x09 -> "EFT"
+            0xA1 to 0x12 -> "GMV"
             else -> "cmd %02X/%02X".format(group, cmd)
         }
     }
-}
-
-/**
- * Program lock operation types.
- */
-enum class ProgramLockType {
-    /** Lock program display */
-    LOCK,
-    /** Unlock program display */
-    UNLOCK,
-    /** Save current program to flash (non-volatile) */
-    SAVE_NO_POWER,
-    /** Unsave current program from flash */
-    UNSAVE_NO_POWER,
 }
 
 /**

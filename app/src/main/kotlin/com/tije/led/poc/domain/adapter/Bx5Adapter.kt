@@ -12,9 +12,8 @@ import com.tije.led.poc.protocol.bx5.Bx5MessageHeader
 import com.tije.led.poc.protocol.bx5.Bx5ProgramFile
 import com.tije.led.poc.protocol.bx5.Bx5ResponseParser
 import com.tije.led.poc.protocol.bx5.ErrorType
-import com.tije.led.poc.protocol.bx5.FileType
 import com.tije.led.poc.protocol.bx5.ParsedResponse
-import com.tije.led.poc.protocol.bx5.ProgramLockType
+import com.tije.led.poc.protocol.bx5.Bx5Checksum
 import com.tije.led.poc.protocol.bx5.TextCaptionArea
 import com.tije.led.poc.serial.SerialPortManager
 import kotlinx.coroutines.delay
@@ -115,7 +114,7 @@ class Bx5Adapter(
 
         emitStatus("Unlocking program...")
         Log.d(TAG, "Sending ProgramLock(UNLOCK)...")
-        sendCommand(builder, Bx5Commands.buildProgramLock(ProgramLockType.UNLOCK))
+        sendCommand(builder, Bx5Commands.buildProgramLock(locked = false))
         delay(interCommandDelayMs)
 
         emitStatus("Pinging controller...")
@@ -504,7 +503,7 @@ class Bx5Adapter(
         // Save program sebelum disconnect (sesuai log TJBX.exe real)
         frameBuilder?.let { builder ->
             emitStatus("Saving program to flash...")
-            sendCommand(builder, Bx5Commands.buildProgramLock(ProgramLockType.SAVE_NO_POWER))
+            sendCommand(builder, Bx5Commands.buildProgramLock(locked = true))
         }
 
         frameBuilder?.resetSequence()
@@ -664,12 +663,12 @@ class Bx5Adapter(
         Log.i(TAG, "║ blocks needed: ${(fileLen + fileBlockSize - 1) / fileBlockSize}")
         Log.i(TAG, "╚═══════════════════════════════════════════════")
 
-        // Step 1: SFT — StartFileTransf
-        Log.i(TAG, "▶ Step 1/6: SFT (StartFileTransf) file=$fileName len=$fileLen overwrite=true")
-        emitStatus("SFT: StartFileTransf file=$fileName len=$fileLen")
+        // Step 1: SFT — StartFileTransf (no data, just initiates session)
+        Log.i(TAG, "▶ Step 1/6: SFT (StartFileTransf)")
+        emitStatus("SFT: StartFileTransf")
         sendCommand(
             builder,
-            Bx5Commands.buildStartFileTransf(fileName, fileLen, overwrite = true),
+            Bx5Commands.buildStartFileTransf(),
         ).onFailure {
             Log.e(TAG, "✗ SFT FAILED: ${it.message}")
             return Result.failure(it)
@@ -677,10 +676,10 @@ class Bx5Adapter(
         Log.i(TAG, "✓ SFT OK")
         delay(interCommandDelayMs)
 
-        // Step 2: RDB — ReadDirBlock (check existing files)
-        Log.i(TAG, "▶ Step 2/6: RDB (ReadDirBlock) fileType=PROGRAM")
-        emitStatus("RDB: ReadDirBlock")
-        val rdbResult = sendCommand(builder, Bx5Commands.buildStartReadDir(FileType.PROGRAM))
+        // Step 2: SRD — StartReadDir (check existing files)
+        Log.i(TAG, "▶ Step 2/6: SRD (StartReadDir) fileType=PROGRAM dirSize=5")
+        emitStatus("SRD: StartReadDir")
+        val rdbResult = sendCommand(builder, Bx5Commands.buildStartReadDir())
         rdbResult.fold(
             onSuccess = { Log.i(TAG, "✓ RDB OK: ${describe(it)}") },
             onFailure = { Log.w(TAG, "⚠ RDB failed (ignored): ${it.message}") },
@@ -712,16 +711,24 @@ class Bx5Adapter(
         )
         delay(interCommandDelayMs)
 
-        // Step 4: SWF — StartWriteFile (BARU! berdasarkan log TJBX.exe)
-        Log.i(TAG, "▶ Step 4/6: SWF (StartWriteFile) file=$fileName len=$fileLen")
-        emitStatus("SWF: StartWriteFile file=$fileName")
+        // Step 4: SWF — StartWriteFile (fileName 4B + fileType + fileLen + overwrite + CRC-32)
+        val fileCrc = Bx5Checksum.crc32Bytes(fileData)
+        Log.i(TAG, "▶ Step 4/6: SWF (StartWriteFile) file=$fileName len=$fileLen crc=${fileCrc.joinToString("") { "%02X".format(it) }}")
+        emitStatus("SWF: StartWriteFile file=$fileName len=$fileLen")
         sendCommand(
             builder,
-            Bx5Commands.buildStartWriteFile(fileName, fileLen),
+            Bx5Commands.buildStartWriteFile(
+                fileName = fileName,
+                fileType = 0,
+                fileLen = fileLen,
+                overwrite = 1,
+                crc = fileCrc,
+            ),
         ).onFailure {
-            Log.w(TAG, "⚠ SWF FAILED (non-fatal): ${it.message} — trying direct write...")
-            emitStatus("SWF: Command failed (cmd 0x13 not supported?), trying direct write...")
+            Log.e(TAG, "✗ SWF FAILED: ${it.message}")
+            return Result.failure(it)
         }
+        Log.i(TAG, "✓ SWF OK")
         delay(interCommandDelayMs)
 
         // Step 5: WFB — WriteFileBlock (loop)
@@ -741,8 +748,16 @@ class Bx5Adapter(
                 emitStatus("WFB: block $blockNum/$totalBlocks offset=$offset size=$blockSize")
             }
 
-            sendCommand(builder, Bx5Commands.buildWriteFileBlock(offset, blockData))
-                .onFailure {
+            val isLastBlock = (offset + blockSize >= fileLen)
+            sendCommand(
+                builder,
+                Bx5Commands.buildWriteFileBlock(
+                    fileName = fileName,
+                    lastBlockFlag = if (isLastBlock) 1 else 0,
+                    fileOffset = offset,
+                    data = blockData,
+                ),
+            ).onFailure {
                     Log.e(TAG, "✗ WFB block $blockNum FAILED at offset=$offset: ${it.message}")
                     return Result.failure(it)
                 }
