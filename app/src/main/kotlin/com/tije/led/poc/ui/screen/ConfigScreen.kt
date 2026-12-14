@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.tije.led.poc.domain.adapter.PingResult
 import com.tije.led.poc.domain.model.AdapterType
 import com.tije.led.poc.domain.model.Bx5ScreenConfig
+import com.tije.led.poc.domain.model.DisplayTarget
 import com.tije.led.poc.ui.component.BaudRateDropdown
 import com.tije.led.poc.ui.component.GenericDropdown
 import com.tije.led.poc.ui.component.PortDropdown
@@ -48,7 +49,11 @@ fun ConfigScreen(
     onPortSelected: (String) -> Unit,
     onBaudRateSelected: (Int) -> Unit,
     onRefreshPorts: () -> Unit,
-    onBx5ConfigChange: (Bx5ScreenConfig) -> Unit,
+    onBx5ScreenChange: (Int, Bx5ScreenConfig) -> Unit,
+    onAddBx5Screen: () -> Unit,
+    onRemoveBx5Screen: (Int) -> Unit,
+    onResetBx5Screens: () -> Unit,
+    onPingAllScreens: () -> Unit,
     onConnect: () -> Unit,
     onDisconnect: () -> Unit,
     onPing: () -> Unit,
@@ -171,7 +176,14 @@ fun ConfigScreen(
 
         // BX-5 Config Section (only show when BX-5 adapter selected)
         if (uiState.adapterType == AdapterType.BX_5) {
-            Bx5ConfigSection(uiState = uiState, onConfigChange = onBx5ConfigChange)
+            Bx5ConfigSection(
+                uiState = uiState,
+                onScreenChange = onBx5ScreenChange,
+                onAddScreen = onAddBx5Screen,
+                onRemoveScreen = onRemoveBx5Screen,
+                onResetScreens = onResetBx5Screens,
+                onPingAllScreens = onPingAllScreens,
+            )
         }
 
         // Quick Actions (BX-5 only)
@@ -199,12 +211,17 @@ fun ConfigScreen(
 @Composable
 private fun Bx5ConfigSection(
     uiState: MainUiState,
-    onConfigChange: (Bx5ScreenConfig) -> Unit,
+    onScreenChange: (Int, Bx5ScreenConfig) -> Unit,
+    onAddScreen: () -> Unit,
+    onRemoveScreen: (Int) -> Unit,
+    onResetScreens: () -> Unit,
+    onPingAllScreens: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val config = uiState.bx5Config
     val editable = uiState.connectionStatus != ConnectionStatus.CONNECTED &&
         uiState.connectionStatus != ConnectionStatus.CONNECTING
+    val screens = uiState.bx5Screens
+    val canPing = uiState.connectionStatus == ConnectionStatus.CONNECTED && !uiState.isPinging
 
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -216,100 +233,219 @@ private fun Bx5ConfigSection(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
                 text = "BX-5 Screen Config",
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.primary,
             )
-            Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = if (editable) {
-                    "Dipakai saat CONNECT berikutnya. Panel uji BX-5U1: 64×16, mono, alamat 3."
-                } else {
-                    "Terkunci selagi terhubung. DISCONNECT dulu untuk mengubah."
-                },
+                text = "CONNECT men-Ping setiap screen, satu alamat per perintah. " +
+                    "Yang menjawab dipakai untuk kirim. BTID, font, dan speed diisi manual. " +
+                    "Width, height, dan color type terisi dari Ping.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(modifier = Modifier.height(12.dp))
+            if (!editable) {
+                Text(
+                    text = "Ukuran, font, speed, dan alamat terkunci selagi terhubung. " +
+                        "BTID hanya bisa diubah pada screen yang menjawab.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            Button(
+                onClick = onPingAllScreens,
+                enabled = canPing,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    if (uiState.isPinging) {
+                        "Pinging ${screens.size} screen..."
+                    } else {
+                        "PING SEMUA SCREEN (${screens.size}, satu per satu)"
+                    },
+                )
+            }
+
+            screens.forEachIndexed { index, screen ->
+                ScreenConfigCard(
+                    index = index,
+                    screen = screen,
+                    editable = editable,
+                    btidEnabled = editable || (
+                        uiState.connectionStatus == ConnectionStatus.CONNECTED &&
+                            screen.online
+                        ),
+                    canRemove = editable && screens.size > Bx5ScreenConfig.MIN_SCREENS,
+                    duplicateAddress = screens.count {
+                        it.controllerAddress == screen.controllerAddress
+                    } > 1,
+                    onChange = { onScreenChange(index, it) },
+                    onRemove = { onRemoveScreen(index) },
+                )
+            }
+
+            OutlinedButton(
+                onClick = onAddScreen,
+                enabled = editable,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("+ TAMBAH SCREEN")
+            }
+            OutlinedButton(
+                onClick = onResetScreens,
+                enabled = editable && screens != Bx5ScreenConfig.defaultScreens(),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("↺ RESET 4 SCREEN AWAL")
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScreenConfigCard(
+    index: Int,
+    screen: Bx5ScreenConfig,
+    editable: Boolean,
+    btidEnabled: Boolean,
+    canRemove: Boolean,
+    duplicateAddress: Boolean,
+    onChange: (Bx5ScreenConfig) -> Unit,
+    onRemove: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val status = when {
+        screen.online -> " · menjawab"
+        screen.pingNote.startsWith("tidak") -> " · tidak menjawab"
+        else -> ""
+    }
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = if (screen.online) {
+                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+            } else {
+                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+            },
+        ),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "Screen ${index + 1}$status",
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.weight(1f),
+                )
+                if (canRemove) {
+                    OutlinedButton(onClick = onRemove) { Text("Hapus") }
+                }
+            }
+
+            GenericDropdown(
+                label = "BTID",
+                selectedValue = screen.btid,
+                values = Bx5ScreenConfig.KNOWN_BTIDS,
+                onValueSelected = { onChange(screen.copy(btid = it)) },
+                valueLabel = ::btidLabel,
+                enabled = btidEnabled,
+            )
+
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                BoundedNumberField(
+                    label = "Address",
+                    hint = "(1-4 untuk running text TJ saat ini)",
+                    value = screen.controllerAddress,
+                    range = Bx5ScreenConfig.CONTROLLER_ADDRESS,
+                    enabled = editable,
+                    onValid = { onChange(screen.copy(controllerAddress = it)) },
+                    modifier = Modifier.weight(1f),
+                )
+                BoundedNumberField(
+                    label = "Font (px)",
+                    hint = "(12 untuk running text TJ saat ini)",
+                    value = screen.fontSize,
+                    range = Bx5ScreenConfig.FONT_SIZE,
+                    enabled = editable,
+                    onValid = { onChange(screen.copy(fontSize = it)) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            if (duplicateAddress) {
+                Text(
+                    text = "Alamat ${screen.controllerAddress} dipakai lebih dari satu screen.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 GenericDropdown(
                     label = "Width (px)",
-                    selectedValue = config.width,
+                    selectedValue = screen.width,
                     values = Bx5ScreenConfig.WIDTHS,
-                    onValueSelected = { onConfigChange(config.copy(width = it)) },
+                    onValueSelected = { onChange(screen.copy(width = it)) },
                     valueLabel = { it.toString() },
                     enabled = editable,
                     modifier = Modifier.weight(1f),
                 )
                 GenericDropdown(
                     label = "Height (px)",
-                    selectedValue = config.height,
+                    selectedValue = screen.height,
                     values = Bx5ScreenConfig.HEIGHTS,
-                    onValueSelected = { onConfigChange(config.copy(height = it)) },
+                    onValueSelected = { onChange(screen.copy(height = it)) },
                     valueLabel = { it.toString() },
                     enabled = editable,
                     modifier = Modifier.weight(1f),
                 )
             }
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                BoundedNumberField(
-                    label = "Font (px)",
-                    hint = "(12 untuk running text TJ saat ini)",
-                    value = config.fontSize,
-                    range = Bx5ScreenConfig.FONT_SIZE,
-                    enabled = editable,
-                    onValid = { onConfigChange(config.copy(fontSize = it)) },
-                    modifier = Modifier.weight(1f),
-                )
-                BoundedNumberField(
-                    label = "Controller address",
-                    hint = "(1-4 untuk running text TJ saat ini)",
-                    value = config.controllerAddress,
-                    range = Bx5ScreenConfig.CONTROLLER_ADDRESS,
-                    enabled = editable,
-                    onValid = { onConfigChange(config.copy(controllerAddress = it)) },
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 GenericDropdown(
                     label = "Color type",
-                    selectedValue = config.colorType,
+                    selectedValue = screen.colorType,
                     values = Bx5ScreenConfig.COLOR_TYPES,
-                    onValueSelected = { onConfigChange(config.copy(colorType = it)) },
+                    onValueSelected = { onChange(screen.copy(colorType = it)) },
                     valueLabel = ::colorTypeLabel,
                     enabled = editable,
                     modifier = Modifier.weight(1f),
                 )
                 GenericDropdown(
                     label = "Scroll speed",
-                    selectedValue = config.scrollSpeed,
+                    selectedValue = screen.scrollSpeed,
                     values = Bx5ScreenConfig.SCROLL_SPEED.toList(),
-                    onValueSelected = { onConfigChange(config.copy(scrollSpeed = it)) },
+                    onValueSelected = { onChange(screen.copy(scrollSpeed = it)) },
                     valueLabel = { it.toString() },
                     enabled = editable,
                     supportingText = "1–8 (1-4 untuk running text TJ saat ini)",
                     modifier = Modifier.weight(1f),
                 )
             }
-            Spacer(modifier = Modifier.height(12.dp))
-
-            OutlinedButton(
-                onClick = { onConfigChange(Bx5ScreenConfig()) },
-                enabled = editable && config != Bx5ScreenConfig(),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text("↺ RESET KE PANEL UJI (64×16, mono, alamat 3)")
-            }
+            Text(
+                text = screen.pingNote.ifBlank { "Belum di-Ping" },
+                style = MaterialTheme.typography.bodySmall,
+                color = if (screen.pingNote.startsWith("tidak")) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            )
         }
     }
+}
+
+private fun btidLabel(btid: String): String = when (btid) {
+    DisplayTarget.INDOOR.prefix -> "$btid · Indoor"
+    DisplayTarget.SIDE.prefix -> "$btid · Side"
+    DisplayTarget.FRONT_REAR.prefix -> "$btid · Front/Rear"
+    else -> btid
 }
 
 private fun colorTypeLabel(colorType: Int): String = when (colorType) {

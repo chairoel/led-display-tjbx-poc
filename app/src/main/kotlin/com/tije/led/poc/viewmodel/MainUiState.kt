@@ -21,7 +21,8 @@ data class MainUiState(
     val baudRate: Int = 2400, // Default untuk Simple Text (OBU standard)
     val availablePorts: List<String> = emptyList(),
 
-    // BX-5 config (untuk Phase 3)
+    // BX-5: minimal 4 screen, bisa ditambah. Yang menjawab Ping (online) dipakai CONNECT dan kirim.
+    val bx5Screens: List<Bx5ScreenConfig> = Bx5ScreenConfig.defaultScreens(),
     val bx5Config: Bx5ScreenConfig = Bx5ScreenConfig(),
 
     // Send text — Indoor

@@ -9,6 +9,7 @@ import com.tije.led.poc.domain.adapter.LEDAdapter
 import com.tije.led.poc.domain.adapter.PingResult
 import com.tije.led.poc.domain.model.AdapterType
 import com.tije.led.poc.domain.model.Bx5ScreenConfig
+import com.tije.led.poc.domain.model.DisplayTarget
 import com.tije.led.poc.domain.model.LogEntry
 import com.tije.led.poc.domain.model.SamplePreset
 import com.tije.led.poc.domain.model.TextColor
@@ -78,11 +79,20 @@ class MainViewModel(private val app: App) : ViewModel() {
             val adapter = app.createAdapter(state.adapterType)
             currentAdapter = adapter
 
-            val result = adapter.connect(
-                portName = state.selectedPort,
-                baudRate = state.baudRate,
-                screenConfig = if (state.adapterType == AdapterType.BX_5) state.bx5Config else null,
-            )
+            val result = if (state.adapterType == AdapterType.BX_5) {
+                _uiState.update { it.copy(isPinging = true) }
+                (adapter as Bx5Adapter).connectScreens(
+                    portName = state.selectedPort,
+                    baudRate = state.baudRate,
+                    screens = state.bx5Screens,
+                    onScreenProbed = { index, screen -> updateBx5Screen(index, screen) },
+                )
+            } else {
+                adapter.connect(
+                    portName = state.selectedPort,
+                    baudRate = state.baudRate,
+                )
+            }
 
             result.fold(
                 onSuccess = {
@@ -90,6 +100,7 @@ class MainViewModel(private val app: App) : ViewModel() {
                         it.copy(
                             connectionStatus = ConnectionStatus.CONNECTED,
                             connectionError = "",
+                            isPinging = false,
                         )
                     }
                 },
@@ -98,6 +109,7 @@ class MainViewModel(private val app: App) : ViewModel() {
                         it.copy(
                             connectionStatus = ConnectionStatus.ERROR,
                             connectionError = e.message ?: "Connection failed",
+                            isPinging = false,
                         )
                     }
                 },
@@ -130,11 +142,9 @@ class MainViewModel(private val app: App) : ViewModel() {
         Log.i(TAG, "│ adapter=${adapter?.adapterName ?: "NULL"}")
         Log.i(TAG, "│ adapterType=${state.adapterType}  port=${state.selectedPort}  baud=${state.baudRate}")
         Log.i(TAG, "│ connectionStatus=${state.connectionStatus}")
-        Log.i(TAG, "│ bx5Config: ${state.bx5Config.width}x${state.bx5Config.height}" +
-            "  color=${state.bx5Config.colorType}" +
-            "  fontSize=${state.bx5Config.fontSize}" +
-            "  addr=${state.bx5Config.controllerAddress}" +
-            "  speed=${state.bx5Config.scrollSpeed}")
+        Log.i(TAG, "│ screens: ${state.bx5Screens.joinToString { s ->
+            "addr=${s.controllerAddress} ${s.btid} ${s.width}x${s.height} online=${s.online}"
+        }}")
         Log.i(TAG, "│ Indoor:  en=${state.indoorEnabled} static=\"${state.indoorStatic}\" dynamic=\"${state.indoorDynamic}\" color=${state.indoorStaticColor}")
         Log.i(TAG, "│ Side:    en=${state.sideEnabled} static=\"${state.sideStatic}\" dynamic=\"${state.sideDynamic}\" color=${state.sideStaticColor}")
         Log.i(TAG, "│ Front:   en=${state.frontEnabled} static=\"${state.frontStatic}\" dynamic=\"${state.frontDynamic}\" color=${state.frontStaticColor}")
@@ -294,31 +304,92 @@ class MainViewModel(private val app: App) : ViewModel() {
     // ========== BX-5 Config ==========
 
     fun setBx5Config(config: Bx5ScreenConfig) {
-        _uiState.update { it.copy(bx5Config = config) }
+        val state = _uiState.value
+        val index = state.bx5Screens.indexOfFirst { it.controllerAddress == config.controllerAddress }
+            .takeIf { it >= 0 } ?: 0
+        updateBx5Screen(index, config)
     }
 
-    fun setBx5Width(width: Int) {
-        _uiState.update { it.copy(bx5Config = it.bx5Config.copy(width = width)) }
+    fun updateBx5Screen(index: Int, config: Bx5ScreenConfig) {
+        _uiState.update { state ->
+            if (index !in state.bx5Screens.indices) return@update state
+            val screens = state.bx5Screens.toMutableList()
+            screens[index] = config
+            state.copy(
+                bx5Screens = screens,
+                bx5Config = screens.firstOrNull { it.online } ?: screens.first(),
+            )
+        }
+        (currentAdapter as? Bx5Adapter)?.updateOnlineBtid(config.controllerAddress, config.btid)
     }
 
-    fun setBx5Height(height: Int) {
-        _uiState.update { it.copy(bx5Config = it.bx5Config.copy(height = height)) }
+    fun addBx5Screen() {
+        _uiState.update { state ->
+            val nextAddress = (state.bx5Screens.maxOf { it.controllerAddress } + 1)
+                .coerceAtMost(Bx5ScreenConfig.CONTROLLER_ADDRESS.last)
+            state.copy(
+                bx5Screens = state.bx5Screens + Bx5ScreenConfig(
+                    controllerAddress = nextAddress,
+                    btid = DisplayTarget.SIDE.prefix,
+                ),
+            )
+        }
     }
 
-    fun setBx5FontSize(fontSize: Int) {
-        _uiState.update { it.copy(bx5Config = it.bx5Config.copy(fontSize = fontSize)) }
+    fun removeBx5Screen(index: Int) {
+        _uiState.update { state ->
+            if (state.bx5Screens.size <= Bx5ScreenConfig.MIN_SCREENS) return@update state
+            if (index !in state.bx5Screens.indices) return@update state
+            val screens = state.bx5Screens.filterIndexed { i, _ -> i != index }
+            state.copy(
+                bx5Screens = screens,
+                bx5Config = screens.firstOrNull { it.online } ?: screens.first(),
+            )
+        }
     }
 
-    fun setBx5ColorType(colorType: Int) {
-        _uiState.update { it.copy(bx5Config = it.bx5Config.copy(colorType = colorType)) }
+    fun resetBx5Screens() {
+        val screens = Bx5ScreenConfig.defaultScreens()
+        _uiState.update {
+            it.copy(bx5Screens = screens, bx5Config = screens.first())
+        }
     }
 
-    fun setBx5ControllerAddress(address: Int) {
-        _uiState.update { it.copy(bx5Config = it.bx5Config.copy(controllerAddress = address)) }
+    /**
+     * Ping tiap screen satu per satu di port yang sudah terbuka.
+     * Width, height, dan color type yang valid ditulis ke config screen itu.
+     */
+    fun pingAllScreens() {
+        val adapter = currentAdapter as? Bx5Adapter ?: return
+        if (_uiState.value.connectionStatus != ConnectionStatus.CONNECTED) return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isPinging = true) }
+            adapter.probeScreens(_uiState.value.bx5Screens) { index, screen ->
+                updateBx5Screen(index, screen)
+            }
+            _uiState.update { it.copy(isPinging = false) }
+        }
     }
 
-    fun setBx5ScrollSpeed(speed: Int) {
-        _uiState.update { it.copy(bx5Config = it.bx5Config.copy(scrollSpeed = speed)) }
+    fun setBx5Width(width: Int) = patchActive { it.copy(width = width) }
+
+    fun setBx5Height(height: Int) = patchActive { it.copy(height = height) }
+
+    fun setBx5FontSize(fontSize: Int) = patchActive { it.copy(fontSize = fontSize) }
+
+    fun setBx5ColorType(colorType: Int) = patchActive { it.copy(colorType = colorType) }
+
+    fun setBx5ControllerAddress(address: Int) = patchActive { it.copy(controllerAddress = address) }
+
+    fun setBx5ScrollSpeed(speed: Int) = patchActive { it.copy(scrollSpeed = speed) }
+
+    private fun patchActive(change: (Bx5ScreenConfig) -> Bx5ScreenConfig) {
+        val state = _uiState.value
+        val index = state.bx5Screens.indexOfFirst {
+            it.controllerAddress == state.bx5Config.controllerAddress
+        }.takeIf { it >= 0 } ?: 0
+        updateBx5Screen(index, change(state.bx5Screens[index]))
     }
 
     // ========== Quick Actions ==========

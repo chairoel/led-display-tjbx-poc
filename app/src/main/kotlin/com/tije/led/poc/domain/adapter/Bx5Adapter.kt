@@ -51,6 +51,9 @@ class Bx5Adapter(
     private var frameBuilder: Bx5FrameBuilder? = null
     private var screenConfig: Bx5ScreenConfig = Bx5ScreenConfig()
 
+    /** Screen yang menjawab Ping terakhir. Kirim teks hanya ke daftar ini. */
+    private var onlineScreens: List<Bx5ScreenConfig> = emptyList()
+
     /** Command response timeout in milliseconds */
     private var commandTimeoutMs = 3_000L
 
@@ -182,12 +185,11 @@ class Bx5Adapter(
                                     isConnected = true,
                                     controllerType = "BX-5 (type=${parsed.controllerType})",
                                     firmwareVersion = parsed.firmwareVersion,
-                                    screenWidth = parsed.screenWidth.takeIf { it > 0 }
-                                        ?: screenConfig.width,
-                                    screenHeight = parsed.screenHeight.takeIf { it > 0 }
-                                        ?: screenConfig.height,
-                                    colorType = parsed.colorType.takeIf { it > 0 }
-                                        ?: screenConfig.colorType,
+                                    // 0 dibiarkan 0. Pemanggil yang mengisi config tidak boleh
+                                    // menganggap ukuran config saat ini sebagai hasil ukur panel.
+                                    screenWidth = parsed.screenWidth,
+                                    screenHeight = parsed.screenHeight,
+                                    colorType = parsed.colorType,
                                     brightness = parsed.brightness,
                                     isOn = parsed.isOn,
                                     baudRate = decodeBaudRate(parsed.baudrate),
@@ -200,9 +202,6 @@ class Bx5Adapter(
                                 PingResult(
                                     isConnected = true,
                                     controllerType = "BX-5 (ACK)",
-                                    screenWidth = screenConfig.width,
-                                    screenHeight = screenConfig.height,
-                                    colorType = screenConfig.colorType,
                                 ),
                             )
                         }
@@ -234,7 +233,141 @@ class Bx5Adapter(
         }
     }
 
+    /**
+     * Ping satu alamat di bus yang sama, tanpa mengubah alamat sesi connect.
+     * Port serial harus sudah terbuka. Satu panggilan = satu alamat.
+     */
+    suspend fun pingAddress(address: Int): Result<PingResult> {
+        val saved = frameBuilder
+            ?: return Result.failure(IllegalStateException("Not connected"))
+        frameBuilder = Bx5FrameBuilder.createDefault(address)
+        return try {
+            ping()
+        } finally {
+            frameBuilder = saved
+        }
+    }
+
+    /**
+     * Buka port, lalu Ping setiap screen satu per satu.
+     * CONNECT berhasil bila minimal satu screen menjawab. Yang menjawab disimpan
+     * dan dipakai kirim teks. Yang diam tidak dipakai.
+     */
+    suspend fun connectScreens(
+        portName: String,
+        baudRate: Int,
+        screens: List<Bx5ScreenConfig>,
+        onScreenProbed: (Int, Bx5ScreenConfig) -> Unit,
+    ): Result<Unit> {
+        Log.i(TAG, "BX5 CONNECT screens=${screens.size} port=$portName baud=$baudRate")
+        val opened = serialPortManager.connect(portName, baudRate)
+        if (opened.isFailure) {
+            Log.e(TAG, "Serial connect FAILED: ${opened.exceptionOrNull()?.message}")
+            return opened
+        }
+        frameBuilder = Bx5FrameBuilder.createDefault(
+            screens.firstOrNull()?.controllerAddress ?: Bx5ScreenConfig().controllerAddress,
+        )
+        probeScreens(screens, onScreenProbed)
+        if (onlineScreens.isEmpty()) {
+            emitError("Tidak ada screen yang menjawab Ping")
+            frameBuilder = null
+            serialPortManager.disconnect()
+            return Result.failure(
+                Bx5ProtocolException(
+                    "Tidak ada screen yang menjawab Ping. Periksa port, baud rate, dan alamat.",
+                ),
+            )
+        }
+        val summary = onlineScreens.joinToString { "alamat ${it.controllerAddress}" }
+        emitStatus("Terhubung: $summary")
+        Log.i(TAG, "CONNECT online: $summary")
+        return Result.success(Unit)
+    }
+
+    /**
+     * Ping tiap screen. Port harus sudah terbuka.
+     * Memperbarui [onlineScreens] dengan yang menjawab.
+     */
+    suspend fun probeScreens(
+        screens: List<Bx5ScreenConfig>,
+        onScreenProbed: (Int, Bx5ScreenConfig) -> Unit,
+    ): List<Bx5ScreenConfig> {
+        if (frameBuilder == null) {
+            frameBuilder = Bx5FrameBuilder.createDefault(
+                screens.firstOrNull()?.controllerAddress ?: Bx5ScreenConfig().controllerAddress,
+            )
+        }
+        val probed = screens.mapIndexed { index, screen ->
+            emitStatus(
+                "Ping screen ${index + 1}/${screens.size} · alamat ${screen.controllerAddress}",
+            )
+            val updated = pingAddress(screen.controllerAddress).fold(
+                onSuccess = { ping ->
+                    screen.withPing(ping.screenWidth, ping.screenHeight, ping.colorType)
+                },
+                onFailure = { screen.copy(online = false, pingNote = "tidak menjawab") },
+            )
+            onScreenProbed(index, updated)
+            updated
+        }
+        onlineScreens = probed.filter { it.online }
+        onlineScreens.firstOrNull()?.let { first ->
+            screenConfig = first
+            frameBuilder = Bx5FrameBuilder.createDefault(first.controllerAddress)
+        }
+        return probed
+    }
+
+    /** BTID boleh diganti selagi terhubung. Kirim berikutnya memakai nilai ini. */
+    fun updateOnlineBtid(address: Int, btid: String) {
+        onlineScreens = onlineScreens.map { screen ->
+            if (screen.controllerAddress == address) screen.copy(btid = btid) else screen
+        }
+        if (screenConfig.controllerAddress == address) {
+            screenConfig = screenConfig.copy(btid = btid)
+        }
+    }
+
     override suspend fun sendText(payload: RunningTextPayload): Result<Unit> {
+        if (frameBuilder == null) {
+            return Result.failure(IllegalStateException("Not connected"))
+        }
+        val targets = onlineScreens.ifEmpty { listOf(screenConfig) }
+        var wrote = 0
+        val skipped = mutableListOf<String>()
+        for (screen in targets) {
+            frameBuilder = Bx5FrameBuilder.createDefault(screen.controllerAddress)
+            screenConfig = screen
+            val builder = frameBuilder
+                ?: return Result.failure(IllegalStateException("Not connected"))
+            emitStatus("Unlock screen ${screen.controllerAddress}...")
+            sendCommand(builder, Bx5Commands.buildProgramLock(locked = false)).onFailure {
+                Log.w(TAG, "⚠ ProgramLock(UNLOCK) addr=${screen.controllerAddress} failed (ignored): ${it.message}")
+            }
+            delay(interCommandDelayMs)
+            val result = sendTextToCurrent(payload)
+            if (result.isSuccess) {
+                wrote++
+            } else if (result.exceptionOrNull() is NoMatchingText) {
+                skipped += "${screen.controllerAddress} (${screen.btid})"
+            } else {
+                return result
+            }
+        }
+        if (wrote == 0) {
+            val detail = if (skipped.isEmpty()) "" else " Dilewati: ${skipped.joinToString()}."
+            return Result.failure(
+                IllegalArgumentException("Tidak ada screen yang menerima teks ini.$detail"),
+            )
+        }
+        if (skipped.isNotEmpty()) {
+            emitStatus("Dilewati (BTID tidak cocok): ${skipped.joinToString()}")
+        }
+        return Result.success(Unit)
+    }
+
+    private suspend fun sendTextToCurrent(payload: RunningTextPayload): Result<Unit> {
         val builder = frameBuilder
             ?: return Result.failure(IllegalStateException("Not connected"))
 
@@ -260,12 +393,13 @@ class Bx5Adapter(
                 "  addr=${screenConfig.controllerAddress}")
             Log.i(TAG, "└─────────────────────────────────────────────────")
 
-            // TJBX hanya menulis ke screen yang BTIDnya cocok (TJBX.txt).
+            // BTID diisi per screen di kartu config, bukan dari tabel TjbxScreens.
             val screenId = screenConfig.controllerAddress
-            val btid = TjbxScreens.btidOf(screenId)
-                ?: return Result.failure(
-                    IllegalArgumentException("Screen $screenId tidak ada di TJBX.txt"),
-                )
+            val btid = screenConfig.btid.trim()
+            if (TjbxScreens.section(payload, btid) == null) {
+                Log.w(TAG, "Screen $screenId BTID '$btid' tidak dikenal, dilewati")
+                return Result.failure(NoMatchingText())
+            }
             Log.i(TAG, "Screen $screenId listens to $btid; other prefixes are ignored")
             emitStatus("Screen $screenId hanya menerima $btid")
             val areas = Bx5TextSegments.fromPayload(
@@ -286,11 +420,7 @@ class Bx5Adapter(
             }
             if (areas.isEmpty()) {
                 Log.w(TAG, "Screen $screenId ($btid) has no matching text; panel left unchanged")
-                return Result.failure(
-                    IllegalArgumentException(
-                        "Screen $screenId hanya menerima $btid. Teks itu kosong, panel tidak diubah.",
-                    ),
-                )
+                return Result.failure(NoMatchingText())
             }
 
             // 1 area (teks tunggal) atau 2 area (statis kiri + berjalan kanan), seperti TJBX
@@ -313,7 +443,7 @@ class Bx5Adapter(
 
             // Execute WriteProgram flow (sesuai log TJBX.exe real)
             // Flow: SFT → RDB → GMV → SWF → WFB → EFT
-            // ProgramLock sudah dipanggil saat connect, Save saat disconnect
+            // ProgramLock(UNLOCK) dipanggil di sendText, sekali per screen yang online
             Log.i(TAG, "Starting transfer flow: SFT → RDB → GMV → SWF → WFB → EFT")
             transferProgramFile(builder, programFile)
                 .onFailure {
@@ -544,17 +674,24 @@ class Bx5Adapter(
 
     override suspend fun disconnect() {
         Log.i(TAG, "DISCONNECT — saving program to flash...")
-        // Save program sebelum disconnect (sesuai log TJBX.exe real)
-        frameBuilder?.let { builder ->
-            emitStatus("Saving program to flash...")
+        val targets = onlineScreens.ifEmpty {
+            frameBuilder?.let { listOf(screenConfig) }.orEmpty()
+        }
+        for (screen in targets) {
+            val builder = Bx5FrameBuilder.createDefault(screen.controllerAddress)
+            frameBuilder = builder
+            emitStatus("Saving program to flash · alamat ${screen.controllerAddress}...")
             sendCommand(builder, Bx5Commands.buildProgramLock(locked = true))
         }
 
         frameBuilder?.resetSequence()
         frameBuilder = null
+        onlineScreens = emptyList()
         serialPortManager.disconnect()
         Log.i(TAG, "DISCONNECT — done")
     }
+
+    private class NoMatchingText : Exception()
 
     override val logFlow: SharedFlow<LogEntry> = serialPortManager.logFlow
 
