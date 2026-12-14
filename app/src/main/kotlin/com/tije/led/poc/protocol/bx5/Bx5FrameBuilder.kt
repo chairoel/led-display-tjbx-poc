@@ -6,13 +6,13 @@ import android.util.Log
  * BX-5 Protocol Frame Builder.
  *
  * Builds complete frames ready for serial transmission.
+ * Delegates to [BxMessage] for envelope construction and [BxMessage.escape] for wrapping.
+ *
  * Ported from rebuild-tjbx: TJBX/Protocol/BxMessage.cs
  *
- * Frame assembly:
- * 1. Serialize header (22 bytes)
- * 2. Build envelope: Header(22) + BodyLen(2) + CRC16(body)(2) + XOR(1) + Body
- * 3. Escape payload (4 patterns)
- * 4. Wrap: [A5×8] + escaped + [5A 5A]
+ * Frame assembly (via BxMessage):
+ * 1. BxMessage wraps header(22) + body → serialized envelope(27+N)
+ * 2. BxMessage.escape() applies 4-pattern escape + [A5×8] preamble + [5A5A] trailer
  *
  * Envelope layout (before escape):
  *   Offset  Size  Content
@@ -33,35 +33,16 @@ class Bx5FrameBuilder(
      * @return Wrapped frame ready for serial TX
      */
     fun buildFrame(commandBody: ByteArray): ByteArray {
-        val headerBytes = baseHeader.serialize() // 22 bytes
+        val message = BxMessage(baseHeader, commandBody)
+        val serialized = message.serialize()
 
-        // BodyLen: 2 bytes LE
-        val bodyLen = commandBody.size
-        val bodyLenBytes = byteArrayOf(
-            (bodyLen and 0xFF).toByte(),
-            (bodyLen shr 8 and 0xFF).toByte(),
-        )
+        Log.d(TAG, "buildFrame: header=${Bx5MessageHeader.HEADER_SIZE}B" +
+            " + envelope=${BxMessage.ENVELOPE_OVERHEAD}B" +
+            " + body=${commandBody.size}B = payload=${serialized.size}B")
 
-        // CRC-16 of body only
-        val bodyCrc = Bx5Checksum.crc16Bytes(commandBody)
+        val frame = BxMessage.escape(serialized)
 
-        // XOR of header(22) + bodyLen(2) + bodyCrc(2) = 26 bytes
-        val envelopeHeader = headerBytes + bodyLenBytes + bodyCrc
-        val xor = Bx5ByteUtils.xorChecksum(envelopeHeader)
-
-        // Complete payload: header(22) + bodyLen(2) + bodyCrc(2) + xor(1) + body
-        val payload = envelopeHeader + byteArrayOf(xor) + commandBody
-
-        Log.d(TAG, "buildFrame: header=${headerBytes.size}B + envelope=5B" +
-            " + body=${commandBody.size}B = payload=${payload.size}B")
-
-        // Escape (4 patterns)
-        val escaped = Bx5ByteUtils.escape(payload)
-
-        // Wrap: [A5×8] + escaped + [5A 5A]
-        val frame = PREAMBLE + escaped + TRAILER
-
-        Log.d(TAG, "  escaped=${escaped.size}B → frame=${frame.size}B [8×A5 + esc + 5A5A]")
+        Log.d(TAG, "  escaped → frame=${frame.size}B [8×A5 + esc + 5A5A]")
         return frame
     }
 
@@ -79,12 +60,6 @@ class Bx5FrameBuilder(
 
     companion object {
         private const val TAG = "Bx5Frame"
-
-        /** 8×A5 preamble */
-        private val PREAMBLE = ByteArray(8) { 0xA5.toByte() }
-
-        /** 5A5A trailer */
-        private val TRAILER = byteArrayOf(0x5A, 0x5A)
 
         /**
          * Create a FrameBuilder with default settings.
