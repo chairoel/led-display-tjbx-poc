@@ -113,6 +113,7 @@ fun MainScreen(
                         onPortSelected = viewModel::setSelectedPort,
                         onBaudRateSelected = viewModel::setBaudRate,
                         onRefreshPorts = viewModel::refreshPorts,
+                        onBx5ConfigChange = viewModel::setBx5Config,
                         onConnect = viewModel::connect,
                         onDisconnect = viewModel::disconnect,
                         onPing = viewModel::ping,

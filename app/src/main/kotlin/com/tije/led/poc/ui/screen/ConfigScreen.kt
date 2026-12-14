@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -18,15 +19,22 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.tije.led.poc.domain.adapter.PingResult
 import com.tije.led.poc.domain.model.AdapterType
+import com.tije.led.poc.domain.model.Bx5ScreenConfig
 import com.tije.led.poc.ui.component.BaudRateDropdown
 import com.tije.led.poc.ui.component.GenericDropdown
 import com.tije.led.poc.ui.component.PortDropdown
@@ -40,6 +48,7 @@ fun ConfigScreen(
     onPortSelected: (String) -> Unit,
     onBaudRateSelected: (Int) -> Unit,
     onRefreshPorts: () -> Unit,
+    onBx5ConfigChange: (Bx5ScreenConfig) -> Unit,
     onConnect: () -> Unit,
     onDisconnect: () -> Unit,
     onPing: () -> Unit,
@@ -162,7 +171,7 @@ fun ConfigScreen(
 
         // BX-5 Config Section (only show when BX-5 adapter selected)
         if (uiState.adapterType == AdapterType.BX_5) {
-            Bx5ConfigSection(uiState = uiState)
+            Bx5ConfigSection(uiState = uiState, onConfigChange = onBx5ConfigChange)
         }
 
         // Quick Actions (BX-5 only)
@@ -190,8 +199,13 @@ fun ConfigScreen(
 @Composable
 private fun Bx5ConfigSection(
     uiState: MainUiState,
+    onConfigChange: (Bx5ScreenConfig) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val config = uiState.bx5Config
+    val editable = uiState.connectionStatus != ConnectionStatus.CONNECTED &&
+        uiState.connectionStatus != ConnectionStatus.CONNECTING
+
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
@@ -210,20 +224,137 @@ private fun Bx5ConfigSection(
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Configuration will be available in Phase 3",
+                text = if (editable) {
+                    "Dipakai saat CONNECT berikutnya. Panel uji BX-5U1: 64×16, mono, alamat 3."
+                } else {
+                    "Terkunci selagi terhubung. DISCONNECT dulu untuk mengubah."
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "Current: ${uiState.bx5Config.width}×${uiState.bx5Config.height} px, " +
-                    "Font ${uiState.bx5Config.fontSize}px, " +
-                    "ColorType ${uiState.bx5Config.colorType}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                GenericDropdown(
+                    label = "Width (px)",
+                    selectedValue = config.width,
+                    values = Bx5ScreenConfig.WIDTHS,
+                    onValueSelected = { onConfigChange(config.copy(width = it)) },
+                    valueLabel = { it.toString() },
+                    enabled = editable,
+                    modifier = Modifier.weight(1f),
+                )
+                GenericDropdown(
+                    label = "Height (px)",
+                    selectedValue = config.height,
+                    values = Bx5ScreenConfig.HEIGHTS,
+                    onValueSelected = { onConfigChange(config.copy(height = it)) },
+                    valueLabel = { it.toString() },
+                    enabled = editable,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                BoundedNumberField(
+                    label = "Font (px)",
+                    hint = "(12 untuk running text TJ saat ini)",
+                    value = config.fontSize,
+                    range = Bx5ScreenConfig.FONT_SIZE,
+                    enabled = editable,
+                    onValid = { onConfigChange(config.copy(fontSize = it)) },
+                    modifier = Modifier.weight(1f),
+                )
+                BoundedNumberField(
+                    label = "Controller address",
+                    hint = "(1-4 untuk running text TJ saat ini)",
+                    value = config.controllerAddress,
+                    range = Bx5ScreenConfig.CONTROLLER_ADDRESS,
+                    enabled = editable,
+                    onValid = { onConfigChange(config.copy(controllerAddress = it)) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                GenericDropdown(
+                    label = "Color type",
+                    selectedValue = config.colorType,
+                    values = Bx5ScreenConfig.COLOR_TYPES,
+                    onValueSelected = { onConfigChange(config.copy(colorType = it)) },
+                    valueLabel = ::colorTypeLabel,
+                    enabled = editable,
+                    modifier = Modifier.weight(1f),
+                )
+                GenericDropdown(
+                    label = "Scroll speed",
+                    selectedValue = config.scrollSpeed,
+                    values = Bx5ScreenConfig.SCROLL_SPEED.toList(),
+                    onValueSelected = { onConfigChange(config.copy(scrollSpeed = it)) },
+                    valueLabel = { it.toString() },
+                    enabled = editable,
+                    supportingText = "1–8 (1-4 untuk running text TJ saat ini)",
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+
+            OutlinedButton(
+                onClick = { onConfigChange(Bx5ScreenConfig()) },
+                enabled = editable && config != Bx5ScreenConfig(),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("↺ RESET KE PANEL UJI (64×16, mono, alamat 3)")
+            }
         }
     }
+}
+
+private fun colorTypeLabel(colorType: Int): String = when (colorType) {
+    1 -> "1 · Mono"
+    2 -> "2 · Dual (RG)"
+    3 -> "3 · Full (RGB565)"
+    else -> "$colorType · Unknown"
+}
+
+/**
+ * Isian angka dengan batas. Teks yang sedang diketik boleh sementara tidak valid;
+ * nilai baru hanya diteruskan lewat [onValid] bila berada di [range], jadi config
+ * di ViewModel selalu berisi nilai valid terakhir.
+ */
+@Composable
+private fun BoundedNumberField(
+    label: String,
+    value: Int,
+    range: IntRange,
+    enabled: Boolean,
+    onValid: (Int) -> Unit,
+    hint: String? = null,
+    modifier: Modifier = Modifier,
+) {
+    var text by remember(value) { mutableStateOf(value.toString()) }
+    val isInvalid = Bx5ScreenConfig.parseInRange(text, range) == null
+
+    OutlinedTextField(
+        value = text,
+        onValueChange = { input ->
+            val digits = input.filter { it.isDigit() }.take(5)
+            text = digits
+            Bx5ScreenConfig.parseInRange(digits, range)?.let(onValid)
+        },
+        label = { Text(label) },
+        singleLine = true,
+        enabled = enabled,
+        isError = isInvalid,
+        supportingText = {
+            val rangeText = "${range.first}–${range.last}" + (hint?.let { " $it" } ?: "")
+            Text(if (isInvalid) "$rangeText. Dipakai: $value" else rangeText)
+        },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        modifier = modifier,
+    )
 }
 
 @Composable

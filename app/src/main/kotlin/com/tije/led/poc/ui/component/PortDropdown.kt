@@ -149,6 +149,7 @@ fun <T> GenericDropdown(
     onValueSelected: (T) -> Unit,
     valueLabel: (T) -> String,
     enabled: Boolean = true,
+    supportingText: String? = null,
     modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -165,6 +166,7 @@ fun <T> GenericDropdown(
             enabled = enabled,
             label = { Text(label) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            supportingText = supportingText?.let { { Text(it) } },
             modifier = Modifier
                 .fillMaxWidth()
                 .menuAnchor(MenuAnchorType.PrimaryNotEditable),
