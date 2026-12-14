@@ -1,140 +1,126 @@
 package com.tije.led.poc.protocol.bx5
 
 /**
- * BX-5 Protocol Message Header.
+ * BX-5 Protocol Message Header (22 bytes).
  *
- * Header structure (17+ bytes):
- * - DstAddr (1): Destination address (controller)
- * - SrcAddr (1): Source address (host, usually 0xFE)
- * - ProtocolVer (1): Protocol version (0x02 for 5G)
- * - ProtocolType (1): Protocol type
- * - DeviceType (2): Device type bytes
- * - PhyType (1): Physical layer type (0x00 for RS232)
- * - Reserved1 (1): Reserved
- * - MsgSeq (2): Message sequence number (little-endian)
- * - Reserved2 (1): Reserved
- * - FrameLenMax (2): Max frame length (little-endian)
- * - EncryptionType (1): Encryption type
- * - RandomNumber (1): Random number for encryption
- * - Secret (variable): Encryption secret (usually empty for RS232)
+ * Ported from rebuild-tjbx: TJBX/Protocol/BxMessageHeader.cs
+ * Constructor baris 198-210, Serialize() baris 212-229.
+ *
+ * Layout:
+ * Offset  Size  Field
+ * ──────  ────  ──────────────
+ * 0-1     2     DstAddr (LE)
+ * 2-3     2     SrcAddr (LE)
+ * 4       1     ProtocolVer
+ * 5       1     ProtocolType
+ * 6-7     2     DeviceType (LE)
+ * 8       1     PhyType
+ * 9       1     FrmRsved1
+ * 10-11   2     MsgSeq (LE)
+ * 12      1     FrmRsved2
+ * 13      1     FrameLenMax (value & 0xFF → 1 byte)
+ * 14      1     EncryptionType
+ * 15      1     RandomNumber
+ * 16-21   6     Secret
+ *                              Total: 22 byte
  */
 @Suppress("MagicNumber")
 data class Bx5MessageHeader(
-    val dstAddr: Byte = 0x01,                       // Controller address
-    val srcAddr: Byte = 0xFE.toByte(),              // Host address (fixed)
-    val protocolVer: Byte = PROTOCOL_5G,            // Protocol version
-    val protocolType: Byte = 0x00,
-    val deviceType: ByteArray = DEVICE_TYPE_BX5_R5, // BX-5 R5 series
-    val phyType: Byte = PHY_RS232,                  // RS232
-    val reserved1: Byte = 0x00,
-    val msgSeq: Int = 0,                            // Will be incremented by FrameBuilder
-    val reserved2: Byte = 0x00,
-    val frameLenMax: Int = 1024,
-    val encryptionType: Byte = ENCRYPTION_DEFAULT,
-    val randomNumber: Byte = 0x00,
-    val secret: ByteArray = byteArrayOf(),
+    val dstAddr: ByteArray = byteArrayOf(0xFE.toByte(), 0xFF.toByte()),
+    val srcAddr: ByteArray = byteArrayOf(0x00, 0x00),
+    val protocolVer: Int = 5,
+    val protocolType: Int = 0,
+    val deviceType: ByteArray = DEVICE_TYPE_BX5_R5,
+    val phyType: Int = 0,
+    val frmRsved1: Byte = 0x00,
+    val msgSeq: Int = 10,
+    val frmRsved2: Byte = 0x00,
+    val frameLenMax: Int = 400,
+    val encryptionType: Int = 150,
+    val randomNumber: Int = ((System.currentTimeMillis() % 127) + 1).toInt(),
+    val secret: ByteArray = ByteArray(6),
 ) {
     /**
-     * Serialize header to byte array.
+     * Serialize header to 22-byte array.
      */
     fun serialize(): ByteArray {
         val buffer = mutableListOf<Byte>()
 
-        buffer.add(dstAddr)
-        buffer.add(srcAddr)
-        buffer.add(protocolVer)
-        buffer.add(protocolType)
+        buffer.add(dstAddr.getOrElse(0) { 0 })         // 0
+        buffer.add(dstAddr.getOrElse(1) { 0 })         // 1
 
-        // DeviceType: 2 bytes
-        buffer.add(deviceType.getOrElse(0) { 0 })
-        buffer.add(deviceType.getOrElse(1) { 0 })
+        buffer.add(srcAddr.getOrElse(0) { 0 })         // 2
+        buffer.add(srcAddr.getOrElse(1) { 0 })         // 3
 
-        buffer.add(phyType)
-        buffer.add(reserved1)
+        buffer.add((protocolVer and 0xFF).toByte())     // 4
+        buffer.add((protocolType and 0xFF).toByte())    // 5
 
-        // MsgSeq: 2 bytes little-endian
-        buffer.add((msgSeq and 0xFF).toByte())
-        buffer.add((msgSeq shr 8 and 0xFF).toByte())
+        buffer.add(deviceType.getOrElse(0) { 0 })      // 6
+        buffer.add(deviceType.getOrElse(1) { 0 })      // 7
 
-        buffer.add(reserved2)
+        buffer.add((phyType and 0xFF).toByte())         // 8
+        buffer.add(frmRsved1)                           // 9
 
-        // FrameLenMax: 2 bytes little-endian
-        buffer.add((frameLenMax and 0xFF).toByte())
-        buffer.add((frameLenMax shr 8 and 0xFF).toByte())
+        buffer.add((msgSeq and 0xFF).toByte())          // 10
+        buffer.add((msgSeq shr 8 and 0xFF).toByte())   // 11
 
-        buffer.add(encryptionType)
-        buffer.add(randomNumber)
+        buffer.add(frmRsved2)                           // 12
+        buffer.add((frameLenMax and 0xFF).toByte())     // 13 (1 byte!)
+        buffer.add((encryptionType and 0xFF).toByte())  // 14 (150 → 0x96)
+        buffer.add((randomNumber and 0xFF).toByte())    // 15
 
-        // Secret (variable length)
-        secret.forEach { buffer.add(it) }
+        for (i in 0 until 6) {                          // 16-21
+            buffer.add(secret.getOrElse(i) { 0 })
+        }
 
-        return buffer.toByteArray()
+        return buffer.toByteArray() // = 22 bytes
     }
 
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other !is Bx5MessageHeader) return false
-        return dstAddr == other.dstAddr &&
-            srcAddr == other.srcAddr &&
+        return dstAddr.contentEquals(other.dstAddr) &&
+            srcAddr.contentEquals(other.srcAddr) &&
             protocolVer == other.protocolVer &&
             deviceType.contentEquals(other.deviceType) &&
             msgSeq == other.msgSeq
     }
 
     override fun hashCode(): Int {
-        var result = dstAddr.hashCode()
-        result = 31 * result + srcAddr.hashCode()
+        var result = dstAddr.contentHashCode()
+        result = 31 * result + srcAddr.contentHashCode()
         result = 31 * result + msgSeq
         return result
     }
 
     companion object {
-        // Protocol versions
-        const val PROTOCOL_3G: Byte = 0x00
-        const val PROTOCOL_4G: Byte = 0x01
-        const val PROTOCOL_5G: Byte = 0x02
+        /** Header size: 22 bytes (not including BxMessage envelope) */
+        const val HEADER_SIZE = 22
 
         // Physical layer types
-        const val PHY_RS232: Byte = 0x00
-        const val PHY_GPRS: Byte = 0x01
-
-        // Encryption types
-        const val ENCRYPTION_DEFAULT: Byte = 0x00
-        const val ENCRYPTION_CUSTOM: Byte = 0x01
+        const val PHY_RS232 = 0x00
 
         // Device types (from config DeviceType Base64)
         // UgU= → 0x52, 0x05 → BX-5 R5 series
-        // VQI= → 0x55, 0x02 → BX-U2 series
+        // VQI= → 0x55, 0x02 → BX-5U1/U2 series
         val DEVICE_TYPE_BX5_R5 = byteArrayOf(0x52, 0x05)
         val DEVICE_TYPE_BX_U2 = byteArrayOf(0x55, 0x02)
 
         /**
-         * Deserialize header from byte array.
-         * @param data Raw header bytes (minimum 15 bytes without secret)
+         * Create header with controller address as Int (convenience).
+         * Address is stored as 2-byte little-endian.
          */
-        fun deserialize(data: ByteArray): Bx5MessageHeader {
-            require(data.size >= 15) { "Header data too short: ${data.size} bytes" }
-
+        fun withAddress(
+            controllerAddress: Int,
+            deviceType: ByteArray = DEVICE_TYPE_BX5_R5,
+        ): Bx5MessageHeader {
             return Bx5MessageHeader(
-                dstAddr = data[0],
-                srcAddr = data[1],
-                protocolVer = data[2],
-                protocolType = data[3],
-                deviceType = byteArrayOf(data[4], data[5]),
-                phyType = data[6],
-                reserved1 = data[7],
-                msgSeq = (data[8].toInt() and 0xFF) or
-                    ((data[9].toInt() and 0xFF) shl 8),
-                reserved2 = data[10],
-                frameLenMax = (data[11].toInt() and 0xFF) or
-                    ((data[12].toInt() and 0xFF) shl 8),
-                encryptionType = data[13],
-                randomNumber = data[14],
-                secret = if (data.size > 15) data.copyOfRange(15, data.size) else byteArrayOf(),
+                dstAddr = byteArrayOf(
+                    (controllerAddress and 0xFF).toByte(),
+                    (controllerAddress shr 8 and 0xFF).toByte(),
+                ),
+                deviceType = deviceType,
             )
         }
-
-        /** Header size without secret */
-        const val BASE_HEADER_SIZE = 15
     }
 }

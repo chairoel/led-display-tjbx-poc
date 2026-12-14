@@ -6,7 +6,6 @@ import com.tije.led.poc.domain.model.LogEntry
 import com.tije.led.poc.domain.model.RunningTextPayload
 import com.tije.led.poc.domain.model.SectionPayload
 import com.tije.led.poc.protocol.bx5.Bx5ByteUtils
-import com.tije.led.poc.protocol.bx5.Bx5Checksum
 import com.tije.led.poc.protocol.bx5.Bx5Commands
 import com.tije.led.poc.protocol.bx5.Bx5FrameBuilder
 import com.tije.led.poc.protocol.bx5.Bx5MessageHeader
@@ -94,15 +93,14 @@ class Bx5Adapter(
         emitStatus("Config: ${this.screenConfig.width}x${this.screenConfig.height} " +
             "color=${this.screenConfig.colorType} addr=${this.screenConfig.controllerAddress} → $matchedScreen")
 
-        // Create frame builder with controller address
-        val header = Bx5MessageHeader(
-            dstAddr = this.screenConfig.controllerAddress.toByte(),
+        // Create frame builder with controller address (2-byte LE)
+        val header = Bx5MessageHeader.withAddress(
+            controllerAddress = this.screenConfig.controllerAddress,
             deviceType = Bx5MessageHeader.DEVICE_TYPE_BX5_R5,
-            frameLenMax = 1024,
         )
         frameBuilder = Bx5FrameBuilder(header)
-        Log.d(TAG, "FrameBuilder created: dstAddr=0x%02X deviceType=[%02X %02X]".format(
-            header.dstAddr, header.deviceType[0], header.deviceType[1]))
+        Log.d(TAG, "FrameBuilder created: dstAddr=[%02X %02X] deviceType=[%02X %02X]".format(
+            header.dstAddr[0], header.dstAddr[1], header.deviceType[0], header.deviceType[1]))
 
         // Connect to serial port (BX-5 default baud rate is 57600)
         val result = serialPortManager.connect(portName, baudRate)
@@ -315,6 +313,103 @@ class Bx5Adapter(
     }
 
     /**
+     * Diagnostic: Sweep semua baud rate untuk cari yang direspon controller.
+     * Test: 9600, 19200, 38400, 57600, 115200
+     *
+     * @param portName Serial port to test
+     * @param onProgress Callback untuk update progress ke UI
+     * @return Pair(workingBaudRate, fullReport) — workingBaudRate null jika semua gagal
+     */
+    suspend fun diagnosticBaudRateSweep(
+        portName: String,
+        onProgress: (String) -> Unit = {},
+    ): Pair<Int?, String> {
+        val results = StringBuilder()
+        results.appendLine("╔══════════════════════════════════════")
+        results.appendLine("║ BAUD RATE SWEEP — Testing all rates")
+        results.appendLine("╚══════════════════════════════════════")
+        Log.i(TAG, results.toString())
+        onProgress("🔍 Starting baud rate sweep...")
+
+        val baudRates = listOf(9600, 19200, 38400, 57600, 115200)
+        var workingBaudRate: Int? = null
+
+        for (baud in baudRates) {
+            val line = "▶ Testing $baud baud..."
+            Log.i(TAG, line)
+            onProgress(line)
+            results.appendLine(line)
+
+            // Disconnect first
+            serialPortManager.disconnect()
+            delay(100)
+
+            // Connect with new baud rate
+            val connectResult = serialPortManager.connect(portName, baud)
+            if (connectResult.isFailure) {
+                val msg = "❌ $baud: connect failed — ${connectResult.exceptionOrNull()?.message}"
+                Log.w(TAG, msg)
+                results.appendLine(msg)
+                continue
+            }
+
+            // Build ping frame with correct protocol format
+            val tempBuilder = Bx5FrameBuilder.createDefault(controllerAddress = 1)
+            val frame = tempBuilder.buildFrame(Bx5Commands.buildPing())
+
+            Log.d(TAG, "  frame: ${frame.take(30).joinToString(" ") { "%02X".format(it) }}")
+
+            // Send and wait for response
+            serialPortManager.controller.drainIncoming()
+            val result = serialPortManager.sendAndReceive(
+                data = frame,
+                timeoutMs = 2000,
+                isComplete = { it.isNotEmpty() },
+            )
+
+            result.fold(
+                onSuccess = { data ->
+                    val msg = "✅ $baud: GOT RESPONSE! ${data.size}B = " +
+                        data.take(20).joinToString(" ") { "%02X".format(it) }
+                    Log.w(TAG, msg)
+                    results.appendLine(msg)
+                    onProgress(msg)
+                    if (workingBaudRate == null) {
+                        workingBaudRate = baud
+                    }
+                },
+                onFailure = {
+                    val msg = "❌ $baud: no response"
+                    Log.d(TAG, msg)
+                    results.appendLine(msg)
+                },
+            )
+            delay(100)
+        }
+
+        // Final summary
+        results.appendLine("═══════════════════════════════════════")
+        if (workingBaudRate != null) {
+            val summary = "✅ FOUND! Controller responds at $workingBaudRate baud"
+            results.appendLine(summary)
+            Log.w(TAG, summary)
+            onProgress(summary)
+        } else {
+            val summary = "❌ No response at any baud rate"
+            results.appendLine(summary)
+            Log.e(TAG, summary)
+            onProgress(summary)
+        }
+
+        // Disconnect at the end
+        serialPortManager.disconnect()
+
+        val report = results.toString()
+        Log.i(TAG, "BAUD RATE SWEEP COMPLETE:\n$report")
+        return Pair(workingBaudRate, report)
+    }
+
+    /**
      * Diagnostic: coba ping dengan berbagai format frame untuk cari mana yang direspon controller.
      * Juga coba broadcast address dan tanpa wrapper.
      */
@@ -328,56 +423,25 @@ class Bx5Adapter(
 
         val pingBody = Bx5Commands.buildPing()
 
-        // Test configurations: (label, dstAddr, wrapper)
+        // Test different controller addresses with correct frame format
         data class TestConfig(
             val label: String,
-            val dstAddr: Byte,
-            val wrapMode: Int, // 0=none, 1=SOF+len, 2=8xA5, 3=2xA5+len
+            val controllerAddress: Int,
         )
 
         val configs = listOf(
-            // Current address (0x01) with different wrappers
-            TestConfig("addr=0x01 SOF+len", 0x01, 1),
-            TestConfig("addr=0x01 NO wrapper", 0x01, 0),
-            TestConfig("addr=0x01 8xA5", 0x01, 2),
-            TestConfig("addr=0x01 2xA5+len", 0x01, 3),
-            // Broadcast (0x00)
-            TestConfig("addr=0x00 SOF+len", 0x00, 1),
-            TestConfig("addr=0x00 NO wrapper", 0x00, 0),
-            // Broadcast (0xFE)
-            TestConfig("addr=0xFE SOF+len", 0xFE.toByte(), 1),
-            TestConfig("addr=0xFE NO wrapper", 0xFE.toByte(), 0),
-            // Broadcast (0xFF)
-            TestConfig("addr=0xFF SOF+len", 0xFF.toByte(), 1),
-            TestConfig("addr=0xFF NO wrapper", 0xFF.toByte(), 0),
+            TestConfig("addr=0x01", 0x01),
+            TestConfig("addr=0x00 (broadcast?)", 0x00),
+            TestConfig("addr=0xFE", 0xFE),
+            TestConfig("addr=0xFF (broadcast?)", 0xFF),
+            TestConfig("addr=${screenConfig.controllerAddress} (config)", screenConfig.controllerAddress),
         )
 
         for (config in configs) {
-            val header = Bx5MessageHeader(
-                dstAddr = config.dstAddr,
-                deviceType = Bx5MessageHeader.DEVICE_TYPE_BX5_R5,
-                frameLenMax = 1024,
-                msgSeq = 0,
+            val builder = Bx5FrameBuilder(
+                Bx5MessageHeader.withAddress(config.controllerAddress),
             )
-            val headerBytes = header.serialize()
-            val raw = headerBytes + pingBody
-            val crcBytes = Bx5Checksum.crc16Bytes(raw)
-            val withCrc = raw + crcBytes
-            val escaped = Bx5ByteUtils.escape(withCrc)
-
-            val frame = when (config.wrapMode) {
-                0 -> escaped // No wrapper
-                1 -> { // SOF + length
-                    val len = escaped.size
-                    byteArrayOf(0xA5.toByte(), (len and 0xFF).toByte(), (len shr 8 and 0xFF).toByte()) + escaped
-                }
-                2 -> ByteArray(8) { 0xA5.toByte() } + escaped // 8xA5 preamble
-                3 -> { // 2xA5 + length
-                    val len = escaped.size
-                    byteArrayOf(0xA5.toByte(), 0xA5.toByte(), (len and 0xFF).toByte(), (len shr 8 and 0xFF).toByte()) + escaped
-                }
-                else -> escaped
-            }
+            val frame = builder.buildFrame(pingBody)
 
             val line = "▶ ${config.label}: ${frame.size}B"
             Log.i(TAG, line)
@@ -461,7 +525,7 @@ class Bx5Adapter(
     ): Result<ByteArray> {
         val frame = builder.buildFrame(commandBody)
         val name = Bx5Commands.commandName(commandBody)
-        val seq = builder.currentSequence() - 1
+        val seq = builder.currentSequence()
 
         // ── DEBUG: Log command body & frame ──
         Log.d(TAG, "── exchange() ──")

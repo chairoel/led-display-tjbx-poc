@@ -5,77 +5,121 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * Unit tests for Bx5MessageHeader.
+ * Unit tests for Bx5MessageHeader (22-byte format).
  */
 class Bx5MessageHeaderTest {
 
     @Test
-    fun `serialize should produce correct byte sequence`() {
+    fun `serialize should produce 22 bytes`() {
         val header = Bx5MessageHeader(
-            dstAddr = 0x01,
-            srcAddr = 0xFE.toByte(),
-            protocolVer = 0x02,
-            protocolType = 0x00,
-            deviceType = byteArrayOf(0x52, 0x05),
-            phyType = 0x00,
-            msgSeq = 0x0001,
-            frameLenMax = 1024,  // 0x0400
+            dstAddr = byteArrayOf(0x03, 0x00),
+            srcAddr = byteArrayOf(0x00, 0x00),
+            protocolVer = 5,
+            protocolType = 0,
+            deviceType = byteArrayOf(0x55, 0x02),
+            phyType = 0,
+            msgSeq = 10,
+            frameLenMax = 400,
+            encryptionType = 150,
+            randomNumber = 42,
+            secret = ByteArray(6),
         )
 
         val bytes = header.serialize()
 
-        // Verify minimum size
-        assertEquals(Bx5MessageHeader.BASE_HEADER_SIZE, bytes.size)
-
-        // Verify key fields
-        assertEquals(0x01.toByte(), bytes[0])          // DstAddr
-        assertEquals(0xFE.toByte(), bytes[1])          // SrcAddr
-        assertEquals(0x02.toByte(), bytes[2])          // ProtocolVer
-        assertEquals(0x00.toByte(), bytes[3])          // ProtocolType
-        assertEquals(0x52.toByte(), bytes[4])          // DeviceType[0]
-        assertEquals(0x05.toByte(), bytes[5])          // DeviceType[1]
-        assertEquals(0x00.toByte(), bytes[6])          // PhyType
-
-        // MsgSeq (little-endian) at offset 8-9
-        assertEquals(0x01.toByte(), bytes[8])          // MsgSeq low
-        assertEquals(0x00.toByte(), bytes[9])          // MsgSeq high
-
-        // FrameLenMax (little-endian) at offset 11-12
-        assertEquals(0x00.toByte(), bytes[11])         // FrameLenMax low (1024 & 0xFF = 0)
-        assertEquals(0x04.toByte(), bytes[12])         // FrameLenMax high (1024 >> 8 = 4)
+        assertEquals("Header must be 22 bytes", Bx5MessageHeader.HEADER_SIZE, bytes.size)
     }
 
     @Test
-    fun `deserialize should reconstruct header from bytes`() {
-        val original = Bx5MessageHeader(
-            dstAddr = 0x01,
-            srcAddr = 0xFE.toByte(),
-            protocolVer = 0x02,
-            deviceType = byteArrayOf(0x52, 0x05),
-            msgSeq = 42,
-            frameLenMax = 512,
+    fun `serialize should produce correct byte layout for address 3`() {
+        val header = Bx5MessageHeader(
+            dstAddr = byteArrayOf(0x03, 0x00),
+            srcAddr = byteArrayOf(0x00, 0x00),
+            protocolVer = 5,
+            protocolType = 0,
+            deviceType = byteArrayOf(0x55, 0x02),
+            phyType = 0,
+            msgSeq = 10,
+            frameLenMax = 400,
+            encryptionType = 150,
+            randomNumber = 0x2A,
+            secret = ByteArray(6),
         )
 
-        val bytes = original.serialize()
-        val reconstructed = Bx5MessageHeader.deserialize(bytes)
+        val bytes = header.serialize()
 
-        assertEquals(original.dstAddr, reconstructed.dstAddr)
-        assertEquals(original.srcAddr, reconstructed.srcAddr)
-        assertEquals(original.protocolVer, reconstructed.protocolVer)
-        assertArrayEquals(original.deviceType, reconstructed.deviceType)
-        assertEquals(original.msgSeq, reconstructed.msgSeq)
-        assertEquals(original.frameLenMax, reconstructed.frameLenMax)
+        // DstAddr: 2 bytes LE
+        assertEquals(0x03.toByte(), bytes[0])
+        assertEquals(0x00.toByte(), bytes[1])
+        // SrcAddr: 2 bytes LE
+        assertEquals(0x00.toByte(), bytes[2])
+        assertEquals(0x00.toByte(), bytes[3])
+        // ProtocolVer
+        assertEquals(0x05.toByte(), bytes[4])
+        // ProtocolType
+        assertEquals(0x00.toByte(), bytes[5])
+        // DeviceType: 2 bytes LE
+        assertEquals(0x55.toByte(), bytes[6])
+        assertEquals(0x02.toByte(), bytes[7])
+        // PhyType
+        assertEquals(0x00.toByte(), bytes[8])
+        // FrmRsved1
+        assertEquals(0x00.toByte(), bytes[9])
+        // MsgSeq: 2 bytes LE (10 = 0x0A 0x00)
+        assertEquals(0x0A.toByte(), bytes[10])
+        assertEquals(0x00.toByte(), bytes[11])
+        // FrmRsved2
+        assertEquals(0x00.toByte(), bytes[12])
+        // FrameLenMax: 1 byte (400 & 0xFF = 0x90)
+        assertEquals(0x90.toByte(), bytes[13])
+        // EncryptionType: 1 byte (150 = 0x96)
+        assertEquals(0x96.toByte(), bytes[14])
+        // RandomNumber
+        assertEquals(0x2A.toByte(), bytes[15])
+        // Secret: 6 zero bytes
+        for (i in 16..21) {
+            assertEquals("Secret byte at $i", 0x00.toByte(), bytes[i])
+        }
     }
 
     @Test
-    fun `default header values should be BX-5 compatible`() {
-        val header = Bx5MessageHeader()
+    fun `default header values should match protocol spec`() {
+        val header = Bx5MessageHeader(randomNumber = 1)
 
-        assertEquals(0x01.toByte(), header.dstAddr)
-        assertEquals(0xFE.toByte(), header.srcAddr)
-        assertEquals(Bx5MessageHeader.PROTOCOL_5G, header.protocolVer)
-        assertArrayEquals(Bx5MessageHeader.DEVICE_TYPE_BX5_R5, header.deviceType)
+        assertEquals(5, header.protocolVer)
+        assertEquals(0, header.protocolType)
         assertEquals(Bx5MessageHeader.PHY_RS232, header.phyType)
+        assertEquals(10, header.msgSeq)
+        assertEquals(400, header.frameLenMax)
+        assertEquals(150, header.encryptionType)
+        assertEquals(6, header.secret.size)
+        assertArrayEquals(byteArrayOf(0x00, 0x00), header.srcAddr)
+    }
+
+    @Test
+    fun `withAddress factory should create correct 2-byte LE address`() {
+        val header = Bx5MessageHeader.withAddress(controllerAddress = 3)
+
+        assertArrayEquals(byteArrayOf(0x03, 0x00), header.dstAddr)
+        assertArrayEquals(Bx5MessageHeader.DEVICE_TYPE_BX5_R5, header.deviceType)
+    }
+
+    @Test
+    fun `withAddress with large address should use 2-byte LE`() {
+        val header = Bx5MessageHeader.withAddress(controllerAddress = 0x1234)
+
+        assertArrayEquals(byteArrayOf(0x34, 0x12), header.dstAddr)
+    }
+
+    @Test
+    fun `withAddress with custom device type`() {
+        val header = Bx5MessageHeader.withAddress(
+            controllerAddress = 1,
+            deviceType = Bx5MessageHeader.DEVICE_TYPE_BX_U2,
+        )
+
+        assertArrayEquals(byteArrayOf(0x01, 0x00), header.dstAddr)
+        assertArrayEquals(Bx5MessageHeader.DEVICE_TYPE_BX_U2, header.deviceType)
     }
 
     @Test
@@ -89,9 +133,33 @@ class Bx5MessageHeaderTest {
         assertEquals(0x02.toByte(), Bx5MessageHeader.DEVICE_TYPE_BX_U2[1])
     }
 
-    @Test(expected = IllegalArgumentException::class)
-    fun `deserialize should throw for data too short`() {
-        val shortData = ByteArray(10)  // Less than minimum 15 bytes
-        Bx5MessageHeader.deserialize(shortData)
+    @Test
+    fun `frameLenMax serialize should truncate to 1 byte`() {
+        val header = Bx5MessageHeader(
+            frameLenMax = 400, // 0x190 → & 0xFF = 0x90
+            randomNumber = 1,
+        )
+
+        val bytes = header.serialize()
+
+        // FrameLenMax at offset 13 should be 0x90 (400 & 0xFF)
+        assertEquals(0x90.toByte(), bytes[13])
+    }
+
+    @Test
+    fun `encryptionType 150 should serialize as 0x96`() {
+        val header = Bx5MessageHeader(
+            encryptionType = 150,
+            randomNumber = 1,
+        )
+
+        val bytes = header.serialize()
+
+        assertEquals(0x96.toByte(), bytes[14])
+    }
+
+    @Test
+    fun `HEADER_SIZE constant should be 22`() {
+        assertEquals(22, Bx5MessageHeader.HEADER_SIZE)
     }
 }

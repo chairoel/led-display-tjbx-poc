@@ -6,73 +6,97 @@ import java.nio.ByteOrder
 /**
  * Byte stuffing dan utility functions untuk BX-5 protocol.
  *
- * ONBON BX-5 menggunakan 0xA6 sebagai escape marker:
- * - 0xA5 → 0xA6 0x02
- * - 0xA6 → 0xA6 0x01
+ * ONBON BX-5 menggunakan 4 pola escape/unescape.
+ * Ported dari rebuild-tjbx: BxMessage.cs Escape()/Unescape() + BxUtility.ReplaceBytes().
  *
- * Escape dilakukan SETELAH CRC dihitung.
+ * Escape (sebelum kirim, URUTAN PENTING!):
+ *   1. 0x5B → 5B 01     ← escape 5B dulu!
+ *   2. 0x5A → 5B 02     ← trailer byte
+ *   3. 0xA6 → A6 01     ← escape A6 dulu!
+ *   4. 0xA5 → A6 02     ← preamble byte
+ *
+ * Unescape (saat terima, URUTAN KEBALIKAN!):
+ *   1. A6 02 → 0xA5
+ *   2. A6 01 → 0xA6
+ *   3. 5B 02 → 0x5A
+ *   4. 5B 01 → 0x5B
  */
 @Suppress("MagicNumber")
 object Bx5ByteUtils {
 
-    private const val ESCAPE_MARKER: Byte = 0xA6.toByte()
-    private const val ESCAPED_A5: Byte = 0x02       // 0xA6 0x02 → 0xA5
-    private const val ESCAPED_A6: Byte = 0x01       // 0xA6 0x01 → 0xA6
-    private const val ORIGINAL_A5: Byte = 0xA5.toByte()
-
     /**
-     * Escape special bytes in data.
-     * Applied AFTER CRC calculation, before serial transmission.
+     * Escape special bytes in payload before wrapping and sending.
+     * Uses 4 patterns in strict order per BxMessage.cs Escape().
      */
     fun escape(data: ByteArray): ByteArray {
-        val buffer = mutableListOf<Byte>()
-        for (b in data) {
-            when (b) {
-                ORIGINAL_A5 -> {
-                    buffer.add(ESCAPE_MARKER)
-                    buffer.add(ESCAPED_A5)
-                }
-                ESCAPE_MARKER -> {
-                    buffer.add(ESCAPE_MARKER)
-                    buffer.add(ESCAPED_A6)
-                }
-                else -> buffer.add(b)
-            }
-        }
-        return buffer.toByteArray()
+        var result = data
+        result = replaceBytes(result, byteArrayOf(0x5B), byteArrayOf(0x5B, 0x01))
+        result = replaceBytes(result, byteArrayOf(0x5A), byteArrayOf(0x5B, 0x02))
+        result = replaceBytes(result, byteArrayOf(0xA6.toByte()), byteArrayOf(0xA6.toByte(), 0x01))
+        result = replaceBytes(result, byteArrayOf(0xA5.toByte()), byteArrayOf(0xA6.toByte(), 0x02))
+        return result
     }
 
     /**
-     * Unescape data received from serial.
-     * Applied BEFORE CRC verification and parsing.
+     * Unescape data received from serial (reverse order).
+     * Uses 4 patterns in reverse order per BxMessage.cs Unescape().
      */
     fun unescape(data: ByteArray): ByteArray {
-        val buffer = mutableListOf<Byte>()
+        var result = data
+        result = replaceBytes(result, byteArrayOf(0xA6.toByte(), 0x02), byteArrayOf(0xA5.toByte()))
+        result = replaceBytes(result, byteArrayOf(0xA6.toByte(), 0x01), byteArrayOf(0xA6.toByte()))
+        result = replaceBytes(result, byteArrayOf(0x5B, 0x02), byteArrayOf(0x5A))
+        result = replaceBytes(result, byteArrayOf(0x5B, 0x01), byteArrayOf(0x5B))
+        return result
+    }
+
+    /**
+     * Replace all occurrences of [find] with [replacement] in [data].
+     * Port dari BxUtility.ReplaceBytes + FindBytes di rebuild-tjbx.
+     */
+    internal fun replaceBytes(data: ByteArray, find: ByteArray, replacement: ByteArray): ByteArray {
+        if (find.isEmpty() || data.size < find.size) return data
+
+        val result = mutableListOf<Byte>()
         var i = 0
         while (i < data.size) {
-            if (data[i] == ESCAPE_MARKER && i + 1 < data.size) {
-                when (data[i + 1]) {
-                    ESCAPED_A5 -> {
-                        buffer.add(ORIGINAL_A5)
-                        i += 2
-                    }
-                    ESCAPED_A6 -> {
-                        buffer.add(ESCAPE_MARKER)
-                        i += 2
-                    }
-                    else -> {
-                        // Invalid escape sequence, keep original
-                        buffer.add(data[i])
-                        i++
-                    }
-                }
+            if (i + find.size <= data.size && matchesAt(data, i, find)) {
+                result.addAll(replacement.toList())
+                i += find.size
             } else {
-                buffer.add(data[i])
+                result.add(data[i])
                 i++
             }
         }
-        return buffer.toByteArray()
+        return result.toByteArray()
     }
+
+    private fun matchesAt(data: ByteArray, offset: Int, pattern: ByteArray): Boolean {
+        for (j in pattern.indices) {
+            if (data[offset + j] != pattern[j]) return false
+        }
+        return true
+    }
+
+    // -------------------------------------------------------------------------
+    // Checksum utilities
+    // -------------------------------------------------------------------------
+
+    /**
+     * XOR checksum: XOR all bytes in data.
+     * Used in BxMessage envelope (XOR of header + bodyLen + bodyCrc).
+     */
+    fun xorChecksum(data: ByteArray): Byte {
+        var xor = 0
+        for (b in data) {
+            xor = xor xor (b.toInt() and 0xFF)
+        }
+        return (xor and 0xFF).toByte()
+    }
+
+    // -------------------------------------------------------------------------
+    // Format / parse helpers
+    // -------------------------------------------------------------------------
 
     /**
      * Format byte array as hex string for logging.

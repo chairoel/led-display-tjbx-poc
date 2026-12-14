@@ -6,80 +6,122 @@ import org.junit.Test
 import java.util.Random
 
 /**
- * Unit tests for Bx5ByteUtils (escape/unescape and byte utilities).
+ * Unit tests for Bx5ByteUtils (4-pattern escape/unescape and byte utilities).
  */
 class Bx5ByteUtilsTest {
 
-    // ========== Escape/Unescape Tests ==========
+    // ========== Escape Tests (4 patterns) ==========
 
-    /**
-     * Escape should convert 0xA5 to 0xA6 0x02.
-     */
     @Test
-    fun `escape should convert 0xA5 to 0xA6 0x02`() {
-        val input = byteArrayOf(0xA5.toByte())
-        val expected = byteArrayOf(0xA6.toByte(), 0x02)
-
-        val result = Bx5ByteUtils.escape(input)
-
-        assertArrayEquals(expected, result)
+    fun `escape should convert 0x5B to 5B 01`() {
+        val input = byteArrayOf(0x5B)
+        val expected = byteArrayOf(0x5B, 0x01)
+        assertArrayEquals(expected, Bx5ByteUtils.escape(input))
     }
 
-    /**
-     * Escape should convert 0xA6 to 0xA6 0x01.
-     */
     @Test
-    fun `escape should convert 0xA6 to 0xA6 0x01`() {
+    fun `escape should convert 0x5A to 5B 02`() {
+        val input = byteArrayOf(0x5A)
+        val expected = byteArrayOf(0x5B, 0x02)
+        assertArrayEquals(expected, Bx5ByteUtils.escape(input))
+    }
+
+    @Test
+    fun `escape should convert 0xA6 to A6 01`() {
         val input = byteArrayOf(0xA6.toByte())
         val expected = byteArrayOf(0xA6.toByte(), 0x01)
+        assertArrayEquals(expected, Bx5ByteUtils.escape(input))
+    }
 
+    @Test
+    fun `escape should convert 0xA5 to A6 02`() {
+        val input = byteArrayOf(0xA5.toByte())
+        val expected = byteArrayOf(0xA6.toByte(), 0x02)
+        assertArrayEquals(expected, Bx5ByteUtils.escape(input))
+    }
+
+    @Test
+    fun `escape should not modify non-special bytes`() {
+        val input = byteArrayOf(0x00, 0x01, 0xFF.toByte(), 0x50, 0x99.toByte())
+        assertArrayEquals(input.copyOf(), Bx5ByteUtils.escape(input))
+    }
+
+    @Test
+    fun `escape order matters - 5B escaped before 5A`() {
+        // Data: [5B 5A] → after escape 5B→5B01: [5B 01 5A] → after escape 5A→5B02: [5B 01 5B 02]
+        val input = byteArrayOf(0x5B, 0x5A)
         val result = Bx5ByteUtils.escape(input)
+        // 5B → 5B 01, then 5A → 5B 02
+        // But wait: after 5B→5B01, the array is [5B 01 5A]
+        // Then 5A→5B02 gives [5B 01 5B 02]
+        // But the intermediate 5B in "5B 01" should NOT be re-escaped because
+        // replaceBytes scans left-to-right without revisiting replaced output.
+        // Actually: replaceBytes(result, [5A], [5B 02]) → scans [5B 01 5A]:
+        //   pos 0: 5B ≠ 5A, skip
+        //   pos 1: 01 ≠ 5A, skip
+        //   pos 2: 5A == 5A → replace with 5B 02
+        //   result = [5B 01 5B 02]
+        assertArrayEquals(byteArrayOf(0x5B, 0x01, 0x5B, 0x02), result)
+    }
 
+    @Test
+    fun `escape order matters - A6 escaped before A5`() {
+        val input = byteArrayOf(0xA6.toByte(), 0xA5.toByte())
+        val result = Bx5ByteUtils.escape(input)
+        // A6 → A6 01, then A5 → A6 02
+        // After A6→A601: [A6 01 A5]
+        // Then A5→A602: [A6 01 A6 02]
+        assertArrayEquals(
+            byteArrayOf(0xA6.toByte(), 0x01, 0xA6.toByte(), 0x02),
+            result,
+        )
+    }
+
+    @Test
+    fun `escape all four special bytes together`() {
+        val input = byteArrayOf(0x5B, 0x5A, 0xA6.toByte(), 0xA5.toByte())
+        val result = Bx5ByteUtils.escape(input)
+        // After step 1 (5B→5B01): [5B 01 5A A6 A5]
+        // After step 2 (5A→5B02): [5B 01 5B 02 A6 A5]
+        // After step 3 (A6→A601): [5B 01 5B 02 A6 01 A5]
+        // After step 4 (A5→A602): [5B 01 5B 02 A6 01 A6 02]
+        val expected = byteArrayOf(
+            0x5B, 0x01,            // was 0x5B
+            0x5B, 0x02,            // was 0x5A
+            0xA6.toByte(), 0x01,   // was 0xA6
+            0xA6.toByte(), 0x02,   // was 0xA5
+        )
         assertArrayEquals(expected, result)
     }
 
-    /**
-     * Escape should leave other bytes unchanged.
-     */
+    // ========== Unescape Tests (4 patterns, reverse order) ==========
+
     @Test
-    fun `escape should not modify other bytes`() {
-        val input = byteArrayOf(0x00, 0x01, 0xFF.toByte(), 0x50)
-        val expected = input.copyOf()
-
-        val result = Bx5ByteUtils.escape(input)
-
-        assertArrayEquals(expected, result)
-    }
-
-    /**
-     * Unescape should convert 0xA6 0x02 back to 0xA5.
-     */
-    @Test
-    fun `unescape should convert 0xA6 0x02 to 0xA5`() {
+    fun `unescape A6 02 to 0xA5`() {
         val input = byteArrayOf(0xA6.toByte(), 0x02)
-        val expected = byteArrayOf(0xA5.toByte())
-
-        val result = Bx5ByteUtils.unescape(input)
-
-        assertArrayEquals(expected, result)
+        assertArrayEquals(byteArrayOf(0xA5.toByte()), Bx5ByteUtils.unescape(input))
     }
 
-    /**
-     * Unescape should convert 0xA6 0x01 back to 0xA6.
-     */
     @Test
-    fun `unescape should convert 0xA6 0x01 to 0xA6`() {
+    fun `unescape A6 01 to 0xA6`() {
         val input = byteArrayOf(0xA6.toByte(), 0x01)
-        val expected = byteArrayOf(0xA6.toByte())
-
-        val result = Bx5ByteUtils.unescape(input)
-
-        assertArrayEquals(expected, result)
+        assertArrayEquals(byteArrayOf(0xA6.toByte()), Bx5ByteUtils.unescape(input))
     }
 
-    /**
-     * Round-trip: unescape(escape(data)) == data.
-     */
+    @Test
+    fun `unescape 5B 02 to 0x5A`() {
+        val input = byteArrayOf(0x5B, 0x02)
+        assertArrayEquals(byteArrayOf(0x5A), Bx5ByteUtils.unescape(input))
+    }
+
+    @Test
+    fun `unescape 5B 01 to 0x5B`() {
+        val input = byteArrayOf(0x5B, 0x01)
+        assertArrayEquals(byteArrayOf(0x5B), Bx5ByteUtils.unescape(input))
+    }
+
+    // ========== Round-trip Tests ==========
+
     @Test
     fun `roundtrip unescape(escape(data)) should equal original data`() {
         val testCases = listOf(
@@ -87,9 +129,12 @@ class Bx5ByteUtilsTest {
             byteArrayOf(0x00),
             byteArrayOf(0xA5.toByte()),
             byteArrayOf(0xA6.toByte()),
-            byteArrayOf(0xA5.toByte(), 0xA6.toByte()),
-            byteArrayOf(0x01, 0xA5.toByte(), 0x02, 0xA6.toByte(), 0x03),
-            byteArrayOf(0xA6.toByte(), 0xA6.toByte(), 0xA5.toByte(), 0xA5.toByte()),
+            byteArrayOf(0x5A),
+            byteArrayOf(0x5B),
+            byteArrayOf(0xA5.toByte(), 0xA6.toByte(), 0x5A, 0x5B),
+            byteArrayOf(0x5B, 0x5A, 0xA6.toByte(), 0xA5.toByte()),
+            byteArrayOf(0x01, 0xA5.toByte(), 0x02, 0xA6.toByte(), 0x5A, 0x5B, 0x03),
+            byteArrayOf(0xA5.toByte(), 0xA5.toByte(), 0x5A, 0x5A, 0xA6.toByte(), 0x5B),
         )
 
         for (original in testCases) {
@@ -104,12 +149,9 @@ class Bx5ByteUtilsTest {
         }
     }
 
-    /**
-     * Round-trip with random data.
-     */
     @Test
     fun `roundtrip should work with random data`() {
-        val random = Random(12345)  // Fixed seed for reproducibility
+        val random = Random(12345)
 
         repeat(100) {
             val size = random.nextInt(256) + 1
@@ -118,115 +160,146 @@ class Bx5ByteUtilsTest {
             val escaped = Bx5ByteUtils.escape(original)
             val roundTrip = Bx5ByteUtils.unescape(escaped)
 
-            assertArrayEquals("Round-trip failed for random data iteration $it", original, roundTrip)
+            assertArrayEquals("Round-trip failed for iteration $it", original, roundTrip)
         }
     }
 
-    /**
-     * Escape should increase size for data containing special bytes.
-     */
     @Test
-    fun `escape should increase size appropriately`() {
-        // 2 special bytes → 4 bytes after escape
-        val input = byteArrayOf(0xA5.toByte(), 0xA6.toByte())
+    fun `escape should increase size for data with all four special bytes`() {
+        // 4 special bytes → 8 bytes after escape
+        val input = byteArrayOf(0x5B, 0x5A, 0xA5.toByte(), 0xA6.toByte())
         val result = Bx5ByteUtils.escape(input)
+        assertEquals(8, result.size)
+    }
 
-        assertEquals(4, result.size)
+    @Test
+    fun `escaped data should not contain raw special bytes`() {
+        // After escape, the payload should not contain raw 0xA5 or 0x5A
+        // (these are preamble/trailer markers and would corrupt the frame)
+        val random = Random(99999)
+        repeat(50) {
+            val original = ByteArray(64) { random.nextInt(256).toByte() }
+            val escaped = Bx5ByteUtils.escape(original)
+
+            for (i in escaped.indices) {
+                val b = escaped[i].toInt() and 0xFF
+                if (b == 0xA5) {
+                    // A5 must only appear as part of escape sequence A6 02
+                    // → it should not appear standalone
+                    org.junit.Assert.fail("Raw 0xA5 found at index $i in escaped data")
+                }
+                if (b == 0x5A) {
+                    org.junit.Assert.fail("Raw 0x5A found at index $i in escaped data")
+                }
+            }
+        }
+    }
+
+    // ========== XOR Checksum Tests ==========
+
+    @Test
+    fun `xorChecksum of empty array should be 0`() {
+        assertEquals(0x00.toByte(), Bx5ByteUtils.xorChecksum(byteArrayOf()))
+    }
+
+    @Test
+    fun `xorChecksum of single byte should return that byte`() {
+        assertEquals(0x42.toByte(), Bx5ByteUtils.xorChecksum(byteArrayOf(0x42)))
+    }
+
+    @Test
+    fun `xorChecksum of identical bytes should be 0`() {
+        assertEquals(0x00.toByte(), Bx5ByteUtils.xorChecksum(byteArrayOf(0xAB.toByte(), 0xAB.toByte())))
+    }
+
+    @Test
+    fun `xorChecksum should XOR all bytes`() {
+        val data = byteArrayOf(0x01, 0x02, 0x03)
+        // 0x01 XOR 0x02 = 0x03, 0x03 XOR 0x03 = 0x00
+        assertEquals(0x00.toByte(), Bx5ByteUtils.xorChecksum(data))
+    }
+
+    // ========== replaceBytes Tests ==========
+
+    @Test
+    fun `replaceBytes should replace single byte pattern`() {
+        val data = byteArrayOf(0x01, 0xAA.toByte(), 0x02, 0xAA.toByte(), 0x03)
+        val result = Bx5ByteUtils.replaceBytes(
+            data,
+            byteArrayOf(0xAA.toByte()),
+            byteArrayOf(0xBB.toByte(), 0xCC.toByte()),
+        )
+        assertArrayEquals(
+            byteArrayOf(0x01, 0xBB.toByte(), 0xCC.toByte(), 0x02, 0xBB.toByte(), 0xCC.toByte(), 0x03),
+            result,
+        )
+    }
+
+    @Test
+    fun `replaceBytes should replace multi-byte pattern`() {
+        val data = byteArrayOf(0xA6.toByte(), 0x02, 0x00, 0xA6.toByte(), 0x02)
+        val result = Bx5ByteUtils.replaceBytes(
+            data,
+            byteArrayOf(0xA6.toByte(), 0x02),
+            byteArrayOf(0xA5.toByte()),
+        )
+        assertArrayEquals(byteArrayOf(0xA5.toByte(), 0x00, 0xA5.toByte()), result)
+    }
+
+    @Test
+    fun `replaceBytes with no match should return original`() {
+        val data = byteArrayOf(0x01, 0x02, 0x03)
+        val result = Bx5ByteUtils.replaceBytes(data, byteArrayOf(0xFF.toByte()), byteArrayOf(0x00))
+        assertArrayEquals(data, result)
     }
 
     // ========== Hex String Tests ==========
 
-    /**
-     * toHexString should format bytes correctly.
-     */
     @Test
     fun `toHexString should format bytes with spaces`() {
         val input = byteArrayOf(0x01, 0xFE.toByte(), 0x00, 0xFF.toByte())
-        val expected = "01 FE 00 FF"
-
-        val result = Bx5ByteUtils.toHexString(input)
-
-        assertEquals(expected, result)
+        assertEquals("01 FE 00 FF", Bx5ByteUtils.toHexString(input))
     }
 
-    /**
-     * fromHexString should parse hex string correctly.
-     */
     @Test
     fun `fromHexString should parse hex string`() {
-        val input = "01 FE 00 FF"
         val expected = byteArrayOf(0x01, 0xFE.toByte(), 0x00, 0xFF.toByte())
-
-        val result = Bx5ByteUtils.fromHexString(input)
-
-        assertArrayEquals(expected, result)
+        assertArrayEquals(expected, Bx5ByteUtils.fromHexString("01 FE 00 FF"))
     }
 
     // ========== Little-Endian Conversion Tests ==========
 
-    /**
-     * toShortLE should convert to little-endian.
-     */
     @Test
     fun `toShortLE should convert correctly`() {
-        // 0x1234 → [0x34, 0x12]
         val result = Bx5ByteUtils.toShortLE(0x1234)
-
-        assertEquals(2, result.size)
         assertEquals(0x34.toByte(), result[0])
         assertEquals(0x12.toByte(), result[1])
     }
 
-    /**
-     * toIntLE should convert to little-endian.
-     */
     @Test
     fun `toIntLE should convert correctly`() {
-        // 0x12345678 → [0x78, 0x56, 0x34, 0x12]
         val result = Bx5ByteUtils.toIntLE(0x12345678)
-
-        assertEquals(4, result.size)
         assertEquals(0x78.toByte(), result[0])
         assertEquals(0x56.toByte(), result[1])
         assertEquals(0x34.toByte(), result[2])
         assertEquals(0x12.toByte(), result[3])
     }
 
-    /**
-     * readShortLE should read little-endian value.
-     */
     @Test
     fun `readShortLE should read correctly`() {
-        val data = byteArrayOf(0x34, 0x12)
-        val expected = 0x1234
-
-        val result = Bx5ByteUtils.readShortLE(data)
-
-        assertEquals(expected, result)
+        assertEquals(0x1234, Bx5ByteUtils.readShortLE(byteArrayOf(0x34, 0x12)))
     }
 
-    /**
-     * readIntLE should read little-endian value.
-     */
     @Test
     fun `readIntLE should read correctly`() {
-        val data = byteArrayOf(0x78, 0x56, 0x34, 0x12)
-        val expected = 0x12345678
-
-        val result = Bx5ByteUtils.readIntLE(data)
-
-        assertEquals(expected, result)
+        assertEquals(0x12345678, Bx5ByteUtils.readIntLE(byteArrayOf(0x78, 0x56, 0x34, 0x12)))
     }
 
     // ========== Fixed Length String Tests ==========
 
-    /**
-     * fixedLengthString should pad short strings.
-     */
     @Test
     fun `fixedLengthString should pad short strings with zeros`() {
         val result = Bx5ByteUtils.fixedLengthString("ABC", 8)
-
         assertEquals(8, result.size)
         assertEquals('A'.code.toByte(), result[0])
         assertEquals('B'.code.toByte(), result[1])
@@ -235,13 +308,9 @@ class Bx5ByteUtilsTest {
         assertEquals(0.toByte(), result[7])
     }
 
-    /**
-     * fixedLengthString should truncate long strings.
-     */
     @Test
     fun `fixedLengthString should truncate long strings`() {
         val result = Bx5ByteUtils.fixedLengthString("ABCDEFGHIJ", 5)
-
         assertEquals(5, result.size)
         assertEquals('A'.code.toByte(), result[0])
         assertEquals('E'.code.toByte(), result[4])
