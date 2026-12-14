@@ -3,6 +3,7 @@ package com.tije.led.poc.protocol.bx5
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.text.TextPaint
 
@@ -18,6 +19,59 @@ import android.text.TextPaint
  * - Text color from TextColor enum
  */
 object Bx5BitmapRenderer {
+
+    /** TJBX memakai Tahoma; Android tidak menyertakannya sehingga jatuh ke font default. */
+    const val DEFAULT_CAPTION_FONT = "Tahoma"
+
+    /**
+     * Render teks untuk satu area, dipotong menjadi page selebar [width].
+     *
+     * Port dari konstruktor `BxTextCaptionArea` (TJBX):
+     * - newline dibuang
+     * - latar HITAM, teks berwarna [textColor] (encoder mengambil piksel gelap = bit 1)
+     * - jumlah page = ceil(lebar teks / width), minimal 1
+     * - teks digambar di x=0, vertikal rata tengah: `y + (height - lineHeight) / 2`
+     *
+     * @return daftar bitmap [width] × [height]; pemanggil bertanggung jawab me-recycle
+     */
+    fun renderCaptionPages(
+        text: String,
+        y: Int,
+        width: Int,
+        height: Int,
+        fontSize: Float,
+        textColor: Int,
+        fontName: String = DEFAULT_CAPTION_FONT,
+    ): List<Bitmap> {
+        val cleaned = text.replace("\n", "").replace("\r", "")
+        val paint = TextPaint().apply {
+            this.textSize = fontSize
+            this.typeface = Typeface.create(fontName, Typeface.NORMAL)
+            this.isAntiAlias = false
+            this.color = textColor or 0xFF000000.toInt()
+        }
+
+        val textWidth = paint.measureText(cleaned).toInt()
+        val pageCount = maxOf(1, Math.ceil(textWidth.toDouble() / width).toInt())
+
+        val full = Bitmap.createBitmap(width * pageCount, height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(full)
+        canvas.drawColor(Color.BLACK)
+
+        val metrics = paint.fontMetrics
+        val lineHeight = (metrics.descent - metrics.ascent).toInt()
+        val top = y + (height - lineHeight) / 2
+        canvas.drawText(cleaned, 0f, top - metrics.ascent, paint)
+
+        // Salin tiap potongan ke bitmap baru (createBitmap(src, ...) bisa mengembalikan src itu sendiri).
+        val pages = List(pageCount) { i ->
+            val page = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            Canvas(page).drawBitmap(full, Rect(width * i, 0, width * (i + 1), height), Rect(0, 0, width, height), null)
+            page
+        }
+        full.recycle()
+        return pages
+    }
 
     /**
      * Render text to bitmap.

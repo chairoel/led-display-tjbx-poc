@@ -1,42 +1,103 @@
 package com.tije.led.poc.protocol.bx5
 
-import android.graphics.Bitmap
 import android.util.Log
 
 /**
- * BX-5 Program File Generator.
+ * BX-5 Program File generator.
  *
- * Generates program file data for ONBON BX-5 controller.
- * A program file contains display areas with text/graphics.
+ * Port dari: decompiled-tjbx/TJBX/BxProgramFile.cs → `GenerateBxProgramFile`
  *
- * File structure (simplified):
- * [File Header][Area Descriptors][Pixel Data]
+ * Layout file (semua integer little-endian):
+ * ```
+ * Offset  Size  Isi
+ * 0       1     0x00
+ * 1       4     Nama file, ASCII, zero-padded (mis. "P000")
+ * 5       1     0x00
+ * 6       1     0x00
+ * 7       1     0x01
+ * 8       2     0x0000
+ * 10      1     0xFF
+ * 11      2     FF FF
+ * 13      1     0x04
+ * 14      1     0x03
+ * 15      2     99 20
+ * 17      1     0x12
+ * 18      1     0x31
+ * 19      1     0x00
+ * 20      1     0x00
+ * 21      1     0x00
+ * 22      1     Jumlah area
+ * ─── 23 byte header ───
+ * per area:  4 byte AreaLen + area data ([BxTextCaptionArea.data])
+ * akhir:     4 byte CRC-32 atas SEMUA byte sebelumnya
+ * ```
  *
- * Note: Exact file format may need adjustment based on actual controller behavior.
- * This implementation is based on reverse-engineering from TJBX.exe.
+ * Catatan: isi byte header tidak diberi nama di sumber C#; dipertahankan persis.
  */
 @Suppress("MagicNumber")
 object Bx5ProgramFile {
 
-    /** Default file name prefix */
+    private const val TAG = "Bx5ProgFile"
+
+    /** Nama program yang dipakai TJBX (`P000`). */
     private const val PROGRAM_PREFIX = "P"
 
-    /** Display modes */
-    const val DISPLAY_MODE_STATIC = 0x00
-    const val DISPLAY_MODE_SCROLL_LEFT = 0x01
-    const val DISPLAY_MODE_SCROLL_RIGHT = 0x02
-    const val DISPLAY_MODE_SCROLL_UP = 0x03
-    const val DISPLAY_MODE_SCROLL_DOWN = 0x04
+    /** Panjang header program (sebelum area). */
+    const val HEADER_SIZE = 23
+
+    /** Panjang CRC-32 di akhir file. */
+    const val CRC_SIZE = 4
 
     /**
-     * Generate a program file from text caption area.
+     * Display mode seperti yang dikirim TJBX ke `BxTextCaptionArea`:
+     * `4` untuk teks tunggal / area yang bergerak, `1` untuk label kiri pada layout dua teks.
+     * Arti byte-nya belum terverifikasi di firmware; nilai diambil apa adanya dari `Program.cs`.
+     */
+    const val DISPLAY_MODE_STATIC = 1
+    const val DISPLAY_MODE_SCROLL_LEFT = 4
+
+    /**
+     * Bangun program file dari daftar area.
      *
-     * @param areaConfig Configuration for the display area
-     * @param screenWidth Physical screen width
-     * @param screenHeight Physical screen height
-     * @param colorType Color encoding type (1=Mono, 2=RG, 3=RGB565)
-     * @param programIndex Program index (0-based, used for file name)
-     * @return Program file data ready for transfer
+     * @param name Nama program, maksimal 4 karakter ASCII (mis. "P000")
+     * @param areas Data area dari [BxTextCaptionArea.data]
+     */
+    fun build(name: String, areas: List<ByteArray>): ByteArray {
+        require(areas.size in 0..0xFF) { "Area count ${areas.size} out of range" }
+        val fb = FrameBuilder()
+        fb.appendInt(0, 1)
+        fb.appendString(name, 4)
+        fb.appendInt(0, 1)
+        fb.appendInt(0, 1)
+        fb.appendInt(1, 1)
+        fb.appendInt(0, 2)
+        fb.appendByte(0xFF.toByte())
+        fb.appendBytes(byteArrayOf(0xFF.toByte(), 0xFF.toByte()))
+        fb.appendBytes(byteArrayOf(0x04))
+        fb.appendBytes(byteArrayOf(0x03))
+        fb.appendBytes(byteArrayOf(0x99.toByte(), 0x20))
+        fb.appendBytes(byteArrayOf(0x12))
+        fb.appendBytes(byteArrayOf(0x31))
+        fb.appendInt(0, 1)
+        fb.appendByte(0)
+        fb.appendInt(0, 1)
+        fb.appendInt(areas.size, 1)
+        for (area in areas) {
+            fb.appendInt(area.size, 4)
+            fb.appendBytes(area)
+        }
+        fb.appendBytes(Bx5Checksum.crc32Bytes(fb.buffer))
+        return fb.buffer
+    }
+
+    /**
+     * Generate program file dari satu area teks (seperti `Program.cs` dengan 1 teks).
+     *
+     * @param areaConfig Konfigurasi teks
+     * @param screenWidth Lebar layar fisik
+     * @param screenHeight Tinggi layar fisik
+     * @param colorType 1=Mono, 2=RG, 3=RGB565
+     * @param programIndex Indeks program, menjadi nama `P000`, `P001`, ...
      */
     fun generateProgramFile(
         areaConfig: TextCaptionArea,
@@ -47,55 +108,38 @@ object Bx5ProgramFile {
     ): ProgramFileData {
         Log.d(TAG, "┌── generateProgramFile ──")
         Log.d(TAG, "│ text=\"${areaConfig.text}\"")
-        Log.d(TAG, "│ screen=${screenWidth}x${screenHeight} colorType=$colorType")
+        Log.d(TAG, "│ screen=${screenWidth}x$screenHeight colorType=$colorType")
         Log.d(TAG, "│ fontSize=${areaConfig.fontSize} textColor=0x${"%08X".format(areaConfig.textColor)}")
         Log.d(TAG, "│ displayMode=${areaConfig.displayMode} scrollSpeed=${areaConfig.scrollSpeed}")
 
-        // Render text to bitmap
-        val bitmap = Bx5BitmapRenderer.renderText(
-            text = areaConfig.text,
+        val area = BxTextCaptionArea.create(
+            x = 0,
+            y = 0,
             width = screenWidth,
             height = screenHeight,
-            fontSize = areaConfig.fontSize.toFloat(),
-            textColor = areaConfig.textColor,
-        )
-        Log.d(TAG, "│ bitmap rendered: ${bitmap.width}x${bitmap.height} config=${bitmap.config}")
-
-        // Encode bitmap to pixel data
-        val pixelData = Bx5ColorEncoder.encode(bitmap, colorType)
-        Log.d(TAG, "│ pixelData: ${pixelData.size} bytes (colorType=$colorType)")
-        Log.d(TAG, "│ pixelData first 32B: ${pixelData.take(32).joinToString(" ") { "%02X".format(it) }}")
-
-        // Generate file name
-        val fileName = "$PROGRAM_PREFIX${programIndex.toString().padStart(3, '0')}.PRG"
-
-        // Build file data
-        val fileData = buildProgramFileData(
-            bitmap = bitmap,
-            pixelData = pixelData,
-            areaConfig = areaConfig,
-            screenWidth = screenWidth,
-            screenHeight = screenHeight,
             colorType = colorType,
+            fontColor = areaConfig.textColor,
+            fontSize = areaConfig.fontSize.toFloat(),
+            text = areaConfig.text,
+            displayMode = areaConfig.displayMode,
+            speed = areaConfig.scrollSpeed,
         )
-        Log.d(TAG, "│ fileData total: ${fileData.size} bytes")
-        Log.d(TAG, "│   header≈20B + areaDesc≈20B + pixelData=${pixelData.size}B")
-        Log.d(TAG, "│ fileName=$fileName")
+
+        val fileName = programName(programIndex)
+        val fileData = build(fileName, listOf(area.data))
+        Log.d(TAG, "│ pages=${area.pageCount} areaData=${area.data.size} B fileData=${fileData.size} B")
+        Log.d(TAG, "│ fileName=$fileName crc32=${fileData.takeLast(CRC_SIZE).joinToString("") { "%02X".format(it) }}")
         Log.d(TAG, "└──────────────────────────")
 
         return ProgramFileData(
             fileName = fileName,
             data = fileData,
-            bitmapWidth = bitmap.width,
-            bitmapHeight = bitmap.height,
+            bitmapWidth = screenWidth * area.pageCount,
+            bitmapHeight = screenHeight,
         )
     }
 
-    private const val TAG = "Bx5ProgFile"
-
-    /**
-     * Generate multiple program files from a list of areas.
-     */
+    /** Generate beberapa program file, satu per area. */
     fun generateProgramFiles(
         areas: List<TextCaptionArea>,
         screenWidth: Int,
@@ -108,175 +152,38 @@ object Bx5ProgramFile {
     }
 
     /**
-     * Build the complete program file data structure.
-     */
-    private fun buildProgramFileData(
-        bitmap: Bitmap,
-        pixelData: ByteArray,
-        areaConfig: TextCaptionArea,
-        screenWidth: Int,
-        screenHeight: Int,
-        colorType: Int,
-    ): ByteArray {
-        val buffer = mutableListOf<Byte>()
-
-        // File header
-        buffer.addAll(buildFileHeader(areaConfig, screenWidth, screenHeight, colorType))
-
-        // Area descriptor
-        buffer.addAll(
-            buildAreaDescriptor(
-                bitmap.width,
-                bitmap.height,
-                pixelData.size,
-                areaConfig.displayMode,
-                areaConfig.scrollSpeed,
-            ),
-        )
-
-        // Pixel data
-        buffer.addAll(pixelData.toList())
-
-        // Calculate and append CRC (optional, some controllers may require)
-        // val crc = Bx5Checksum.crc16(buffer.toByteArray())
-        // buffer.addAll(Bx5ByteUtils.toShortLE(crc).toList())
-
-        return buffer.toByteArray()
-    }
-
-    /**
-     * Build file header.
-     * Contains metadata about the program file.
-     */
-    private fun buildFileHeader(
-        areaConfig: TextCaptionArea,
-        screenWidth: Int,
-        screenHeight: Int,
-        colorType: Int,
-    ): List<Byte> {
-        val header = mutableListOf<Byte>()
-
-        // Magic bytes / signature (4 bytes)
-        header.add(0x42)  // 'B'
-        header.add(0x58)  // 'X'
-        header.add(0x35)  // '5'
-        header.add(0x00)  // Version
-
-        // File type (1 byte) - Program
-        header.add(0x00)
-
-        // Reserved (3 bytes)
-        header.add(0x00)
-        header.add(0x00)
-        header.add(0x00)
-
-        // Screen dimensions (4 bytes: W-LE, H-LE)
-        header.addAll(Bx5ByteUtils.toShortLE(screenWidth).toList())
-        header.addAll(Bx5ByteUtils.toShortLE(screenHeight).toList())
-
-        // Color type (1 byte)
-        header.add(colorType.toByte())
-
-        // Number of areas (1 byte)
-        header.add(0x01)
-
-        // Display duration (2 bytes LE, in 100ms units)
-        header.addAll(Bx5ByteUtils.toShortLE(areaConfig.displayDuration / 100).toList())
-
-        // Reserved (4 bytes)
-        header.add(0x00)
-        header.add(0x00)
-        header.add(0x00)
-        header.add(0x00)
-
-        return header
-    }
-
-    /**
-     * Build area descriptor.
-     * Describes a single display area within the program.
-     */
-    private fun buildAreaDescriptor(
-        bitmapWidth: Int,
-        bitmapHeight: Int,
-        dataLength: Int,
-        displayMode: Int,
-        scrollSpeed: Int,
-    ): List<Byte> {
-        val descriptor = mutableListOf<Byte>()
-
-        // Area type (1 byte) - Text/Graphics
-        descriptor.add(0x00)
-
-        // Area position (4 bytes: X-LE, Y-LE) - start at 0,0
-        descriptor.addAll(Bx5ByteUtils.toShortLE(0).toList())
-        descriptor.addAll(Bx5ByteUtils.toShortLE(0).toList())
-
-        // Bitmap dimensions (4 bytes: W-LE, H-LE)
-        descriptor.addAll(Bx5ByteUtils.toShortLE(bitmapWidth).toList())
-        descriptor.addAll(Bx5ByteUtils.toShortLE(bitmapHeight).toList())
-
-        // Display mode (1 byte)
-        descriptor.add(displayMode.toByte())
-
-        // Scroll speed (1 byte, 1-8)
-        descriptor.add(scrollSpeed.coerceIn(1, 8).toByte())
-
-        // Data length (4 bytes LE)
-        descriptor.addAll(Bx5ByteUtils.toIntLE(dataLength).toList())
-
-        // Reserved (4 bytes)
-        descriptor.add(0x00)
-        descriptor.add(0x00)
-        descriptor.add(0x00)
-        descriptor.add(0x00)
-
-        return descriptor
-    }
-
-    /**
-     * Generate a simple test pattern program (for debugging).
+     * Program uji: garis horizontal (2 baris menyala, 2 baris mati), satu page.
      */
     fun generateTestPattern(
         screenWidth: Int,
         screenHeight: Int,
         colorType: Int,
     ): ProgramFileData {
-        // Create a simple horizontal stripe pattern
-        val bitmap = Bitmap.createBitmap(screenWidth, screenHeight, Bitmap.Config.ARGB_8888)
-        for (y in 0 until screenHeight) {
-            for (x in 0 until screenWidth) {
-                val color = when {
-                    y % 4 < 2 -> 0xFFFF0000.toInt()  // Red
-                    else -> 0xFF00FF00.toInt()       // Green
-                }
-                bitmap.setPixel(x, y, color)
-            }
+        val pixels = IntArray(screenWidth * screenHeight) { i ->
+            val y = i / screenWidth
+            if (y % 4 < 2) 0xFFFFFF00.toInt() else 0xFF000000.toInt()
         }
-
-        val pixelData = Bx5ColorEncoder.encode(bitmap, colorType)
-
-        val areaConfig = TextCaptionArea(
-            text = "TEST",
-            displayMode = DISPLAY_MODE_STATIC,
-        )
-
-        val fileData = buildProgramFileData(
-            bitmap = bitmap,
-            pixelData = pixelData,
-            areaConfig = areaConfig,
-            screenWidth = screenWidth,
-            screenHeight = screenHeight,
+        val area = BxTextCaptionArea.fromPages(
+            x = 0,
+            y = 0,
+            width = screenWidth,
+            height = screenHeight,
             colorType = colorType,
+            pages = listOf(pixels),
+            displayMode = DISPLAY_MODE_STATIC,
+            speed = 1,
         )
-
+        val fileName = programName(0)
         return ProgramFileData(
-            fileName = "P000.PRG",
-            data = fileData,
+            fileName = fileName,
+            data = build(fileName, listOf(area.data)),
             bitmapWidth = screenWidth,
             bitmapHeight = screenHeight,
         )
     }
+
+    private fun programName(index: Int): String =
+        "$PROGRAM_PREFIX${index.toString().padStart(3, '0')}"
 }
 
 /**
@@ -288,7 +195,6 @@ data class TextCaptionArea(
     val fontSize: Int = 12,
     val displayMode: Int = Bx5ProgramFile.DISPLAY_MODE_SCROLL_LEFT,
     val scrollSpeed: Int = 4,
-    val displayDuration: Int = 5000,  // milliseconds
 )
 
 /**
