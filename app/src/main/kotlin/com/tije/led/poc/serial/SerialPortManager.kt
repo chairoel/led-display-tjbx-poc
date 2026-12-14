@@ -92,12 +92,15 @@ class SerialPortManager(
      *
      * Chunk RX dicatat begitu sampai. Byte dikumpulkan sampai [isComplete]
      * true, atau sampai tidak ada byte baru selama [RX_IDLE_MS].
+     * Idle timeout baru berlaku setelah [hasFrameStart] true; sebelum itu
+     * (mis. hanya byte noise) tetap ditunggu sampai [timeoutMs].
      * Kalau tidak ada byte sama sekali sampai timeout, hasilnya gagal.
      */
     suspend fun sendAndReceive(
         data: ByteArray,
         timeoutMs: Long = 15000,
         isComplete: (ByteArray) -> Boolean = { true },
+        hasFrameStart: (ByteArray) -> Boolean = { it.isNotEmpty() },
     ): Result<ByteArray> {
         Log.d(TAG, "sendAndReceive() TX ${data.size} B, timeout=${timeoutMs}ms, isOpen=${controller.isOpen}")
         controller.drainIncoming()
@@ -109,7 +112,7 @@ class SerialPortManager(
             Thread.sleep(RS485_TURNAROUND_MS)
             Log.d(TAG, "  TX written OK + ${RS485_TURNAROUND_MS}ms turnaround, waiting for response...")
             val startMs = System.currentTimeMillis()
-            val bytes = collectResponse(timeoutMs, isComplete)
+            val bytes = collectResponse(timeoutMs, isComplete, hasFrameStart)
             val elapsedMs = System.currentTimeMillis() - startMs
             if (bytes.isEmpty()) {
                 val line = "Tidak ada respons dalam ${timeoutMs}ms (waited ${elapsedMs}ms)"
@@ -180,17 +183,19 @@ class SerialPortManager(
     private suspend fun collectResponse(
         timeoutMs: Long,
         isComplete: (ByteArray) -> Boolean,
+        hasFrameStart: (ByteArray) -> Boolean,
     ): ByteArray {
         val deadline = System.currentTimeMillis() + timeoutMs
         val buffer = ByteArrayOutputStream()
         var chunkCount = 0
+        var frameStarted = false
         while (true) {
             val remaining = deadline - System.currentTimeMillis()
             if (remaining <= 0L) {
                 Log.d(TAG, "  collectResponse: deadline reached, buffer=${buffer.size()} B, chunks=$chunkCount")
                 break
             }
-            val wait = if (buffer.size() == 0) remaining else minOf(remaining, RX_IDLE_MS)
+            val wait = if (frameStarted) minOf(remaining, RX_IDLE_MS) else remaining
             val chunk = withTimeoutOrNull(wait) { controller.receiveChunk() }
             if (chunk == null) {
                 Log.d(TAG, "  collectResponse: idle timeout (${wait}ms), buffer=${buffer.size()} B, chunks=$chunkCount")
@@ -200,9 +205,16 @@ class SerialPortManager(
             buffer.write(chunk)
             Log.d(TAG, "  collectResponse: chunk#$chunkCount +${chunk.size} B → total=${buffer.size()} B" +
                 "  data=[${chunk.joinToString(" ") { "%02X".format(it) }}]")
-            if (isComplete(buffer.toByteArray())) {
+            val snapshot = buffer.toByteArray()
+            if (isComplete(snapshot)) {
                 Log.d(TAG, "  collectResponse: frame complete! total=${buffer.size()} B")
                 break
+            }
+            if (!frameStarted) {
+                frameStarted = hasFrameStart(snapshot)
+                if (!frameStarted) {
+                    Log.d(TAG, "  collectResponse: no frame start yet, keep waiting (${remaining}ms left)")
+                }
             }
         }
         return buffer.toByteArray()
@@ -218,7 +230,7 @@ class SerialPortManager(
     private fun logRx(data: ByteArray) {
         val summary = "${data.size} B"
         _logFlow.tryEmit(LogEntry.rx(data, summary))
-        Log.d(TAG, "RX $summary ${hexPreview(data)}")
+        Log.d(TAG, "RX $summary ${hexPreview(data, RX_LOG_MAX_BYTES)}")
     }
 
     private fun hexPreview(data: ByteArray, maxBytes: Int = 48): String {
@@ -241,6 +253,9 @@ class SerialPortManager(
 
         /** Jeda setelah chunk terakhir sebelum frame dianggap selesai datang. */
         private const val RX_IDLE_MS = 200L
+
+        /** Logcat membatasi ~4 KB per baris; 1200 B hex ≈ 3,6 KB. */
+        private const val RX_LOG_MAX_BYTES = 1200
 
         /**
          * RS485 turnaround delay (ms).

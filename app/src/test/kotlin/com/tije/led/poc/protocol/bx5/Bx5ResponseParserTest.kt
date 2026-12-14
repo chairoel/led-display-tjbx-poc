@@ -33,11 +33,12 @@ class Bx5ResponseParserTest {
      * Layout: [MsgHeader 22B][BodyLen 2B][CRC16(body) 2B][XOR 1B][Body NB]
      *
      * Body = [Prefix 9B][Data MB]
-     * Prefix: RtnReq(1) + CmdGroup(1) + Cmd(1) + ErrorCode(1) + reserved(5)
+     * Prefix: RtnReq(1) + CmdGroup(1) + Cmd(1) + Status(2) + Error(2) + DataLen(2)
      */
     private fun buildTestMessage(
         cmdGroup: Int,
         cmd: Int,
+        status: Int = 0,
         errorCode: Int = 0,
         data: ByteArray = byteArrayOf(),
     ): ByteArray {
@@ -46,8 +47,10 @@ class Bx5ResponseParserTest {
             0x02,                               // RtnReq (response indicator)
             (cmdGroup and 0xFF).toByte(),        // CmdGroup echo
             (cmd and 0xFF).toByte(),             // Cmd echo
-            (errorCode and 0xFF).toByte(),       // ErrorCode
-            0x00, 0x00, 0x00,                    // Reserved/Status
+            (status and 0xFF).toByte(),          // Status LE (lo)
+            0x00,                                // Status LE (hi)
+            (errorCode and 0xFF).toByte(),       // Error LE (lo)
+            (errorCode shr 8 and 0xFF).toByte(), // Error LE (hi)
             (data.size and 0xFF).toByte(),       // DataLen LE (lo)
             (data.size shr 8 and 0xFF).toByte(), // DataLen LE (hi)
         )
@@ -346,7 +349,7 @@ class Bx5ResponseParserTest {
         val message = buildTestMessage(
             cmdGroup = 0xA2,
             cmd = 0x80,
-            errorCode = 0x02,
+            status = 0x02,
             data = pingData,
         )
         val result = Bx5ResponseParser.parseResponse(message)
@@ -364,7 +367,8 @@ class Bx5ResponseParserTest {
     fun `NACK detected when status bit 0 is set`() {
         val message = buildTestMessage(
             cmdGroup = 0xA2, cmd = 0x00,
-            errorCode = 0x01,
+            status = 0x01,
+            errorCode = 1,
             data = byteArrayOf(),
         )
         val result = Bx5ResponseParser.parseResponse(message)
@@ -377,6 +381,7 @@ class Bx5ResponseParserTest {
     fun `NACK with CHECKSUM error`() {
         val message = buildTestMessage(
             cmdGroup = 0xA1, cmd = 0x03,
+            status = 0x03,
             errorCode = 5, // CHECKSUM in C#
         )
         val result = Bx5ResponseParser.parseResponse(message) as ParsedResponse.Nack
@@ -386,9 +391,11 @@ class Bx5ResponseParserTest {
     }
 
     @Test
-    fun `NACK with BUSY error`() {
+    fun `NACK error code comes from error field not status`() {
+        // Status 0x03 = NACK + online; must not be read as BUSY(3).
         val message = buildTestMessage(
             cmdGroup = 0xA2, cmd = 0x00,
+            status = 0x03,
             errorCode = 3, // BUSY in C#
         )
         val result = Bx5ResponseParser.parseResponse(message) as ParsedResponse.Nack
@@ -397,9 +404,23 @@ class Bx5ResponseParserTest {
     }
 
     @Test
+    fun `hardware WFB NACK body maps to FILE_DOWNLOAD`() {
+        // Captured 14 Des 2026 after WFB: body 00 A0 01 03 00 08 00 00 00
+        val message = buildTestMessage(
+            cmdGroup = 0xA0, cmd = 0x01,
+            status = 0x03,
+            errorCode = 8,
+        )
+        val result = Bx5ResponseParser.parseResponse(message) as ParsedResponse.Nack
+
+        assertEquals(ErrorType.FILE_DOWNLOAD, result.errorType)
+    }
+
+    @Test
     fun `NACK with unknown error code`() {
         val message = buildTestMessage(
             cmdGroup = 0xA2, cmd = 0x00,
+            status = 0x01,
             errorCode = 99, // Unknown
         )
         val result = Bx5ResponseParser.parseResponse(message) as ParsedResponse.Nack
@@ -569,6 +590,25 @@ class Bx5ResponseParserTest {
         val wrapped = preamble + payload
 
         assertArrayEquals(payload, Bx5ResponseParser.stripWrapper(wrapped))
+    }
+
+    @Test
+    fun `stripWrapper skips stray byte before preamble`() {
+        val payload = byteArrayOf(0x03, 0x00, 0x05)
+        val wrapped = byteArrayOf(0xDF.toByte()) + ByteArray(9) { 0xA5.toByte() } +
+            payload + byteArrayOf(0x5A, 0x5A)
+
+        assertArrayEquals(payload, Bx5ResponseParser.stripWrapper(wrapped))
+    }
+
+    @Test
+    fun `hasFrameStart ignores lone stray byte`() {
+        assertFalse(Bx5ResponseParser.hasFrameStart(byteArrayOf(0xDF.toByte())))
+        assertTrue(
+            Bx5ResponseParser.hasFrameStart(
+                byteArrayOf(0xDF.toByte(), 0xA5.toByte(), 0xA5.toByte()),
+            ),
+        )
     }
 
     @Test

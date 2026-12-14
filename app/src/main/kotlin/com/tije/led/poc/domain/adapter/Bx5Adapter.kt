@@ -13,7 +13,6 @@ import com.tije.led.poc.protocol.bx5.Bx5ProgramFile
 import com.tije.led.poc.protocol.bx5.Bx5ResponseParser
 import com.tije.led.poc.protocol.bx5.ErrorType
 import com.tije.led.poc.protocol.bx5.ParsedResponse
-import com.tije.led.poc.protocol.bx5.Bx5Checksum
 import com.tije.led.poc.protocol.bx5.TextCaptionArea
 import com.tije.led.poc.serial.SerialPortManager
 import kotlinx.coroutines.delay
@@ -31,7 +30,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  *
  * WriteProgram (per-screen):
  *   1. SFT — StartFileTransf
- *   2. RDB — ReadDirBlock (check existing files)
+ *   2. SRD + RDB — StartReadDir, lalu ReadDirBlock sampai LastBlockFlag = 1
  *   3. GMV — GetMemVolume (verify memory)
  *   4. SWF — StartWriteFile ← BARU
  *   5. WFB — WriteFileBlock loop
@@ -545,6 +544,7 @@ class Bx5Adapter(
             data = frame,
             timeoutMs = commandTimeoutMs,
             isComplete = Bx5ResponseParser::isCompleteFrame,
+            hasFrameStart = Bx5ResponseParser::hasFrameStart,
         )
         val elapsedMs = System.currentTimeMillis() - startMs
 
@@ -689,10 +689,27 @@ class Bx5Adapter(
         emitStatus("SRD: StartReadDir")
         val rdbResult = sendCommand(builder, Bx5Commands.buildStartReadDir())
         rdbResult.fold(
-            onSuccess = { Log.i(TAG, "✓ RDB OK: ${describe(it)}") },
-            onFailure = { Log.w(TAG, "⚠ RDB failed (ignored): ${it.message}") },
+            onSuccess = { Log.i(TAG, "✓ SRD OK: ${describe(it)}") },
+            onFailure = { Log.w(TAG, "⚠ SRD failed (ignored): ${it.message}") },
         )
         delay(interCommandDelayMs)
+
+        // Step 2b: RDB — ReadDirBlock sampai LastBlockFlag = 1 (C# BxScreen.WriteProgram)
+        var dirOffset = 0
+        for (i in 0 until MAX_DIR_BLOCKS) {
+            Log.i(TAG, "▶ Step 2b: RDB (ReadDirBlock) dirOffset=$dirOffset")
+            emitStatus("RDB: ReadDirBlock offset=$dirOffset")
+            val block = sendCommand(builder, Bx5Commands.buildReadDirBlock(dirOffset))
+                .getOrElse {
+                    Log.w(TAG, "⚠ RDB failed (ignored): ${it.message}")
+                    null
+                }
+            delay(interCommandDelayMs)
+            if (block !is ParsedResponse.DirBlock) break
+            Log.i(TAG, "✓ RDB OK: files=${block.files} last=${block.lastBlock}")
+            if (block.lastBlock) break
+            dirOffset = block.dirOffset
+        }
 
         // Step 3: GMV — GetMemVolume
         Log.i(TAG, "▶ Step 3/6: GMV (GetMemVolume)")
@@ -720,7 +737,9 @@ class Bx5Adapter(
         delay(interCommandDelayMs)
 
         // Step 4: SWF — StartWriteFile (fileName 4B + fileType + fileLen + overwrite + CRC-32)
-        val fileCrc = Bx5Checksum.crc32Bytes(fileData)
+        // C# BxProgramFile.CRC = 4 byte terakhir file. CRC-32 ulang atas seluruh file
+        // (termasuk CRC-nya sendiri) selalu 0 → controller NACK FILE_DOWNLOAD di blok terakhir.
+        val fileCrc = fileData.copyOfRange(fileLen - CRC32_SIZE, fileLen)
         Log.i(TAG, "▶ Step 4/6: SWF (StartWriteFile) file=$fileName len=$fileLen crc=${fileCrc.joinToString("") { "%02X".format(it) }}")
         emitStatus("SWF: StartWriteFile file=$fileName len=$fileLen")
         sendCommand(
@@ -895,6 +914,12 @@ class Bx5Adapter(
 
         /** Default BX-5 baud rate */
         const val DEFAULT_BAUD_RATE = 57600
+
+        /** Program file diakhiri CRC-32 (4 byte LE), lihat Bx5ProgramFile.build. */
+        private const val CRC32_SIZE = 4
+
+        /** Batas aman loop ReadDirBlock bila controller tidak pernah kirim LastBlockFlag. */
+        private const val MAX_DIR_BLOCKS = 32
     }
 }
 

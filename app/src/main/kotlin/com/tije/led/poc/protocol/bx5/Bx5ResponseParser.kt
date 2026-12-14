@@ -18,8 +18,8 @@ package com.tije.led.poc.protocol.bx5
  * │  Flag                1 byte                               │
  * │  CmdGroup            1 byte                               │
  * │  Cmd                 1 byte    (request cmd, often | 0x80)│
- * │  Status              1 byte    bit0 = NACK, bit1 = online │
- * │  Reserved            3 bytes                              │
+ * │  Status              2 bytes   bit0 = NACK, bit1 = online │
+ * │  Error               2 bytes   LE, Response.ErrorTypes    │
  * │  DataLen             2 bytes   LE                         │
  * ├── Response Data (N bytes) ────────────────────────────────┤
  * │  Command-specific fields                                  │
@@ -57,6 +57,8 @@ object Bx5ResponseParser {
     private const val BP_CMD = 2
     /** C# `Response.IsNack`: bit 0 set. Bit 1 set means the controller is online (`0x02`). */
     private const val BP_STATUS = 3
+    /** Hardware WFB NACK (14 Des 2026): `00 A0 01 03 00 08 00 00 00` → error 0x0008 FILE_DOWNLOAD. */
+    private const val BP_ERROR = 5
 
     // ── Command constants ──
     private const val CMD_GROUP_LED = 0xA2
@@ -65,6 +67,17 @@ object Bx5ResponseParser {
     private const val CMD_GET_MEM_VOLUME = 0x12
     private const val CMD_START_READ_DIR = 0x06
     private const val CMD_READ_DIR_BLOCK = 0x07
+
+    /**
+     * True bila buffer sudah berisi awal frame (minimal dua A5 berturut-turut).
+     * Byte sampah sebelum preamble tidak dihitung.
+     */
+    fun hasFrameStart(data: ByteArray): Boolean {
+        for (i in 0 until data.size - 1) {
+            if (data[i] == 0xA5.toByte() && data[i + 1] == 0xA5.toByte()) return true
+        }
+        return false
+    }
 
     /**
      * True bila buffer (masih dalam bentuk wrapped+escaped, dari serial)
@@ -93,7 +106,7 @@ object Bx5ResponseParser {
      * Layout: [MsgHeader 22B][Envelope 5B][Body NB]
      *
      * Body = [Prefix 9B][Data MB]
-     * Prefix: RtnReq(1) + CmdGroup(1) + Cmd(1) + ErrorCode(1) + reserved(5)
+     * Prefix: RtnReq(1) + CmdGroup(1) + Cmd(1) + Status(2) + Error(2) + DataLen(2)
      * Data offset from message start = 36 (matches C# `SubArray(36, ...)`).
      *
      * @param rawData Full unescaped message (header + body)
@@ -142,8 +155,12 @@ object Bx5ResponseParser {
 
         // ── NACK detection: only bit 0, matching C# Response.IsNack() ──
         if ((status and 0x01) != 0) {
-            val errorType = ErrorType.fromCode(status)
-            android.util.Log.w(TAG, "  → NACK: status=0x%02X ${errorType.name}".format(status))
+            val errorCode = if (body.size >= BP_ERROR + 2) readInt16LE(body, BP_ERROR) else 0
+            val errorType = ErrorType.fromCode(errorCode)
+            android.util.Log.w(
+                TAG,
+                "  → NACK: status=0x%02X error=%d ${errorType.name}".format(status, errorCode),
+            )
             return ParsedResponse.Nack(errorType)
         }
 
@@ -439,17 +456,28 @@ object Bx5ResponseParser {
      * - New (correct): [A5×8] [escaped_payload] [5A 5A]
      * - Old (legacy):  [A5] [LenLo] [LenHi] [escaped_payload]
      *
+     * Bytes before the first A5 are dropped: on RS485 a stray byte (e.g. `DF`)
+     * can arrive while the bus switches direction, ahead of the real preamble.
+     *
      * Returns the escaped payload only.
      */
     fun stripWrapper(data: ByteArray): ByteArray {
         if (data.isEmpty()) return data
 
+        val start = data.indexOf(0xA5.toByte())
+        if (start < 0) return data
+        if (start > 0) {
+            android.util.Log.d(
+                TAG, "stripWrapper: skip $start leading byte(s) " +
+                    data.take(start).joinToString(" ") { "%02X".format(it) },
+            )
+            return stripWrapper(data.copyOfRange(start, data.size))
+        }
+
         var preambleLen = 0
         while (preambleLen < data.size && data[preambleLen] == 0xA5.toByte()) {
             preambleLen++
         }
-
-        if (preambleLen == 0) return data
 
         return if (preambleLen >= 2) {
             var end = data.size
@@ -639,7 +667,7 @@ enum class ErrorType(val code: Int, val description: String) {
     ;
 
     companion object {
-        /** Look up ErrorType by protocol error code (from body prefix byte 3). */
+        /** Look up ErrorType by protocol error code (body prefix bytes 5..6, LE). */
         fun fromCode(code: Int): ErrorType {
             return entries.find { it.code == code } ?: UNKNOWN
         }
