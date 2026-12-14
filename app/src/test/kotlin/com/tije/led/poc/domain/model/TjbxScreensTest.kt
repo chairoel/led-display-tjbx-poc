@@ -4,12 +4,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** Pemetaan screen → BTID dari TJBX.txt, tanpa atribut lebar/font/warna. */
+/** Pemetaan screen → BTID. Screen 1 (lebar 128) memakai `$200`, bukan `$100`. */
 class TjbxScreensTest {
 
     @Test
-    fun `screens 1, 3 and 4 listen to dollar 100 and screen 2 to dollar 000`() {
-        assertEquals("\$100", TjbxScreens.btidOf(1))
+    fun `screen 1 listens to dollar 200 and screens 3 and 4 to dollar 100`() {
+        assertEquals("\$200", TjbxScreens.btidOf(1))
         assertEquals("\$000", TjbxScreens.btidOf(2))
         assertEquals("\$100", TjbxScreens.btidOf(3))
         assertEquals("\$100", TjbxScreens.btidOf(4))

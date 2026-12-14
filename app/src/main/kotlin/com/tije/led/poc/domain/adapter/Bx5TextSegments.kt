@@ -17,7 +17,8 @@ import com.tije.led.poc.protocol.bx5.TextCaptionArea
  * `Cibubur - Blok M` berjalan (mode 4, x=32, lebar 32) pada panel 64×16.
  *
  * Hanya bagian yang BTIDnya sama dengan screen tujuan yang dipakai (`TjbxScreens`).
- * Screen 3 dan 4 memakai `$100`; `$000` dan `$200` tidak ditulis ke panel itu.
+ * Screen 1 (lebar 128) memakai `$200`. Screen 3 dan 4 memakai `$100`;
+ * `$000` dan `$200` tidak ditulis ke panel screen 3.
  */
 object Bx5TextSegments {
 

@@ -77,7 +77,7 @@ class Bx5Adapter(
             "  scrollSpeed=${this.screenConfig.scrollSpeed}" +
             "  ctrlAddr=${this.screenConfig.controllerAddress}")
         Log.i(TAG, "│ TJBX.txt screen match (best guess):")
-        Log.i(TAG, "│   Screen 1: 128x32 BTID=\$100 (Front)")
+        Log.i(TAG, "│   Screen 1: 128x32 BTID=\$200 (Front)")
         Log.i(TAG, "│   Screen 2:  96x16 BTID=\$000 (Indoor)")
         Log.i(TAG, "│   Screen 3:  96x16 BTID=\$100 (Side)")
         Log.i(TAG, "│   Screen 4:  96x16 BTID=\$100 (Side/Rear)")
