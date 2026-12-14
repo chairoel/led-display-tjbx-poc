@@ -21,6 +21,7 @@ data class PingResult(
     val brightness: Int = 0,
     val isOn: Boolean = false,
     val baudRate: Int = 0, // Baud rate yang di-set di controller (dari ping response)
+    val controllerAddress: Int = 0,
 )
 
 /**

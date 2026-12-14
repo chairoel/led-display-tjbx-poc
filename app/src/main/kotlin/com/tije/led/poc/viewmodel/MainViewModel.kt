@@ -72,7 +72,12 @@ class MainViewModel(private val app: App) : ViewModel() {
             return
         }
 
-        _uiState.update { it.copy(connectionStatus = ConnectionStatus.CONNECTING) }
+        _uiState.update {
+            it.copy(
+                connectionStatus = ConnectionStatus.CONNECTING,
+                bx5SessionAddress = null,
+            )
+        }
 
         viewModelScope.launch {
             // Create adapter berdasarkan type menggunakan App.createAdapter()
@@ -101,6 +106,7 @@ class MainViewModel(private val app: App) : ViewModel() {
                             connectionStatus = ConnectionStatus.CONNECTED,
                             connectionError = "",
                             isPinging = false,
+                            bx5SessionAddress = (currentAdapter as? Bx5Adapter)?.sessionAddress(),
                         )
                     }
                 },
@@ -110,6 +116,7 @@ class MainViewModel(private val app: App) : ViewModel() {
                             connectionStatus = ConnectionStatus.ERROR,
                             connectionError = e.message ?: "Connection failed",
                             isPinging = false,
+                            bx5SessionAddress = null,
                         )
                     }
                 },
@@ -125,6 +132,7 @@ class MainViewModel(private val app: App) : ViewModel() {
                 it.copy(
                     connectionStatus = ConnectionStatus.DISCONNECTED,
                     connectionError = "",
+                    bx5SessionAddress = null,
                 )
             }
         }
@@ -181,6 +189,7 @@ class MainViewModel(private val app: App) : ViewModel() {
                                 success = true,
                                 message = "Sent successfully (${elapsedMs}ms)",
                             ),
+                            bx5SessionAddress = (adapter as? Bx5Adapter)?.sessionAddress(),
                         )
                     }
                 },
@@ -193,6 +202,7 @@ class MainViewModel(private val app: App) : ViewModel() {
                                 success = false,
                                 message = e.message ?: "Send failed",
                             ),
+                            bx5SessionAddress = (adapter as? Bx5Adapter)?.sessionAddress(),
                         )
                     }
                 },
@@ -368,7 +378,12 @@ class MainViewModel(private val app: App) : ViewModel() {
             adapter.probeScreens(_uiState.value.bx5Screens) { index, screen ->
                 updateBx5Screen(index, screen)
             }
-            _uiState.update { it.copy(isPinging = false) }
+            _uiState.update {
+                it.copy(
+                    isPinging = false,
+                    bx5SessionAddress = adapter.sessionAddress(),
+                )
+            }
         }
     }
 
@@ -421,6 +436,7 @@ class MainViewModel(private val app: App) : ViewModel() {
      */
     fun ping() {
         val adapter = currentAdapter ?: return
+        val address = (adapter as? Bx5Adapter)?.sessionAddress() ?: 0
         viewModelScope.launch {
             _uiState.update { it.copy(isPinging = true) }
             val result = adapter.ping()
@@ -440,6 +456,7 @@ class MainViewModel(private val app: App) : ViewModel() {
                             lastPingResult = PingResult(
                                 isConnected = false,
                                 controllerType = "Error: ${e.message}",
+                                controllerAddress = address,
                             ),
                         )
                     }

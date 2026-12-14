@@ -188,9 +188,25 @@ fun ConfigScreen(
 
         // Quick Actions (BX-5 only)
         if (uiState.adapterType == AdapterType.BX_5) {
+            val topIndex = uiState.bx5Screens.indexOfFirst { it.online }
+            val topScreen = uiState.bx5Screens.getOrNull(topIndex)
             QuickActionsSection(
                 isConnected = isConnected,
                 isPinging = uiState.isPinging,
+                pingAddress = uiState.bx5SessionAddress,
+                pingScreenLabel = uiState.bx5SessionAddress?.let { address ->
+                    val index = uiState.bx5Screens.indexOfFirst { it.controllerAddress == address }
+                    if (index < 0) {
+                        null
+                    } else {
+                        val screen = uiState.bx5Screens[index]
+                        "Screen ${index + 1} · ${screen.btid}"
+                    }
+                },
+                pingTopAddress = topScreen?.controllerAddress,
+                pingTopLabel = topScreen?.let {
+                    "Screen ${topIndex + 1} · ${it.btid}, alamat ${it.controllerAddress}"
+                },
                 onPing = onPing,
                 onDiagnosticPing = onDiagnosticPing,
                 onScreenOn = onScreenOn,
@@ -199,9 +215,13 @@ fun ConfigScreen(
 
             // Ping Result Card (show after successful ping)
             uiState.lastPingResult?.let { pingResult ->
+                val pingBtid = uiState.bx5Screens.firstOrNull {
+                    it.controllerAddress == pingResult.controllerAddress
+                }?.btid
                 PingResultCard(
                     pingResult = pingResult,
                     appBaudRate = uiState.baudRate,
+                    btid = pingBtid,
                 )
             }
         }
@@ -497,6 +517,10 @@ private fun BoundedNumberField(
 private fun QuickActionsSection(
     isConnected: Boolean,
     isPinging: Boolean,
+    pingAddress: Int?,
+    pingScreenLabel: String?,
+    pingTopAddress: Int?,
+    pingTopLabel: String?,
     onPing: () -> Unit,
     onDiagnosticPing: () -> Unit,
     onScreenOn: () -> Unit,
@@ -537,7 +561,13 @@ private fun QuickActionsSection(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                     }
-                    Text("🔍 PING")
+                    Text(
+                        when {
+                            pingAddress == null -> "🔍 PING"
+                            pingScreenLabel != null -> "🔍 PING $pingScreenLabel"
+                            else -> "🔍 PING alamat $pingAddress"
+                        },
+                    )
                 }
                 OutlinedButton(
                     onClick = onScreenOn,
@@ -552,6 +582,30 @@ private fun QuickActionsSection(
                     Text("⬛ OFF")
                 }
             }
+
+            val currentTarget = when {
+                pingAddress == null -> null
+                pingScreenLabel != null -> "$pingScreenLabel, alamat $pingAddress"
+                else -> "alamat $pingAddress"
+            }
+            Text(
+                text = when {
+                    currentTarget != null &&
+                        pingTopAddress != null &&
+                        pingAddress != pingTopAddress ->
+                        "PING saat ini ke $currentTarget. " +
+                            "Kartu paling atas yang menjawab adalah $pingTopLabel."
+                    currentTarget != null ->
+                        "PING memakai kartu paling atas yang menjawab: $currentTarget."
+                    pingTopLabel != null ->
+                        "PING memakai kartu paling atas yang menjawab: $pingTopLabel."
+                    else ->
+                        "PING memakai kartu paling atas yang menjawab."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp),
+            )
 
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -681,6 +735,7 @@ private fun BaudRateInfoBanner(
 private fun PingResultCard(
     pingResult: PingResult,
     appBaudRate: Int,
+    btid: String? = null,
     modifier: Modifier = Modifier,
 ) {
     Card(
@@ -694,8 +749,20 @@ private fun PingResultCard(
         ),
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
+            val target = buildString {
+                if (pingResult.controllerAddress > 0) {
+                    append(" · alamat ${pingResult.controllerAddress}")
+                }
+                if (!btid.isNullOrBlank()) {
+                    append(" · $btid")
+                }
+            }
             Text(
-                text = if (pingResult.isConnected) "📡 Controller Info" else "❌ Ping Failed",
+                text = if (pingResult.isConnected) {
+                    "📡 Controller Info$target"
+                } else {
+                    "❌ Ping Failed$target"
+                },
                 style = MaterialTheme.typography.titleSmall,
                 color = if (pingResult.isConnected) {
                     Color(0xFF4CAF50)
@@ -706,7 +773,12 @@ private fun PingResultCard(
             Spacer(Modifier.height(8.dp))
 
             if (pingResult.isConnected) {
-                // Info grid
+                if (pingResult.controllerAddress > 0) {
+                    InfoRow("Alamat", pingResult.controllerAddress.toString())
+                }
+                if (!btid.isNullOrBlank()) {
+                    InfoRow("BTID", btidLabel(btid))
+                }
                 InfoRow("Type", pingResult.controllerType)
                 InfoRow("Firmware", pingResult.firmwareVersion)
                 InfoRow(

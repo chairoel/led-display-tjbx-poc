@@ -58,6 +58,14 @@ class Bx5FrameBuilder(
      */
     fun currentSequence(): Int = baseHeader.msgSeq
 
+    /** Alamat controller yang menjadi tujuan frame berikutnya. */
+    fun destinationAddress(): Int {
+        val bytes = baseHeader.dstAddr
+        val lo = bytes.getOrElse(0) { 0 }.toInt() and 0xFF
+        val hi = bytes.getOrElse(1) { 0 }.toInt() and 0xFF
+        return lo or (hi shl 8)
+    }
+
     companion object {
         private const val TAG = "Bx5Frame"
 

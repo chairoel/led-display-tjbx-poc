@@ -169,6 +169,7 @@ class Bx5Adapter(
         val builder = frameBuilder
             ?: return Result.failure(IllegalStateException("Not connected"))
 
+        val address = builder.destinationAddress()
         return try {
             val response = exchange(builder, Bx5Commands.buildPing())
 
@@ -193,6 +194,7 @@ class Bx5Adapter(
                                     brightness = parsed.brightness,
                                     isOn = parsed.isOn,
                                     baudRate = decodeBaudRate(parsed.baudrate),
+                                    controllerAddress = address,
                                 ),
                             )
                         }
@@ -202,6 +204,7 @@ class Bx5Adapter(
                                 PingResult(
                                     isConnected = true,
                                     controllerType = "BX-5 (ACK)",
+                                    controllerAddress = address,
                                 ),
                             )
                         }
@@ -232,6 +235,9 @@ class Bx5Adapter(
             Result.failure(e)
         }
     }
+
+    /** Alamat yang dipakai perintah berikutnya, termasuk PING di Quick Actions. */
+    fun sessionAddress(): Int? = frameBuilder?.destinationAddress()
 
     /**
      * Ping satu alamat di bus yang sama, tanpa mengubah alamat sesi connect.
