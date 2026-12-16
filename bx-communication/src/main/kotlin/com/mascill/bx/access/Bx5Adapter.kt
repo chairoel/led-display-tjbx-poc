@@ -80,10 +80,10 @@ class Bx5Adapter(
             "  scrollSpeed=${this.screenConfig.scrollSpeed}" +
             "  ctrlAddr=${this.screenConfig.controllerAddress}")
         Log.i(TAG, "│ TJBX.txt screen match (best guess):")
-        Log.i(TAG, "│   Screen 1: 128x32 BTID=\$200 (Front)")
-        Log.i(TAG, "│   Screen 2:  96x16 BTID=\$000 (Indoor)")
-        Log.i(TAG, "│   Screen 3:  96x16 BTID=\$100 (Side)")
-        Log.i(TAG, "│   Screen 4:  96x16 BTID=\$100 (Side/Rear)")
+        Log.i(TAG, "│   Screen 1: 128x32 BTID=$200 (Front)")
+        Log.i(TAG, "│   Screen 2:  96x16 BTID=$000 (Indoor)")
+        Log.i(TAG, "│   Screen 3:  96x16 BTID=$100 (Side)")
+        Log.i(TAG, "│   Screen 4:  96x16 BTID=$100 (Side/Rear)")
         val matchedScreen = when {
             this.screenConfig.width == 64 && this.screenConfig.height == 16 ->
                 "Panel uji BX-5U1 64x16 (bukan layar bus 96x16 / 128x32)"
@@ -380,7 +380,7 @@ class Bx5Adapter(
         val builder = frameBuilder
             ?: return Result.failure(IllegalStateException("Not connected"))
         return executor.sendCommand(builder, Bx5Commands.buildSwitchScreen(turnOn = true))
-            .map { Unit }
+            .map { }
     }
 
     /**
@@ -390,7 +390,7 @@ class Bx5Adapter(
         val builder = frameBuilder
             ?: return Result.failure(IllegalStateException("Not connected"))
         return executor.sendCommand(builder, Bx5Commands.buildSwitchScreen(turnOn = false))
-            .map { Unit }
+            .map { }
     }
 
     /**

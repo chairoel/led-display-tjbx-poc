@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.Typeface
 import android.text.TextPaint
+import kotlin.math.ceil
 
 /**
  * Bitmap renderer for BX-5 LED display.
@@ -52,7 +53,7 @@ internal object Bx5BitmapRenderer {
         }
 
         val textWidth = paint.measureText(cleaned).toInt()
-        val pageCount = maxOf(1, Math.ceil(textWidth.toDouble() / width).toInt())
+        val pageCount = maxOf(1, ceil(textWidth.toDouble() / width).toInt())
 
         val full = Bitmap.createBitmap(width * pageCount, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(full)

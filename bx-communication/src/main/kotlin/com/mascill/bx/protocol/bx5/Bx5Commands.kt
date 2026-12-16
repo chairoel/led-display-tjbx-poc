@@ -25,8 +25,8 @@ internal object Bx5Commands {
     // -------------------------------------------------------------------------
     // Command Groups — ported from AbstractLedReq.cs / AbstractOfsReq.cs
     // -------------------------------------------------------------------------
-    private val CMD_GROUP_LED: Byte = 0xA2.toByte()   // was 0x01
-    private val CMD_GROUP_OFS: Byte = 0xA1.toByte()   // was 0x02
+    private const val CMD_GROUP_LED: Byte = 0xA2.toByte()   // was 0x01
+    private const val CMD_GROUP_OFS: Byte = 0xA1.toByte()   // was 0x02
 
     // -------------------------------------------------------------------------
     // LED Commands (Group 0xA2)
