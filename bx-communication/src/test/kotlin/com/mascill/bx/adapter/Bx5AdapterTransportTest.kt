@@ -1,62 +1,18 @@
 package com.mascill.bx.adapter
 
 import com.mascill.bx.model.Bx5ScreenConfig
-import com.mascill.bx.transport.BxTransport
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.util.concurrent.TimeoutException
 
-/** Bx5Adapter hanya bicara lewat [BxTransport], jadi bisa diuji tanpa port serial. */
-@OptIn(ExperimentalCoroutinesApi::class)
+/** Bx5Adapter hanya bicara lewat BxTransport, jadi bisa diuji tanpa port serial. */
 class Bx5AdapterTransportTest {
-
-    private class FakeTransport(
-        private val connectResult: Result<Unit> = Result.success(Unit),
-    ) : BxTransport {
-        val connects = mutableListOf<Pair<String, Int>>()
-        val sent = mutableListOf<ByteArray>()
-        val statuses = mutableListOf<String>()
-        var disconnects = 0
-
-        override suspend fun connect(portName: String, baudRate: Int): Result<Unit> {
-            connects += portName to baudRate
-            return connectResult
-        }
-
-        override fun disconnect() {
-            disconnects++
-        }
-
-        override suspend fun sendAndReceive(
-            data: ByteArray,
-            timeoutMs: Long,
-            isComplete: (ByteArray) -> Boolean,
-            hasFrameStart: (ByteArray) -> Boolean,
-        ): Result<ByteArray> {
-            sent += data
-            return Result.failure(TimeoutException("tidak ada controller"))
-        }
-
-        override fun drainIncoming() = Unit
-
-        override suspend fun receiveChunk(): ByteArray = ByteArray(0)
-
-        override fun emitStatus(message: String) {
-            statuses += message
-        }
-
-        override fun emitError(message: String) {
-            statuses += message
-        }
-    }
 
     @Test
     fun connectFailsWhenTransportFails_andSendsNothing() = runTest {
-        val transport = FakeTransport(connectResult = Result.failure(Exception("port tidak ada")))
+        val transport = FakeBxTransport(connectResult = Result.failure(Exception("port tidak ada")))
         val adapter = Bx5Adapter(transport)
 
         val result = adapter.connect("/dev/ttyS1", 57600, Bx5ScreenConfig())
@@ -68,7 +24,7 @@ class Bx5AdapterTransportTest {
 
     @Test
     fun pingBeforeConnectFails_andDoesNotTouchTransport() = runTest {
-        val transport = FakeTransport()
+        val transport = FakeBxTransport()
         val adapter = Bx5Adapter(transport)
 
         val result = adapter.ping()
@@ -80,7 +36,7 @@ class Bx5AdapterTransportTest {
 
     @Test
     fun connectSendsWellFormedFramesThroughTransport() = runTest {
-        val transport = FakeTransport()
+        val transport = FakeBxTransport()
         val adapter = Bx5Adapter(transport)
 
         val result = adapter.connect("/dev/ttyS1", 57600, Bx5ScreenConfig())
@@ -93,5 +49,34 @@ class Bx5AdapterTransportTest {
             assertEquals(listOf(0x5A.toByte(), 0x5A.toByte()), frame.takeLast(2))
         }
         assertTrue(transport.statuses.isNotEmpty())
+    }
+
+    @Test
+    fun connectClosesTransportWhenControllerIsSilent() = runTest {
+        val transport = FakeBxTransport()
+        val adapter = Bx5Adapter(transport)
+
+        adapter.connect("/dev/ttyS1", 57600, Bx5ScreenConfig())
+
+        assertEquals(1, transport.disconnects)
+    }
+
+    @Test
+    fun connectScreensFailsWhenNoScreenAnswers() = runTest {
+        val transport = FakeBxTransport()
+        val adapter = Bx5Adapter(transport)
+        val probed = mutableListOf<Int>()
+
+        val result = adapter.connectScreens(
+            portName = "/dev/ttyS1",
+            baudRate = 57600,
+            screens = listOf(Bx5ScreenConfig(controllerAddress = 1), Bx5ScreenConfig(controllerAddress = 2)),
+            onScreenProbed = { index, _ -> probed += index },
+        )
+
+        assertTrue(result.isFailure)
+        assertEquals(listOf(0, 1), probed)
+        assertEquals(2, transport.sent.size)
+        assertEquals(1, transport.disconnects)
     }
 }

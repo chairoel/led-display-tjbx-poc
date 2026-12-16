@@ -30,7 +30,7 @@ flowchart TB
     AD["LEDAdapter di app"]
     ST["SimpleTextAdapter"]
     BR["Bx5AdapterBridge"]
-    BX["Bx5Adapter di bx-communication"]
+    BX["Bx5Adapter di bx-communication<br/>(Executor, FileTransfer, TextWriter, Diagnostics)"]
     FB["SimpleTextFrameBuilder"]
     PR["Bx5FrameBuilder → BxMessage<br/>Bx5Commands, Bx5ProgramFile"]
     TR["BxTransport di bx-communication"]
@@ -60,7 +60,11 @@ Tidak ada tipe yang duplikat. Modul BX memiliki protokol dan tipe inputnya (`Run
 | `domain/adapter/Bx5AdapterBridge.kt` | Membungkus `Bx5Adapter` sebagai `LEDAdapter`, tanpa pemetaan tipe |
 | `serial/SerialPortManager.kt` | Buka port, daftar port, kirim, kumpulkan RX, log. Juga `BxTransport` |
 | `domain/model/SampleData.kt` | Preset rute Transjakarta |
-| `bx-communication` `adapter/Bx5Adapter.kt` | Ping, tulis `P000`, nyala/mati, sweep baud |
+| `bx-communication` `adapter/Bx5Adapter.kt` | Pintu masuk dan keadaan sesi: connect, Ping per screen, kirim teks, nyala/mati, disconnect |
+| `bx-communication` `adapter/Bx5CommandExecutor.kt` | Kirim satu perintah lewat `BxTransport`, parse jawaban (ACK, NACK, CRC) |
+| `bx-communication` `adapter/Bx5FileTransfer.kt` | Tulis program file: SFT, SRD, RDB, GMV, SWF, WFB, EFT |
+| `bx-communication` `adapter/Bx5TextWriter.kt` | Payload teks → area teks → program file `P000` untuk satu screen |
+| `bx-communication` `adapter/Bx5Diagnostics.kt` | Sweep baud rate dan ping beberapa format alamat |
 | `bx-communication` `adapter/Bx5TextSegments.kt` | Memilih bagian sesuai BTID, memutus satu atau dua area |
 | `bx-communication` `model/Bx5ScreenConfig.kt` | Ukuran, font, alamat, BTID, hasil Ping |
 | `bx-communication` `model/TjbxScreens.kt` | `$000` / `$100` / `$200` → bagian payload |

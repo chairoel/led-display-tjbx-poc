@@ -93,7 +93,7 @@ Kode BX ada di `bx-communication/src/main/kotlin/com/mascill/bx/`:
 | Paket | Isi |
 |---|---|
 | `protocol/bx5` | Header, checksum, perintah, file program, parser jawaban |
-| `adapter` | `Bx5Adapter`, `PingResult` |
+| `adapter` | `Bx5Adapter` (pintu masuk dan keadaan sesi), `PingResult`. Kelas internal: `Bx5CommandExecutor`, `Bx5FileTransfer`, `Bx5TextWriter`, `Bx5Diagnostics` |
 | `model` | `Bx5ScreenConfig`, `TjbxScreens`, `RunningTextPayload`, `TextColor`, `DisplayTarget` |
 | `transport` | `BxTransport`: kirim frame, terima jawaban, buang RX lama, catatan Log |
 
@@ -103,7 +103,7 @@ Pembagian tanggung jawab: modul BX memahami protokol (frame, checksum, parser, u
 
 Urutan tulis program BX-5: buka kunci program, lalu SFT → SRD → RDB → GMV → SWF → WFB → EFT. Blok tulis file **512 byte**. Timeout perintah 3000 ms.
 
-Tes unit protokol ada di `bx-communication/src/test`. Frame Ping yang dikunci ada di `PingGoldenFrameTest`. `Bx5AdapterTransportTest` memakai `BxTransport` palsu, jadi alur koneksi diuji tanpa port serial. `app` belum punya tes unit.
+Tes unit protokol ada di `bx-communication/src/test`. Frame Ping yang dikunci ada di `PingGoldenFrameTest`. `Bx5AdapterTransportTest` dan `Bx5FileTransferTest` memakai `FakeBxTransport`, jadi alur koneksi dan transfer file diuji tanpa port serial. `app` belum punya tes unit.
 
 ## Protokol BX-5
 

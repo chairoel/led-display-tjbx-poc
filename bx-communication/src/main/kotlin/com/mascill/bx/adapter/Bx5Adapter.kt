@@ -3,22 +3,23 @@ package com.mascill.bx.adapter
 import android.util.Log
 import com.mascill.bx.model.Bx5ScreenConfig
 import com.mascill.bx.model.RunningTextPayload
-import com.mascill.bx.model.TjbxScreens
-import com.mascill.bx.protocol.bx5.Bx5BitmapRenderer
 import com.mascill.bx.protocol.bx5.Bx5ByteUtils
 import com.mascill.bx.protocol.bx5.Bx5Commands
 import com.mascill.bx.protocol.bx5.Bx5FrameBuilder
 import com.mascill.bx.protocol.bx5.Bx5MessageHeader
-import com.mascill.bx.protocol.bx5.Bx5ProgramFile
 import com.mascill.bx.protocol.bx5.Bx5ResponseParser
-import com.mascill.bx.protocol.bx5.ErrorType
 import com.mascill.bx.protocol.bx5.ParsedResponse
 import com.mascill.bx.transport.BxTransport
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Sesi protokol ONBON BX-5: membangun frame, mengirim lewat [BxTransport], mem-parse jawaban.
+ * Sesi protokol ONBON BX-5: menyimpan keadaan koneksi (alamat, screen online) dan
+ * menjadi pintu masuk untuk app. Kerja per bagian dipisah ke kelas internal:
+ *
+ * - [Bx5CommandExecutor]: kirim satu perintah, parse jawaban
+ * - [Bx5FileTransfer]: SFT, SRD, RDB, GMV, SWF, WFB, EFT
+ * - [Bx5TextWriter]: payload teks jadi program file untuk satu screen
+ * - [Bx5Diagnostics]: sweep baud rate dan ping berbagai format
  *
  * Flow berdasarkan log console TJBX.exe real (4 Nov 2026):
  *
@@ -52,14 +53,10 @@ class Bx5Adapter(
     /** Screen yang menjawab Ping terakhir. Kirim teks hanya ke daftar ini. */
     private var onlineScreens: List<Bx5ScreenConfig> = emptyList()
 
-    /** Command response timeout in milliseconds */
-    private var commandTimeoutMs = 3_000L
-
-    /** Block size for file transfer (should be less than FrameLenMax) */
-    private val fileBlockSize = 512
-
-    /** Delay between commands (ms) */
-    private val interCommandDelayMs = 50L
+    private val executor = Bx5CommandExecutor(transport)
+    private val fileTransfer = Bx5FileTransfer(executor)
+    private val textWriter = Bx5TextWriter(executor, fileTransfer)
+    private val diagnostics = Bx5Diagnostics(transport)
 
     suspend fun connect(
         portName: String,
@@ -91,7 +88,7 @@ class Bx5Adapter(
         }
         Log.w(TAG, "│ ⚠ Kemungkinan screen: $matchedScreen")
         Log.i(TAG, "└─────────────────────────────────────────────────")
-        emitStatus("Config: ${this.screenConfig.width}x${this.screenConfig.height} " +
+        executor.emitStatus("Config: ${this.screenConfig.width}x${this.screenConfig.height} " +
             "color=${this.screenConfig.colorType} addr=${this.screenConfig.controllerAddress} → $matchedScreen")
 
         // Create frame builder with controller address (2-byte LE)
@@ -114,21 +111,21 @@ class Bx5Adapter(
         // Post-connect: Unlock + Ping (sekali saja, berdasarkan log TJBX.exe real)
         val builder = frameBuilder ?: return result
 
-        emitStatus("Unlocking program...")
+        executor.emitStatus("Unlocking program...")
         Log.d(TAG, "Sending ProgramLock(UNLOCK)...")
         // Hasil UNLOCK hanya dicatat. TJBX.exe tidak menggagalkan koneksi karena ini;
         // Ping di bawah yang menentukan apakah controller benar-benar menjawab.
-        sendCommand(builder, Bx5Commands.buildProgramLock(locked = false)).onFailure {
+        executor.sendCommand(builder, Bx5Commands.buildProgramLock(locked = false)).onFailure {
             Log.w(TAG, "⚠ ProgramLock(UNLOCK) failed (ignored): ${it.message}")
         }
-        delay(interCommandDelayMs)
+        delay(INTER_COMMAND_DELAY_MS)
 
-        emitStatus("Pinging controller...")
+        executor.emitStatus("Pinging controller...")
         Log.d(TAG, "Sending Ping...")
         val pingResult = ping()
         pingResult.fold(
             onSuccess = { info ->
-                emitStatus("Ping OK: ${info.controllerType}")
+                executor.emitStatus("Ping OK: ${info.controllerType}")
                 Log.i(TAG, "┌── PING RESULT ──")
                 Log.i(TAG, "│ controllerType=${info.controllerType}")
                 Log.i(TAG, "│ firmwareVersion=${info.firmwareVersion}")
@@ -138,7 +135,7 @@ class Bx5Adapter(
                 Log.i(TAG, "└──────────────────")
             },
             onFailure = {
-                emitStatus("Ping warning: ${it.message}")
+                executor.emitStatus("Ping warning: ${it.message}")
                 Log.e(TAG, "Ping failed: ${it.message}")
             },
         )
@@ -147,7 +144,7 @@ class Bx5Adapter(
         pingResult.exceptionOrNull()?.takeIf { it !is Bx5ProtocolException }?.let { cause ->
             // Port serial terbuka belum berarti controller ada. Tutup port supaya tidak bocor,
             // dan laporkan gagal agar UI tidak menampilkan Connected.
-            emitError("Controller tidak menjawab Ping: ${cause.message}")
+            executor.emitError("Controller tidak menjawab Ping: ${cause.message}")
             frameBuilder?.resetSequence()
             frameBuilder = null
             transport.disconnect()
@@ -158,7 +155,7 @@ class Bx5Adapter(
                 ),
             )
         }
-        delay(interCommandDelayMs)
+        delay(INTER_COMMAND_DELAY_MS)
 
         return Result.success(Unit)
     }
@@ -169,14 +166,14 @@ class Bx5Adapter(
 
         val address = builder.destinationAddress()
         return try {
-            val response = exchange(builder, Bx5Commands.buildPing())
+            val response = executor.exchange(builder, Bx5Commands.buildPing())
 
             response.fold(
                 onSuccess = { data ->
                     val stripped = Bx5ResponseParser.stripWrapper(data)
                     val unescaped = Bx5ByteUtils.unescape(stripped)
                     val parsed = Bx5ResponseParser.parseResponse(unescaped)
-                    emitStatus("RX Ping · ${describe(parsed)} · ${data.size} B")
+                    executor.emitStatus("RX Ping · ${executor.describe(parsed)} · ${data.size} B")
                     when (parsed) {
                         is ParsedResponse.PingStatus -> {
                             Result.success(
@@ -274,7 +271,7 @@ class Bx5Adapter(
         )
         probeScreens(screens, onScreenProbed)
         if (onlineScreens.isEmpty()) {
-            emitError("Tidak ada screen yang menjawab Ping")
+            executor.emitError("Tidak ada screen yang menjawab Ping")
             frameBuilder = null
             transport.disconnect()
             return Result.failure(
@@ -284,7 +281,7 @@ class Bx5Adapter(
             )
         }
         val summary = onlineScreens.joinToString { "alamat ${it.controllerAddress}" }
-        emitStatus("Terhubung: $summary")
+        executor.emitStatus("Terhubung: $summary")
         Log.i(TAG, "CONNECT online: $summary")
         return Result.success(Unit)
     }
@@ -303,7 +300,7 @@ class Bx5Adapter(
             )
         }
         val probed = screens.mapIndexed { index, screen ->
-            emitStatus(
+            executor.emitStatus(
                 "Ping screen ${index + 1}/${screens.size} · alamat ${screen.controllerAddress}",
             )
             val updated = pingAddress(screen.controllerAddress).fold(
@@ -345,12 +342,12 @@ class Bx5Adapter(
             screenConfig = screen
             val builder = frameBuilder
                 ?: return Result.failure(IllegalStateException("Not connected"))
-            emitStatus("Unlock screen ${screen.controllerAddress}...")
-            sendCommand(builder, Bx5Commands.buildProgramLock(locked = false)).onFailure {
+            executor.emitStatus("Unlock screen ${screen.controllerAddress}...")
+            executor.sendCommand(builder, Bx5Commands.buildProgramLock(locked = false)).onFailure {
                 Log.w(TAG, "⚠ ProgramLock(UNLOCK) addr=${screen.controllerAddress} failed (ignored): ${it.message}")
             }
-            delay(interCommandDelayMs)
-            val result = sendTextToCurrent(payload)
+            delay(INTER_COMMAND_DELAY_MS)
+            val result = textWriter.write(builder, screenConfig, payload)
             if (result.isSuccess) {
                 wrote++
             } else if (result.exceptionOrNull() is NoMatchingText) {
@@ -366,103 +363,9 @@ class Bx5Adapter(
             )
         }
         if (skipped.isNotEmpty()) {
-            emitStatus("Dilewati (BTID tidak cocok): ${skipped.joinToString()}")
+            executor.emitStatus("Dilewati (BTID tidak cocok): ${skipped.joinToString()}")
         }
         return Result.success(Unit)
-    }
-
-    private suspend fun sendTextToCurrent(payload: RunningTextPayload): Result<Unit> {
-        val builder = frameBuilder
-            ?: return Result.failure(IllegalStateException("Not connected"))
-
-        return try {
-            // ── DEBUG: Log payload detail ──
-            Log.i(TAG, "┌─────────────────────────────────────────────────")
-            Log.i(TAG, "│ SEND TEXT — START")
-            Log.i(TAG, "│ Indoor  enabled=${payload.indoor.enabled}" +
-                "  static=\"${payload.indoor.staticText}\"" +
-                "  dynamic=\"${payload.indoor.dynamicText}\"" +
-                "  color=${payload.indoor.staticColor}")
-            Log.i(TAG, "│ Side    enabled=${payload.side.enabled}" +
-                "  static=\"${payload.side.staticText}\"" +
-                "  dynamic=\"${payload.side.dynamicText}\"" +
-                "  color=${payload.side.staticColor}")
-            Log.i(TAG, "│ Front   enabled=${payload.frontRear.enabled}" +
-                "  static=\"${payload.frontRear.staticText}\"" +
-                "  dynamic=\"${payload.frontRear.dynamicText}\"" +
-                "  color=${payload.frontRear.staticColor}")
-            Log.i(TAG, "│ Screen: ${screenConfig.width}x${screenConfig.height}" +
-                "  colorType=${screenConfig.colorType}" +
-                "  fontSize=${screenConfig.fontSize}" +
-                "  addr=${screenConfig.controllerAddress}")
-            Log.i(TAG, "└─────────────────────────────────────────────────")
-
-            // BTID diisi per screen di kartu config, bukan dari tabel TjbxScreens.
-            val screenId = screenConfig.controllerAddress
-            val btid = screenConfig.btid.trim()
-            if (TjbxScreens.section(payload, btid) == null) {
-                Log.w(TAG, "Screen $screenId BTID '$btid' tidak dikenal, dilewati")
-                return Result.failure(NoMatchingText())
-            }
-            Log.i(TAG, "Screen $screenId listens to $btid; other prefixes are ignored")
-            emitStatus("Screen $screenId hanya menerima $btid")
-            val areas = Bx5TextSegments.fromPayload(
-                payload = payload,
-                btid = btid,
-                screenWidth = screenConfig.width,
-                fontSize = screenConfig.fontSize,
-                scrollSpeed = screenConfig.scrollSpeed,
-                measureTextWidth = Bx5BitmapRenderer::measureCaptionWidth,
-            )
-            Log.i(TAG, "TextCaptionAreas generated: ${areas.size} area(s)")
-            areas.forEachIndexed { i, area ->
-                Log.d(TAG, "  Area[$i]: text=\"${area.text}\"" +
-                    "  color=0x${"%08X".format(area.textColor)}" +
-                    "  fontSize=${area.fontSize}" +
-                    "  scrollSpeed=${area.scrollSpeed}" +
-                    "  displayMode=${area.displayMode}")
-            }
-            if (areas.isEmpty()) {
-                Log.w(TAG, "Screen $screenId ($btid) has no matching text; panel left unchanged")
-                return Result.failure(NoMatchingText())
-            }
-
-            // 1 area (teks tunggal) atau 2 area (statis kiri + berjalan kanan), seperti TJBX
-            Log.d(TAG, "Generating program file for ${areas.size} area(s)...")
-            val programFile = Bx5ProgramFile.generateProgramFile(
-                areas = areas,
-                screenWidth = screenConfig.width,
-                screenHeight = screenConfig.height,
-                colorType = screenConfig.colorType,
-                measureTextWidth = Bx5BitmapRenderer::measureCaptionWidth,
-            )
-            Log.i(TAG, "┌── PROGRAM FILE ──")
-            Log.i(TAG, "│ fileName=${programFile.fileName}")
-            Log.i(TAG, "│ dataSize=${programFile.data.size} bytes")
-            Log.i(TAG, "│ bitmapSize=${programFile.bitmapWidth}x${programFile.bitmapHeight}")
-            Log.i(TAG, "│ first 64 bytes: ${programFile.data.take(64).joinToString(" ") { "%02X".format(it) }}")
-            Log.i(TAG, "└──────────────────")
-            emitStatus("Program file: ${programFile.fileName} (${programFile.data.size} B)" +
-                "  bitmap=${programFile.bitmapWidth}x${programFile.bitmapHeight}")
-
-            // Execute WriteProgram flow (sesuai log TJBX.exe real)
-            // Flow: SFT → RDB → GMV → SWF → WFB → EFT
-            // ProgramLock(UNLOCK) dipanggil di sendText, sekali per screen yang online
-            Log.i(TAG, "Starting transfer flow: SFT → RDB → GMV → SWF → WFB → EFT")
-            transferProgramFile(builder, programFile)
-                .onFailure {
-                    Log.e(TAG, "transferProgramFile FAILED: ${it.message}", it)
-                    return Result.failure(it)
-                }
-
-            emitStatus("Write program success! file=${programFile.fileName} ${programFile.data.size} B")
-            Log.i(TAG, "✅ SEND TEXT — COMPLETE")
-            Result.success(Unit)
-        } catch (e: Exception) {
-            Log.e(TAG, "SendText EXCEPTION: ${e.message}", e)
-            emitError("SendText failed: ${e.message}")
-            Result.failure(e)
-        }
     }
 
     /**
@@ -471,7 +374,7 @@ class Bx5Adapter(
     suspend fun turnOn(): Result<Unit> {
         val builder = frameBuilder
             ?: return Result.failure(IllegalStateException("Not connected"))
-        return sendCommand(builder, Bx5Commands.buildSwitchScreen(turnOn = true))
+        return executor.sendCommand(builder, Bx5Commands.buildSwitchScreen(turnOn = true))
             .map { Unit }
     }
 
@@ -481,7 +384,7 @@ class Bx5Adapter(
     suspend fun turnOff(): Result<Unit> {
         val builder = frameBuilder
             ?: return Result.failure(IllegalStateException("Not connected"))
-        return sendCommand(builder, Bx5Commands.buildSwitchScreen(turnOn = false))
+        return executor.sendCommand(builder, Bx5Commands.buildSwitchScreen(turnOn = false))
             .map { Unit }
     }
 
@@ -496,185 +399,14 @@ class Bx5Adapter(
     suspend fun diagnosticBaudRateSweep(
         portName: String,
         onProgress: (String) -> Unit = {},
-    ): Pair<Int?, String> {
-        val results = StringBuilder()
-        results.appendLine("╔══════════════════════════════════════")
-        results.appendLine("║ BAUD RATE SWEEP — Testing all rates")
-        results.appendLine("╚══════════════════════════════════════")
-        Log.i(TAG, results.toString())
-        onProgress("🔍 Starting baud rate sweep...")
-
-        val baudRates = listOf(9600, 19200, 38400, 57600, 115200)
-        var workingBaudRate: Int? = null
-
-        for (baud in baudRates) {
-            val line = "▶ Testing $baud baud..."
-            Log.i(TAG, line)
-            onProgress(line)
-            results.appendLine(line)
-
-            // Disconnect first
-            transport.disconnect()
-            delay(100)
-
-            // Connect with new baud rate
-            val connectResult = transport.connect(portName, baud)
-            if (connectResult.isFailure) {
-                val msg = "❌ $baud: connect failed — ${connectResult.exceptionOrNull()?.message}"
-                Log.w(TAG, msg)
-                results.appendLine(msg)
-                continue
-            }
-
-            // Build ping frame with correct protocol format
-            val tempBuilder = Bx5FrameBuilder.createDefault(controllerAddress = 3)
-            val frame = tempBuilder.buildFrame(Bx5Commands.buildPing())
-
-            Log.d(TAG, "  frame: ${frame.take(30).joinToString(" ") { "%02X".format(it) }}")
-
-            // Send and wait for response
-            transport.drainIncoming()
-            val result = transport.sendAndReceive(
-                data = frame,
-                timeoutMs = 2000,
-                isComplete = { it.isNotEmpty() },
-            )
-
-            result.fold(
-                onSuccess = { data ->
-                    val msg = "✅ $baud: GOT RESPONSE! ${data.size}B = " +
-                        data.take(20).joinToString(" ") { "%02X".format(it) }
-                    Log.w(TAG, msg)
-                    results.appendLine(msg)
-                    onProgress(msg)
-                    if (workingBaudRate == null) {
-                        workingBaudRate = baud
-                    }
-                },
-                onFailure = {
-                    val msg = "❌ $baud: no response"
-                    Log.d(TAG, msg)
-                    results.appendLine(msg)
-                },
-            )
-            delay(100)
-        }
-
-        // Final summary
-        results.appendLine("═══════════════════════════════════════")
-        if (workingBaudRate != null) {
-            val summary = "✅ FOUND! Controller responds at $workingBaudRate baud"
-            results.appendLine(summary)
-            Log.w(TAG, summary)
-            onProgress(summary)
-        } else {
-            val summary = "❌ No response at any baud rate"
-            results.appendLine(summary)
-            Log.e(TAG, summary)
-            onProgress(summary)
-        }
-
-        // Disconnect at the end
-        transport.disconnect()
-
-        val report = results.toString()
-        Log.i(TAG, "BAUD RATE SWEEP COMPLETE:\n$report")
-        return Pair(workingBaudRate, report)
-    }
+    ): Pair<Int?, String> = diagnostics.diagnosticBaudRateSweep(portName, onProgress)
 
     /**
      * Diagnostic: coba ping dengan berbagai format frame untuk cari mana yang direspon controller.
      * Juga coba broadcast address dan tanpa wrapper.
      */
-    suspend fun diagnosticPing(): String {
-        val results = StringBuilder()
-        results.appendLine("╔══════════════════════════════════════")
-        results.appendLine("║ DIAGNOSTIC PING — Testing all formats")
-        results.appendLine("╚══════════════════════════════════════")
-        Log.i(TAG, results.toString())
-        emitStatus("🔍 Starting diagnostic ping...")
-
-        val pingBody = Bx5Commands.buildPing()
-
-        // Test different controller addresses with correct frame format
-        data class TestConfig(
-            val label: String,
-            val controllerAddress: Int,
-        )
-
-        val configs = listOf(
-            TestConfig("addr=3 (BX-5U1)", 3),
-            TestConfig("addr=0x01", 0x01),
-            TestConfig("addr=0x02", 0x02),
-            TestConfig("addr=0x04", 0x04),
-            TestConfig("addr=0xFEFF (broadcast)", 0xFEFF),
-            TestConfig("addr=${screenConfig.controllerAddress} (config)", screenConfig.controllerAddress),
-        )
-
-        for (config in configs) {
-            val builder = Bx5FrameBuilder(
-                Bx5MessageHeader.withAddress(
-                    controllerAddress = config.controllerAddress,
-                    deviceType = Bx5MessageHeader.DEVICE_TYPE_BX_U2,
-                ),
-            )
-            val frame = builder.buildFrame(pingBody)
-
-            val line = "▶ ${config.label}: ${frame.size}B"
-            Log.i(TAG, line)
-            Log.d(TAG, "  frame: ${frame.take(40).joinToString(" ") { "%02X".format(it) }}" +
-                if (frame.size > 40) " …" else "")
-            emitStatus(line)
-
-            // Send and wait 2 seconds
-            val result = transport.sendAndReceive(
-                data = frame,
-                timeoutMs = 2000,
-                isComplete = { it.isNotEmpty() }, // Accept ANY response
-            )
-
-            result.fold(
-                onSuccess = { data ->
-                    val msg = "✅ ${config.label}: GOT RESPONSE! ${data.size}B = " +
-                        data.take(30).joinToString(" ") { "%02X".format(it) }
-                    Log.w(TAG, msg)
-                    results.appendLine(msg)
-                    emitStatus(msg)
-                },
-                onFailure = {
-                    val msg = "❌ ${config.label}: no response"
-                    Log.d(TAG, msg)
-                    results.appendLine(msg)
-                },
-            )
-            delay(100) // Brief pause between tests
-        }
-
-        // Also test: can we receive ANYTHING at all? (passive listen)
-        Log.i(TAG, "▶ Passive listen test (2s)...")
-        emitStatus("▶ Passive listen: waiting 2s for any stray data...")
-        transport.drainIncoming()
-        val stray = kotlinx.coroutines.withTimeoutOrNull(2000) {
-            transport.receiveChunk()
-        }
-        if (stray != null) {
-            val msg = "⚡ Passive: received ${stray.size}B = " +
-                stray.joinToString(" ") { "%02X".format(it) }
-            Log.w(TAG, msg)
-            results.appendLine(msg)
-            emitStatus(msg)
-        } else {
-            val msg = "⬛ Passive: nothing received (RX line may be dead)"
-            Log.w(TAG, msg)
-            results.appendLine(msg)
-            emitStatus(msg)
-        }
-
-        val summary = results.toString()
-        Log.i(TAG, "DIAGNOSTIC COMPLETE:\n$summary")
-        emitStatus("Diagnostic complete — check log")
-        return summary
-    }
+    suspend fun diagnosticPing(): String =
+        diagnostics.diagnosticPing(screenConfig.controllerAddress)
 
     suspend fun disconnect() {
         Log.i(TAG, "DISCONNECT — saving program to flash...")
@@ -684,8 +416,8 @@ class Bx5Adapter(
         for (screen in targets) {
             val builder = Bx5FrameBuilder.createDefault(screen.controllerAddress)
             frameBuilder = builder
-            emitStatus("Saving program to flash · alamat ${screen.controllerAddress}...")
-            sendCommand(builder, Bx5Commands.buildProgramLock(locked = true))
+            executor.emitStatus("Saving program to flash · alamat ${screen.controllerAddress}...")
+            executor.sendCommand(builder, Bx5Commands.buildProgramLock(locked = true))
         }
 
         frameBuilder?.resetSequence()
@@ -693,323 +425,6 @@ class Bx5Adapter(
         onlineScreens = emptyList()
         transport.disconnect()
         Log.i(TAG, "DISCONNECT — done")
-    }
-
-    private class NoMatchingText : Exception()
-
-    // -------------------------------------------------------------------------
-    // Private Helper Methods
-    // -------------------------------------------------------------------------
-
-    private suspend fun exchange(
-        builder: Bx5FrameBuilder,
-        commandBody: ByteArray,
-    ): Result<ByteArray> {
-        val frame = builder.buildFrame(commandBody)
-        val name = Bx5Commands.commandName(commandBody)
-        val seq = builder.currentSequence()
-
-        // ── DEBUG: Log command body & frame ──
-        Log.d(TAG, "── exchange() ──")
-        Log.d(TAG, "  cmd=$name  seq=$seq")
-        Log.d(TAG, "  cmdBody (${commandBody.size} B): ${commandBody.joinToString(" ") { "%02X".format(it) }}")
-        Log.d(TAG, "  frame   (${frame.size} B): ${frame.take(80).joinToString(" ") { "%02X".format(it) }}" +
-            if (frame.size > 80) " …(${frame.size - 80} more)" else "")
-        emitStatus("TX $name · seq=$seq · ${frame.size} B")
-
-        val startMs = System.currentTimeMillis()
-        val result = transport.sendAndReceive(
-            data = frame,
-            timeoutMs = commandTimeoutMs,
-            isComplete = Bx5ResponseParser::isCompleteFrame,
-            hasFrameStart = Bx5ResponseParser::hasFrameStart,
-        )
-        val elapsedMs = System.currentTimeMillis() - startMs
-
-        result.fold(
-            onSuccess = { data ->
-                Log.d(TAG, "  RX OK (${data.size} B) in ${elapsedMs}ms: " +
-                    data.take(80).joinToString(" ") { "%02X".format(it) } +
-                    if (data.size > 80) " …" else "")
-            },
-            onFailure = { e ->
-                Log.w(TAG, "  RX FAIL in ${elapsedMs}ms: ${e.message}")
-            },
-        )
-        return result
-    }
-
-    private fun describe(parsed: ParsedResponse): String = when (parsed) {
-        is ParsedResponse.Ack -> "ACK"
-        is ParsedResponse.AckWithData -> "ACK+${parsed.data.size}B"
-        is ParsedResponse.Nack -> "NACK ${parsed.errorType.description}"
-        is ParsedResponse.CrcError -> "CRC error"
-        is ParsedResponse.PingStatus ->
-            "Ping ${parsed.screenWidth}x${parsed.screenHeight} fw=${parsed.firmwareVersion}"
-        is ParsedResponse.MemVolume -> "Mem ${parsed.availableBytes}/${parsed.totalBytes}"
-        is ParsedResponse.DirSize -> "Dir ${parsed.dirNum} files"
-        is ParsedResponse.DirBlock -> "Dir ${parsed.fileNames.size} files"
-        is ParsedResponse.Error -> parsed.message
-    }
-
-    private suspend fun sendCommand(
-        builder: Bx5FrameBuilder,
-        commandBody: ByteArray,
-    ): Result<ParsedResponse> {
-        return try {
-            val name = Bx5Commands.commandName(commandBody)
-            Log.d(TAG, "sendCommand($name) →")
-            val response = exchange(builder, commandBody)
-
-            response.fold(
-                onSuccess = { data ->
-                    val stripped = Bx5ResponseParser.stripWrapper(data)
-                    val unescaped = Bx5ByteUtils.unescape(stripped)
-                    Log.d(TAG, "  unescaped (${unescaped.size} B): " +
-                        unescaped.take(60).joinToString(" ") { "%02X".format(it) } +
-                        if (unescaped.size > 60) " …" else "")
-                    val parsed = Bx5ResponseParser.parseResponse(unescaped)
-                    Log.i(TAG, "  parsed: ${describe(parsed)}")
-                    emitStatus("RX $name · ${describe(parsed)} · ${data.size} B")
-
-                    when (parsed) {
-                        is ParsedResponse.Ack,
-                        is ParsedResponse.AckWithData,
-                        is ParsedResponse.PingStatus,
-                        is ParsedResponse.MemVolume,
-                        is ParsedResponse.DirSize,
-                        -> {
-                            Log.d(TAG, "  → OK ($name)")
-                            Result.success(parsed)
-                        }
-
-                        is ParsedResponse.Nack -> {
-                            if (parsed.errorType == ErrorType.FILE_NOT_EXIST) {
-                                Log.d(TAG, "  → NACK FILE_NOT_EXIST (OK for delete)")
-                                Result.success(parsed)
-                            } else {
-                                Log.e(TAG, "  → NACK: ${parsed.errorType.name} (${parsed.errorType.description})")
-                                Result.failure(
-                                    Bx5ProtocolException("NACK: ${parsed.errorType.description}"),
-                                )
-                            }
-                        }
-                        is ParsedResponse.CrcError -> {
-                            Log.e(TAG, "  → CRC ERROR in response")
-                            Result.failure(Bx5ProtocolException("CRC error"))
-                        }
-                        is ParsedResponse.Error -> {
-                            Log.e(TAG, "  → PARSE ERROR: ${parsed.errorType} ${parsed.message}")
-                            Result.failure(Bx5ProtocolException(parsed.message))
-                        }
-                        else -> {
-                            Log.d(TAG, "  → OTHER response type: ${parsed::class.simpleName}")
-                            Result.success(parsed)
-                        }
-                    }
-                },
-                onFailure = {
-                    Log.e(TAG, "  → exchange FAILED for $name: ${it.message}")
-                    Result.failure(it)
-                },
-            )
-        } catch (e: Exception) {
-            Log.e(TAG, "  → sendCommand EXCEPTION: ${e.message}", e)
-            Result.failure(e)
-        }
-    }
-
-    private suspend fun getMemoryVolume(builder: Bx5FrameBuilder): Result<ParsedResponse.MemVolume> {
-        return sendCommand(builder, Bx5Commands.buildGetMemVolume()).mapCatching { parsed ->
-            when (parsed) {
-                is ParsedResponse.MemVolume -> parsed
-                else -> throw Bx5ProtocolException("Unexpected response for GetMemVolume")
-            }
-        }
-    }
-
-    /**
-     * Transfer program file ke controller.
-     *
-     * Flow sesuai log TJBX.exe real (4 Nov 2026):
-     * SFT → RDB → GMV → SWF → WFB → EFT → write program success
-     */
-    private suspend fun transferProgramFile(
-        builder: Bx5FrameBuilder,
-        programFile: com.mascill.bx.protocol.bx5.ProgramFileData,
-    ): Result<Unit> {
-        val fileName = programFile.fileName
-        val fileData = programFile.data
-        val fileLen = fileData.size
-        val transferStartMs = System.currentTimeMillis()
-
-        Log.i(TAG, "╔═══════════════════════════════════════════════")
-        Log.i(TAG, "║ TRANSFER PROGRAM FILE")
-        Log.i(TAG, "║ file=$fileName  size=$fileLen B  blockSize=$fileBlockSize")
-        Log.i(TAG, "║ blocks needed: ${(fileLen + fileBlockSize - 1) / fileBlockSize}")
-        Log.i(TAG, "╚═══════════════════════════════════════════════")
-
-        // Step 1: SFT — StartFileTransf (no data, just initiates session)
-        Log.i(TAG, "▶ Step 1/6: SFT (StartFileTransf)")
-        emitStatus("SFT: StartFileTransf")
-        sendCommand(
-            builder,
-            Bx5Commands.buildStartFileTransf(),
-        ).onFailure {
-            Log.e(TAG, "✗ SFT FAILED: ${it.message}")
-            return Result.failure(it)
-        }
-        Log.i(TAG, "✓ SFT OK")
-        delay(interCommandDelayMs)
-
-        // Step 2: SRD — StartReadDir (check existing files)
-        Log.i(TAG, "▶ Step 2/6: SRD (StartReadDir) fileType=PROGRAM dirSize=5")
-        emitStatus("SRD: StartReadDir")
-        val rdbResult = sendCommand(builder, Bx5Commands.buildStartReadDir())
-        rdbResult.fold(
-            onSuccess = { Log.i(TAG, "✓ SRD OK: ${describe(it)}") },
-            onFailure = { Log.w(TAG, "⚠ SRD failed: ${it.message}") },
-        )
-        // C# BxScreen.WriteProgram: SRD tanpa balasan -> throw. NACK tetap hanya peringatan.
-        rdbResult.exceptionOrNull()?.takeIf { it.isNoResponse() }?.let {
-            Log.e(TAG, "✗ SRD no response — transfer dibatalkan")
-            return Result.failure(it)
-        }
-        delay(interCommandDelayMs)
-
-        // Step 2b: RDB — ReadDirBlock sampai LastBlockFlag = 1 (C# BxScreen.WriteProgram)
-        var dirOffset = 0
-        for (i in 0 until MAX_DIR_BLOCKS) {
-            Log.i(TAG, "▶ Step 2b: RDB (ReadDirBlock) dirOffset=$dirOffset")
-            emitStatus("RDB: ReadDirBlock offset=$dirOffset")
-            val block = sendCommand(builder, Bx5Commands.buildReadDirBlock(dirOffset))
-                .getOrElse {
-                    // C#: Deserialize array kosong -> exception -> WriteProgram batal.
-                    if (it.isNoResponse()) {
-                        Log.e(TAG, "✗ RDB no response — transfer dibatalkan")
-                        return Result.failure(it)
-                    }
-                    Log.w(TAG, "⚠ RDB failed (ignored): ${it.message}")
-                    null
-                }
-            delay(interCommandDelayMs)
-            if (block !is ParsedResponse.DirBlock) break
-            Log.i(TAG, "✓ RDB OK: files=${block.files} last=${block.lastBlock}")
-            if (block.lastBlock) break
-            dirOffset = block.dirOffset
-        }
-
-        // Step 3: GMV — GetMemVolume
-        Log.i(TAG, "▶ Step 3/6: GMV (GetMemVolume)")
-        emitStatus("GMV: GetMemVolume")
-        val memResult = getMemoryVolume(builder)
-        memResult.fold(
-            onSuccess = { memVolume ->
-                Log.i(TAG, "✓ GMV OK: total=${memVolume.totalBytes} B  available=${memVolume.availableBytes} B  needed=$fileLen B")
-                emitStatus("GMV: avail=${memVolume.availableBytes} B, need=$fileLen B")
-                if (memVolume.availableBytes < fileLen) {
-                    Log.e(TAG, "✗ MEMORY NOT ENOUGH! need=$fileLen avail=${memVolume.availableBytes}")
-                    return Result.failure(
-                        Bx5ProtocolException(
-                            "MEM not enough: need $fileLen bytes, " +
-                            "available ${memVolume.availableBytes}",
-                        ),
-                    )
-                }
-            },
-            onFailure = {
-                // C#: GMV tanpa balasan -> Deserialize gagal -> WriteProgram batal.
-                if (it.isNoResponse()) {
-                    Log.e(TAG, "✗ GMV no response — transfer dibatalkan")
-                    emitStatus("GMV: no response — aborting")
-                    return Result.failure(it)
-                }
-                Log.w(TAG, "⚠ GMV failed (continuing): ${it.message}")
-                emitStatus("GMV: Warning — could not check memory, continuing...")
-            },
-        )
-        delay(interCommandDelayMs)
-
-        // Step 4: SWF — StartWriteFile (fileName 4B + fileType + fileLen + overwrite + CRC-32)
-        // C# BxProgramFile.CRC = 4 byte terakhir file. CRC-32 ulang atas seluruh file
-        // (termasuk CRC-nya sendiri) selalu 0 → controller NACK FILE_DOWNLOAD di blok terakhir.
-        val fileCrc = fileData.copyOfRange(fileLen - CRC32_SIZE, fileLen)
-        Log.i(TAG, "▶ Step 4/6: SWF (StartWriteFile) file=$fileName len=$fileLen crc=${fileCrc.joinToString("") { "%02X".format(it) }}")
-        emitStatus("SWF: StartWriteFile file=$fileName len=$fileLen")
-        sendCommand(
-            builder,
-            Bx5Commands.buildStartWriteFile(
-                fileName = fileName,
-                fileType = 0,
-                fileLen = fileLen,
-                overwrite = 1,
-                crc = fileCrc,
-            ),
-        ).onFailure {
-            Log.e(TAG, "✗ SWF FAILED: ${it.message}")
-            return Result.failure(it)
-        }
-        Log.i(TAG, "✓ SWF OK")
-        delay(interCommandDelayMs)
-
-        // Step 5: WFB — WriteFileBlock (loop)
-        Log.i(TAG, "▶ Step 5/6: WFB (WriteFileBlock) — sending $fileLen bytes in ${fileBlockSize}B blocks")
-        var offset = 0
-        var blockNum = 0
-        val totalBlocks = (fileLen + fileBlockSize - 1) / fileBlockSize
-        while (offset < fileLen) {
-            val remaining = fileLen - offset
-            val blockSize = minOf(remaining, fileBlockSize)
-            val blockData = fileData.copyOfRange(offset, offset + blockSize)
-
-            blockNum++
-            Log.d(TAG, "  WFB block $blockNum/$totalBlocks: offset=$offset size=$blockSize" +
-                "  first8=[${blockData.take(8).joinToString(" ") { "%02X".format(it) }}]")
-            if (blockNum == 1 || blockNum == totalBlocks) {
-                emitStatus("WFB: block $blockNum/$totalBlocks offset=$offset size=$blockSize")
-            }
-
-            val isLastBlock = (offset + blockSize >= fileLen)
-            sendCommand(
-                builder,
-                Bx5Commands.buildWriteFileBlock(
-                    fileName = fileName,
-                    lastBlockFlag = if (isLastBlock) 1 else 0,
-                    fileOffset = offset,
-                    data = blockData,
-                ),
-            ).onFailure {
-                    Log.e(TAG, "✗ WFB block $blockNum FAILED at offset=$offset: ${it.message}")
-                    return Result.failure(it)
-                }
-
-            offset += blockSize
-            delay(interCommandDelayMs)
-        }
-        Log.i(TAG, "✓ WFB complete: $blockNum blocks written, $offset bytes total")
-
-        // Step 6: EFT — EndFileTransf
-        Log.i(TAG, "▶ Step 6/6: EFT (EndFileTransf)")
-        emitStatus("EFT: EndFileTransf")
-        sendCommand(builder, Bx5Commands.buildEndFileTransf())
-            .onFailure {
-                Log.e(TAG, "✗ EFT FAILED: ${it.message}")
-                return Result.failure(it)
-            }
-        Log.i(TAG, "✓ EFT OK")
-
-        val elapsedMs = System.currentTimeMillis() - transferStartMs
-        Log.i(TAG, "═══ TRANSFER COMPLETE in ${elapsedMs}ms ═══")
-        emitStatus("Transfer complete: $fileName ($fileLen B) in ${elapsedMs}ms")
-        return Result.success(Unit)
-    }
-
-    private fun emitStatus(message: String) {
-        transport.emitStatus(message)
-    }
-
-    private fun emitError(message: String) {
-        transport.emitError(message)
     }
 
     /**
@@ -1027,23 +442,5 @@ class Bx5Adapter(
 
         /** Default BX-5 baud rate */
         const val DEFAULT_BAUD_RATE = 57600
-
-        /** Program file diakhiri CRC-32 (4 byte LE), lihat Bx5ProgramFile.build. */
-        private const val CRC32_SIZE = 4
-
-        /** Batas aman loop ReadDirBlock bila controller tidak pernah kirim LastBlockFlag. */
-        private const val MAX_DIR_BLOCKS = 32
     }
 }
-
-/**
- * Exception for BX-5 protocol errors.
- */
-class Bx5ProtocolException(message: String) : Exception(message)
-
-/**
- * True bila controller tidak membalas sama sekali (timeout), setara `Send()` C# yang
- * mengembalikan array kosong. NACK / CRC error adalah [Bx5ProtocolException] dan
- * berarti controller masih menjawab.
- */
-internal fun Throwable.isNoResponse(): Boolean = this is java.util.concurrent.TimeoutException

@@ -1,0 +1,154 @@
+package com.mascill.bx.adapter
+
+import android.util.Log
+import com.mascill.bx.protocol.bx5.Bx5ByteUtils
+import com.mascill.bx.protocol.bx5.Bx5Commands
+import com.mascill.bx.protocol.bx5.Bx5FrameBuilder
+import com.mascill.bx.protocol.bx5.Bx5ResponseParser
+import com.mascill.bx.protocol.bx5.ErrorType
+import com.mascill.bx.protocol.bx5.ParsedResponse
+import com.mascill.bx.transport.BxTransport
+
+private const val TAG = "Bx5Debug"
+
+/** Jeda antar perintah (ms). */
+internal const val INTER_COMMAND_DELAY_MS = 50L
+
+/** Batas tunggu jawaban satu perintah (ms). */
+internal const val DEFAULT_COMMAND_TIMEOUT_MS = 3_000L
+
+/**
+ * Mengirim satu perintah BX-5 lewat [BxTransport], lalu mem-parse jawabannya.
+ * Dipakai bersama oleh sesi, transfer file, dan penulisan teks.
+ */
+internal class Bx5CommandExecutor(
+    private val transport: BxTransport,
+    private val commandTimeoutMs: Long = DEFAULT_COMMAND_TIMEOUT_MS,
+) {
+
+    suspend fun exchange(
+        builder: Bx5FrameBuilder,
+        commandBody: ByteArray,
+    ): Result<ByteArray> {
+        val frame = builder.buildFrame(commandBody)
+        val name = Bx5Commands.commandName(commandBody)
+        val seq = builder.currentSequence()
+
+        // ── DEBUG: Log command body & frame ──
+        Log.d(TAG, "── exchange() ──")
+        Log.d(TAG, "  cmd=$name  seq=$seq")
+        Log.d(TAG, "  cmdBody (${commandBody.size} B): ${commandBody.joinToString(" ") { "%02X".format(it) }}")
+        Log.d(TAG, "  frame   (${frame.size} B): ${frame.take(80).joinToString(" ") { "%02X".format(it) }}" +
+            if (frame.size > 80) " …(${frame.size - 80} more)" else "")
+        emitStatus("TX $name · seq=$seq · ${frame.size} B")
+
+        val startMs = System.currentTimeMillis()
+        val result = transport.sendAndReceive(
+            data = frame,
+            timeoutMs = commandTimeoutMs,
+            isComplete = Bx5ResponseParser::isCompleteFrame,
+            hasFrameStart = Bx5ResponseParser::hasFrameStart,
+        )
+        val elapsedMs = System.currentTimeMillis() - startMs
+
+        result.fold(
+            onSuccess = { data ->
+                Log.d(TAG, "  RX OK (${data.size} B) in ${elapsedMs}ms: " +
+                    data.take(80).joinToString(" ") { "%02X".format(it) } +
+                    if (data.size > 80) " …" else "")
+            },
+            onFailure = { e ->
+                Log.w(TAG, "  RX FAIL in ${elapsedMs}ms: ${e.message}")
+            },
+        )
+        return result
+    }
+
+    fun describe(parsed: ParsedResponse): String = when (parsed) {
+        is ParsedResponse.Ack -> "ACK"
+        is ParsedResponse.AckWithData -> "ACK+${parsed.data.size}B"
+        is ParsedResponse.Nack -> "NACK ${parsed.errorType.description}"
+        is ParsedResponse.CrcError -> "CRC error"
+        is ParsedResponse.PingStatus ->
+            "Ping ${parsed.screenWidth}x${parsed.screenHeight} fw=${parsed.firmwareVersion}"
+        is ParsedResponse.MemVolume -> "Mem ${parsed.availableBytes}/${parsed.totalBytes}"
+        is ParsedResponse.DirSize -> "Dir ${parsed.dirNum} files"
+        is ParsedResponse.DirBlock -> "Dir ${parsed.fileNames.size} files"
+        is ParsedResponse.Error -> parsed.message
+    }
+
+    suspend fun sendCommand(
+        builder: Bx5FrameBuilder,
+        commandBody: ByteArray,
+    ): Result<ParsedResponse> {
+        return try {
+            val name = Bx5Commands.commandName(commandBody)
+            Log.d(TAG, "sendCommand($name) →")
+            val response = exchange(builder, commandBody)
+
+            response.fold(
+                onSuccess = { data ->
+                    val stripped = Bx5ResponseParser.stripWrapper(data)
+                    val unescaped = Bx5ByteUtils.unescape(stripped)
+                    Log.d(TAG, "  unescaped (${unescaped.size} B): " +
+                        unescaped.take(60).joinToString(" ") { "%02X".format(it) } +
+                        if (unescaped.size > 60) " …" else "")
+                    val parsed = Bx5ResponseParser.parseResponse(unescaped)
+                    Log.i(TAG, "  parsed: ${describe(parsed)}")
+                    emitStatus("RX $name · ${describe(parsed)} · ${data.size} B")
+
+                    when (parsed) {
+                        is ParsedResponse.Ack,
+                        is ParsedResponse.AckWithData,
+                        is ParsedResponse.PingStatus,
+                        is ParsedResponse.MemVolume,
+                        is ParsedResponse.DirSize,
+                        -> {
+                            Log.d(TAG, "  → OK ($name)")
+                            Result.success(parsed)
+                        }
+
+                        is ParsedResponse.Nack -> {
+                            if (parsed.errorType == ErrorType.FILE_NOT_EXIST) {
+                                Log.d(TAG, "  → NACK FILE_NOT_EXIST (OK for delete)")
+                                Result.success(parsed)
+                            } else {
+                                Log.e(TAG, "  → NACK: ${parsed.errorType.name} (${parsed.errorType.description})")
+                                Result.failure(
+                                    Bx5ProtocolException("NACK: ${parsed.errorType.description}"),
+                                )
+                            }
+                        }
+                        is ParsedResponse.CrcError -> {
+                            Log.e(TAG, "  → CRC ERROR in response")
+                            Result.failure(Bx5ProtocolException("CRC error"))
+                        }
+                        is ParsedResponse.Error -> {
+                            Log.e(TAG, "  → PARSE ERROR: ${parsed.errorType} ${parsed.message}")
+                            Result.failure(Bx5ProtocolException(parsed.message))
+                        }
+                        else -> {
+                            Log.d(TAG, "  → OTHER response type: ${parsed::class.simpleName}")
+                            Result.success(parsed)
+                        }
+                    }
+                },
+                onFailure = {
+                    Log.e(TAG, "  → exchange FAILED for $name: ${it.message}")
+                    Result.failure(it)
+                },
+            )
+        } catch (e: Exception) {
+            Log.e(TAG, "  → sendCommand EXCEPTION: ${e.message}", e)
+            Result.failure(e)
+        }
+    }
+
+    fun emitStatus(message: String) {
+        transport.emitStatus(message)
+    }
+
+    fun emitError(message: String) {
+        transport.emitError(message)
+    }
+}
