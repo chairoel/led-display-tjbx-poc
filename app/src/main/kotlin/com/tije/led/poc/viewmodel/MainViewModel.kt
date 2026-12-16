@@ -431,6 +431,62 @@ class MainViewModel(private val app: App) : ViewModel() {
     }
 
     /**
+     * Run baud rate sweep diagnostic: tries 9600, 19200, 38400, 57600, 115200.
+     * Does NOT require existing connection - will connect/disconnect as needed.
+     */
+    fun diagnosticBaudRateSweep() {
+        val state = _uiState.value
+        if (state.selectedPort.isBlank()) {
+            app.serialPortManager.emitError("Select a port first")
+            return
+        }
+
+        // Create a temporary adapter for the sweep
+        val adapter = app.createAdapter(AdapterType.BX_5) as Bx5Adapter
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isPinging = true) }
+
+            // Disconnect current adapter if connected
+            currentAdapter?.disconnect()
+            currentAdapter = null
+            _uiState.update { it.copy(connectionStatus = ConnectionStatus.DISCONNECTED) }
+
+            val (workingBaudRate, report) = adapter.diagnosticBaudRateSweep(
+                portName = state.selectedPort,
+                onProgress = { msg -> app.serialPortManager.emitStatus(msg) },
+            )
+
+            Log.i(TAG, "Baud rate sweep report:\n$report")
+
+            if (workingBaudRate != null) {
+                // Auto-set baud rate to the working one
+                _uiState.update {
+                    it.copy(
+                        isPinging = false,
+                        baudRate = workingBaudRate,
+                        lastSendResult = SendResult(
+                            success = true,
+                            message = "Found! Controller responds at $workingBaudRate baud. Baud rate updated.",
+                        ),
+                    )
+                }
+                app.serialPortManager.emitStatus("✅ Baud rate set to $workingBaudRate — now click CONNECT")
+            } else {
+                _uiState.update {
+                    it.copy(
+                        isPinging = false,
+                        lastSendResult = SendResult(
+                            success = false,
+                            message = "No response at any baud rate. Check Log tab.",
+                        ),
+                    )
+                }
+            }
+        }
+    }
+
+    /**
      * Ping the LED controller.
      * Updates lastPingResult in UI state.
      */

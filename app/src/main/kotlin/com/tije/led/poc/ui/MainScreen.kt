@@ -122,6 +122,7 @@ fun MainScreen(
                         onDisconnect = viewModel::disconnect,
                         onPing = viewModel::ping,
                         onDiagnosticPing = viewModel::diagnosticPing,
+                        onDiagnosticBaudRateSweep = viewModel::diagnosticBaudRateSweep,
                         onScreenOn = viewModel::screenOn,
                         onScreenOff = viewModel::screenOff,
                     )

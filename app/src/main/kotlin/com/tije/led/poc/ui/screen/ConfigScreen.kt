@@ -58,6 +58,7 @@ fun ConfigScreen(
     onDisconnect: () -> Unit,
     onPing: () -> Unit,
     onDiagnosticPing: () -> Unit,
+    onDiagnosticBaudRateSweep: () -> Unit,
     onScreenOn: () -> Unit,
     onScreenOff: () -> Unit,
     modifier: Modifier = Modifier,
@@ -193,6 +194,7 @@ fun ConfigScreen(
             QuickActionsSection(
                 isConnected = isConnected,
                 isPinging = uiState.isPinging,
+                hasPort = uiState.selectedPort.isNotBlank(),
                 pingAddress = uiState.bx5SessionAddress,
                 pingScreenLabel = uiState.bx5SessionAddress?.let { address ->
                     val index = uiState.bx5Screens.indexOfFirst { it.controllerAddress == address }
@@ -209,6 +211,7 @@ fun ConfigScreen(
                 },
                 onPing = onPing,
                 onDiagnosticPing = onDiagnosticPing,
+                onDiagnosticBaudRateSweep = onDiagnosticBaudRateSweep,
                 onScreenOn = onScreenOn,
                 onScreenOff = onScreenOff,
             )
@@ -517,12 +520,14 @@ private fun BoundedNumberField(
 private fun QuickActionsSection(
     isConnected: Boolean,
     isPinging: Boolean,
+    hasPort: Boolean,
     pingAddress: Int?,
     pingScreenLabel: String?,
     pingTopAddress: Int?,
     pingTopLabel: String?,
     onPing: () -> Unit,
     onDiagnosticPing: () -> Unit,
+    onDiagnosticBaudRateSweep: () -> Unit,
     onScreenOn: () -> Unit,
     onScreenOff: () -> Unit,
     modifier: Modifier = Modifier,
@@ -626,6 +631,34 @@ private fun QuickActionsSection(
                 }
                 Text("🔬 DIAGNOSTIC (try all formats)")
             }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Baud Rate Sweep — doesn't require connection
+            OutlinedButton(
+                onClick = onDiagnosticBaudRateSweep,
+                enabled = hasPort && !isPinging,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = Color(0xFF2196F3),
+                ),
+            ) {
+                if (isPinging) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.width(16.dp).height(16.dp),
+                        strokeWidth = 2.dp,
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                }
+                Text("📡 BAUD RATE SWEEP (9600→115200)")
+            }
+
+            Text(
+                text = "💡 Baud Rate Sweep tidak perlu CONNECT dulu — akan test semua baud rate otomatis",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp),
+            )
         }
     }
 }
