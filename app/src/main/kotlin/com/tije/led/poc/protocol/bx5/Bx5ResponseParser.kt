@@ -27,10 +27,11 @@ package com.tije.led.poc.protocol.bx5
  * ```
  *
  * C# reference: All `Deserialize()` methods skip **36 bytes** (27 header + 9 prefix)
- * then parse response-specific data. See: ReturnPingStatus.cs, ReturnMemVolume.cs,
- * ReturnDirSize.cs, ReturnDirBlock.cs.
+ * then parse response-specific data. See rebuild-tjbx:
+ * Commands/Led/ReturnPingStatus.cs, Commands/Ofs/ReturnMemVolume.cs,
+ * Commands/Ofs/ReturnDirSize.cs, Commands/Ofs/ReturnDirBlock.cs.
  *
- * Port from: rebuild-tjbx/TJBX/
+ * Port from: https://github.com/chairoel/rebuild-tjbx/tree/master/TJBX/Commands
  */
 @Suppress("MagicNumber")
 object Bx5ResponseParser {

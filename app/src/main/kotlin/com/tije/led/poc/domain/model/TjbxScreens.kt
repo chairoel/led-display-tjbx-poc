@@ -2,12 +2,14 @@ package com.tije.led.poc.domain.model
 
 /**
  * Screen id → BTID.
- * Screen 1 (lebar 128) memakai `$200`. `TJBX.txt` sempat menulis `$100` untuk screen itu;
+ * Screen 1 (lebar 128) memakai `$200`. `docs/referensi/konfigurasi/TJBX.txt`
+ * sempat menulis `$100` untuk screen itu;
  * nilai di file sudah dikoreksi. Lebar, tinggi, font, warna, dan speed tidak dipakai di sini.
  *
  * Alamat controller sama dengan id screen (`Configuration.GetScreen` menulis id
  * sebagai `ControllerAddress`). TJBX hanya menulis program ke screen yang BTIDnya
- * sama dengan 4 karakter pertama pesan (`Program.cs`).
+ * sama dengan 4 karakter pertama pesan
+ * (https://github.com/chairoel/rebuild-tjbx/blob/master/TJBX/Program.cs).
  */
 object TjbxScreens {
 

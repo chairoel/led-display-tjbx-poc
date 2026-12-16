@@ -2,7 +2,7 @@ package com.tije.led.poc.domain.model
 
 /**
  * Sample preset untuk mengisi form dengan data contoh real dari bus Transjakarta.
- * Sumber: decompile-result/08-sample-data.md
+ * Sumber: docs/referensi/decompile-result/08-sample-data.md
  */
 data class SamplePreset(
     val name: String,
@@ -26,13 +26,13 @@ data class SamplePreset(
 
 /**
  * Collection of sample data presets based on real Transjakarta bus scenarios.
- * Source: decompile-result/08-sample-data.md
+ * Source: docs/referensi/decompile-result/08-sample-data.md
  */
 object SampleDataPresets {
 
     /**
      * Skenario: Bus rute 1K mendekati halte Blok M
-     * Source: decompile-result/08-sample-data.md — Skenario utama
+     * Source: docs/referensi/decompile-result/08-sample-data.md — Skenario utama
      * Raw: $000~Menuju Blok M%$100~1K|~Cibubur - Blok M%$200~1K|~Cibubur - Blok M%
      */
     val rute1kBlokM = SamplePreset(
@@ -116,7 +116,7 @@ object SampleDataPresets {
 
     /**
      * Selamat Datang (dari button SLMT DATANG di AUTORUN)
-     * Source: decompile-result/06-bustrack-flow.md — Button Map
+     * Source: docs/referensi/decompile-result/06-bustrack-flow.md — Button Map
      */
     val selamatDatang = SamplePreset(
         name = "Selamat Datang",

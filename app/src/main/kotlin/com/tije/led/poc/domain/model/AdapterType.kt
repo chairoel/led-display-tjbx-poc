@@ -3,7 +3,7 @@ package com.tije.led.poc.domain.model
 /**
  * LED adapter protocol types with their default baud rates.
  *
- * Baud rate reference (from decompile-result/07-config-reference.md):
+ * Baud rate reference (from docs/referensi/decompile-result/07-config-reference.md):
  * - Simple Text: 2400 (AUTORUN → TJBX, VSP0 → COM5)
  * - BX-5 Binary: 57600 (TJBX → LED controller, BTPort/VSP1)
  */

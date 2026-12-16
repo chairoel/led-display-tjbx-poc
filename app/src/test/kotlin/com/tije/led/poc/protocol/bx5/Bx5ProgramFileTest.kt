@@ -6,7 +6,7 @@ import org.junit.Test
 
 /**
  * Byte-exact tests untuk BxProgramFile / BxTextCaptionArea / BxUtility.Encode*
- * (port dari decompiled-tjbx). Nilai harapan dihitung tangan dari sumber C#.
+ * (port dari https://github.com/chairoel/rebuild-tjbx). Nilai harapan dihitung tangan dari sumber C#.
  */
 class Bx5ProgramFileTest {
 

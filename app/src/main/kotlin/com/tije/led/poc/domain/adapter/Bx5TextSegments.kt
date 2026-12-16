@@ -7,7 +7,8 @@ import com.tije.led.poc.protocol.bx5.TextCaptionArea
 
 /**
  * Mengubah payload UI (teks statis + dinamis per section) menjadi area teks BX-5,
- * mengikuti `Program.cs` di TJBX:
+ * mengikuti Program.cs:
+ * https://github.com/chairoel/rebuild-tjbx/blob/master/TJBX/Program.cs
  *
  * - teks statis **dan** dinamis ada → 2 area: statis (diam, `DISPLAY_MODE_STATIC`) di kiri,
  *   dinamis (berjalan, `DISPLAY_MODE_SCROLL_LEFT`) di kanan.

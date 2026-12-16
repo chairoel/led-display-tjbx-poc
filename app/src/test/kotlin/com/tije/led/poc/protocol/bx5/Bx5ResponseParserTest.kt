@@ -19,7 +19,7 @@ import org.junit.Test
  * - Edge cases: short data, empty body, unknown command
  *
  * Test data is constructed to byte-exact match the BX-5 protocol as
- * implemented in rebuild-tjbx C#.
+ * implemented in https://github.com/chairoel/rebuild-tjbx.
  */
 class Bx5ResponseParserTest {
 

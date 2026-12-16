@@ -4,7 +4,7 @@ package com.tije.led.poc.protocol.bx5
  * BX-5 Protocol Message envelope.
  *
  * Wraps a message header and command body with length, CRC, and XOR checksum.
- * Port from: rebuild-tjbx/TJBX/Protocol/BxMessage.cs
+ * Port from: https://github.com/chairoel/rebuild-tjbx/blob/master/TJBX/Protocol/BxMessage.cs
  *
  * Envelope layout (27-byte header + N-byte body):
  * ```

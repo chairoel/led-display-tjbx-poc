@@ -13,7 +13,7 @@ package com.tije.led.poc.protocol.bx5
  * - DataLen (2 bytes LE): Length of following data
  * - Data (variable): Command-specific data
  *
- * Port from: rebuild-tjbx/TJBX/Commands/
+ * Port from: https://github.com/chairoel/rebuild-tjbx/tree/master/TJBX/Commands
  *
  * Command Groups:
  * - 0xA2 (162): LED commands — Ping, ProgramLock, SwitchOnOffScreen
@@ -55,7 +55,7 @@ object Bx5Commands {
      * Build Ping command (Cmd = 0x00).
      * Response: ReturnPingStatus with controller info.
      *
-     * Ref: rebuild-tjbx/TJBX/Commands/Led/Ping.cs
+     * Ref: https://github.com/chairoel/rebuild-tjbx/blob/master/TJBX/Commands/Led/Ping.cs
      */
     fun buildPing(): ByteArray {
         return byteArrayOf(
@@ -69,7 +69,7 @@ object Bx5Commands {
     /**
      * Build ProgramLock command (Cmd = 0x0E).
      *
-     * Ref: rebuild-tjbx/TJBX/Commands/Led/ProgramLock.cs
+     * Ref: https://github.com/chairoel/rebuild-tjbx/blob/master/TJBX/Commands/Led/ProgramLock.cs
      *
      * @param locked true = lock, false = unlock
      * @param programName Program name, truncated/padded to 4 bytes (default "P000")
@@ -93,7 +93,7 @@ object Bx5Commands {
     /**
      * Build SwitchOnOffScreen command (Cmd = 0x05).
      *
-     * Ref: rebuild-tjbx/TJBX/Commands/Led/SwitchOnOffScreen.cs
+     * Ref: https://github.com/chairoel/rebuild-tjbx/blob/master/TJBX/Commands/Led/SwitchOnOffScreen.cs
      *
      * @param turnOn true to turn on display, false to turn off
      */
@@ -115,7 +115,7 @@ object Bx5Commands {
      * Build GetMemVolume command (Cmd = 0x12).
      * Response: ReturnMemVolume with total and available memory.
      *
-     * Ref: rebuild-tjbx/TJBX/Commands/Ofs/GetMemVolume.cs
+     * Ref: https://github.com/chairoel/rebuild-tjbx/blob/master/TJBX/Commands/Ofs/GetMemVolume.cs
      */
     fun buildGetMemVolume(): ByteArray {
         return byteArrayOf(
@@ -130,7 +130,7 @@ object Bx5Commands {
      * Build StartFileTransf command (Cmd = 0x08).
      * Initiates file transfer session. No data payload.
      *
-     * Ref: rebuild-tjbx/TJBX/Commands/Ofs/StartFileTransf.cs
+     * Ref: https://github.com/chairoel/rebuild-tjbx/blob/master/TJBX/Commands/Ofs/StartFileTransf.cs
      */
     fun buildStartFileTransf(): ByteArray {
         return byteArrayOf(
@@ -145,7 +145,7 @@ object Bx5Commands {
      * Build EndFileTransf command (Cmd = 0x09).
      * Signals end of file transfer session.
      *
-     * Ref: rebuild-tjbx/TJBX/Commands/Ofs/EndFileTransf.cs
+     * Ref: https://github.com/chairoel/rebuild-tjbx/blob/master/TJBX/Commands/Ofs/EndFileTransf.cs
      */
     fun buildEndFileTransf(): ByteArray {
         return byteArrayOf(
@@ -160,7 +160,7 @@ object Bx5Commands {
      * Build StartReadDir command (Cmd = 0x06).
      * Initiates directory listing.
      *
-     * Ref: rebuild-tjbx/TJBX/Commands/Ofs/StartReadDir.cs
+     * Ref: https://github.com/chairoel/rebuild-tjbx/blob/master/TJBX/Commands/Ofs/StartReadDir.cs
      *
      * @param fileType Type of files to list (0 = PROGRAM)
      * @param dirSize Max directory entries to return
@@ -180,7 +180,7 @@ object Bx5Commands {
      * Build ReadDirBlock command (Cmd = 0x07).
      * Reads a block of directory entries.
      *
-     * Ref: rebuild-tjbx/TJBX/Commands/Ofs/ReadDirBlock.cs
+     * Ref: https://github.com/chairoel/rebuild-tjbx/blob/master/TJBX/Commands/Ofs/ReadDirBlock.cs
      *
      * @param dirOffset Offset into directory (2 byte LE)
      */
@@ -198,7 +198,7 @@ object Bx5Commands {
      * Build StartWriteFile command (Cmd = 0x02).
      * Called after StartFileTransf and directory/memory checks.
      *
-     * Ref: rebuild-tjbx/TJBX/Commands/Ofs/StartWriteFile.cs
+     * Ref: https://github.com/chairoel/rebuild-tjbx/blob/master/TJBX/Commands/Ofs/StartWriteFile.cs
      *
      * @param fileName File name, truncated/padded to 4 bytes (e.g. "P000")
      * @param fileType File type (0 = PROGRAM)
@@ -230,7 +230,7 @@ object Bx5Commands {
      * Build WriteFileBlock command (Cmd = 0x03).
      * Sends a chunk of file data.
      *
-     * Ref: rebuild-tjbx/TJBX/Commands/Ofs/WriteFileBlock.cs
+     * Ref: https://github.com/chairoel/rebuild-tjbx/blob/master/TJBX/Commands/Ofs/WriteFileBlock.cs
      *
      * @param fileName File name, truncated/padded to 4 bytes (e.g. "P000")
      * @param lastBlockFlag 0 = more blocks coming, 1 = last block
@@ -259,7 +259,7 @@ object Bx5Commands {
      * Build FileDelete command (Cmd = 0x01).
      * Deletes one or more files from controller.
      *
-     * Ref: rebuild-tjbx/TJBX/Commands/Ofs/FileDelete.cs
+     * Ref: https://github.com/chairoel/rebuild-tjbx/blob/master/TJBX/Commands/Ofs/FileDelete.cs
      *
      * @param fileNames List of file names to delete (each truncated/padded to 4 bytes)
      */

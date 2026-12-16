@@ -5,7 +5,7 @@ import android.util.Log
 /**
  * BX-5 Program File generator.
  *
- * Port dari: decompiled-tjbx/TJBX/BxProgramFile.cs → `GenerateBxProgramFile`
+ * Port dari: https://github.com/chairoel/rebuild-tjbx/blob/master/TJBX/Screen/BxProgramFile.cs → `GenerateBxProgramFile`
  *
  * Layout file (semua integer little-endian):
  * ```
@@ -143,7 +143,8 @@ object Bx5ProgramFile {
     data class AreaLayout(val x: Int, val width: Int)
 
     /**
-     * Tata letak area, port dari `Program.cs` (TJBX).
+     * Tata letak area, port dari
+     * https://github.com/chairoel/rebuild-tjbx/blob/master/TJBX/Program.cs.
      *
      * - 1 teks: satu area selebar layar.
      * - 2 teks: area kiri (statis) selebar `8 * ceil(lebarTeksPertama / 8)`, area kanan

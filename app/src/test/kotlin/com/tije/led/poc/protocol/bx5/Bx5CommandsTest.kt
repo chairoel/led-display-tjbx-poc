@@ -7,7 +7,7 @@ import org.junit.Test
 /**
  * Unit tests for Bx5Commands.
  *
- * All byte values verified against rebuild-tjbx C# reference.
+ * All byte values verified against https://github.com/chairoel/rebuild-tjbx.
  * CmdGroup: LED=0xA2, OFS=0xA1.
  */
 class Bx5CommandsTest {

@@ -5,7 +5,7 @@ import android.graphics.Bitmap
 /**
  * Color encoder for BX-5 LED display.
  *
- * Port dari: decompiled-tjbx/TJBX/BxUtility.cs
+ * Port dari: https://github.com/chairoel/rebuild-tjbx/blob/master/TJBX/Screen/BxUtility.cs
  *   - EncodeColorR   (ColorType 1, monochrome)
  *   - EncodeColorRG  (ColorType 2, dual color)
  *   - EncodeColor565 (ColorType 3, RGB565)

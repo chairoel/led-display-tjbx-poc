@@ -7,7 +7,11 @@ import java.nio.ByteOrder
  * Byte stuffing dan utility functions untuk BX-5 protocol.
  *
  * ONBON BX-5 menggunakan 4 pola escape/unescape.
- * Ported dari rebuild-tjbx: BxMessage.cs Escape()/Unescape() + BxUtility.ReplaceBytes().
+ * Ported dari
+ * https://github.com/chairoel/rebuild-tjbx/blob/master/TJBX/Protocol/BxMessage.cs
+ * Escape()/Unescape() dan
+ * https://github.com/chairoel/rebuild-tjbx/blob/master/TJBX/Screen/BxUtility.cs
+ * ReplaceBytes().
  *
  * Escape (sebelum kirim, URUTAN PENTING!):
  *   1. 0x5B → 5B 01     ← escape 5B dulu!
@@ -52,7 +56,8 @@ object Bx5ByteUtils {
 
     /**
      * Replace all occurrences of [find] with [replacement] in [data].
-     * Port dari BxUtility.ReplaceBytes + FindBytes di rebuild-tjbx.
+     * Port dari BxUtility.ReplaceBytes + FindBytes di
+     * https://github.com/chairoel/rebuild-tjbx/blob/master/TJBX/Screen/BxUtility.cs.
      */
     internal fun replaceBytes(data: ByteArray, find: ByteArray, replacement: ByteArray): ByteArray {
         if (find.isEmpty() || data.size < find.size) return data

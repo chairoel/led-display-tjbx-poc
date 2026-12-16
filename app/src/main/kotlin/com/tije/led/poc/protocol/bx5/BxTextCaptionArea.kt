@@ -5,7 +5,7 @@ import android.graphics.Bitmap
 /**
  * Satu area teks di dalam program file BX-5.
  *
- * Port dari: decompiled-tjbx/TJBX/BxTextCaptionArea.cs
+ * Port dari: https://github.com/chairoel/rebuild-tjbx/blob/master/TJBX/Screen/BxTextCaptionArea.cs
  *
  * Layout [data]:
  * ```

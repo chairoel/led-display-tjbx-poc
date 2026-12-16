@@ -3,7 +3,7 @@ package com.tije.led.poc.protocol.bx5
 /**
  * Checksum implementations for ONBON BX-5 protocol.
  *
- * Ported from: rebuild-tjbx/TJBX/Protocol/Checksum.cs
+ * Ported from: https://github.com/chairoel/rebuild-tjbx/blob/master/TJBX/Protocol/Checksum.cs
  *
  * Three checksums dipakai:
  * - CRC-16/ARC (init=0) → envelope header, CRC atas body

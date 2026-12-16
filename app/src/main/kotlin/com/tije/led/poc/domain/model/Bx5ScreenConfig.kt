@@ -66,7 +66,8 @@ data class Bx5ScreenConfig(
         const val DEFAULT_ACTIVE_INDEX = 2
 
         /**
-         * Empat screen awal. Ukuran screen 1, 2, dan 4 mengikuti `TJBX.txt` sebagai
+         * Empat screen awal. Ukuran screen 1, 2, dan 4 mengikuti
+         * `docs/referensi/konfigurasi/TJBX.txt` sebagai
          * nilai awal; Ping menimpa width, height, dan color type bila panel menjawab.
          * Screen 3 tetap panel uji 64×16 mono.
          */

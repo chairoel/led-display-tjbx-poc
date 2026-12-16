@@ -3,7 +3,7 @@ package com.tije.led.poc.protocol.bx5
 /**
  * Buffer builder utility for constructing binary protocol messages.
  *
- * Port from: rebuild-tjbx/TJBX/Protocol/FrameBuilder.cs
+ * Port from: https://github.com/chairoel/rebuild-tjbx/blob/master/TJBX/Protocol/FrameBuilder.cs
  *
  * Provides a simple API for appending bytes, integers (little-endian),
  * and fixed-length strings to a growing byte buffer.

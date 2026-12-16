@@ -3,7 +3,7 @@ package com.tije.led.poc.protocol.bx5
 /**
  * BX-5 Protocol Message Header (22 bytes).
  *
- * Ported from rebuild-tjbx: TJBX/Protocol/BxMessageHeader.cs
+ * Ported from https://github.com/chairoel/rebuild-tjbx/blob/master/TJBX/Protocol/BxMessageHeader.cs
  * Constructor baris 198-210, Serialize() baris 212-229.
  *
  * Layout:

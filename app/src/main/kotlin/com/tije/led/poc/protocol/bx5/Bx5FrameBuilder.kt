@@ -8,7 +8,7 @@ import android.util.Log
  * Builds complete frames ready for serial transmission.
  * Delegates to [BxMessage] for envelope construction and [BxMessage.escape] for wrapping.
  *
- * Ported from rebuild-tjbx: TJBX/Protocol/BxMessage.cs
+ * Ported from https://github.com/chairoel/rebuild-tjbx/blob/master/TJBX/Protocol/BxMessage.cs
  *
  * Frame assembly (via BxMessage):
  * 1. BxMessage wraps header(22) + body → serialized envelope(27+N)

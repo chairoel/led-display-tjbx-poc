@@ -8,7 +8,7 @@ import org.junit.Test
  * Unit tests for Bx5Checksum.
  *
  * CRC-16/ARC (init=0), CRC-32 (init=0), XOR.
- * Test vectors verified against rebuild-tjbx/TJBX/Protocol/Checksum.cs.
+ * Test vectors verified against https://github.com/chairoel/rebuild-tjbx/blob/master/TJBX/Protocol/Checksum.cs.
  */
 class Bx5ChecksumTest {
 
