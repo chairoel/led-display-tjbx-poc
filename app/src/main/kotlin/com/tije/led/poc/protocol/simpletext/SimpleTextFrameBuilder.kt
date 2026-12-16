@@ -1,8 +1,8 @@
 package com.tije.led.poc.protocol.simpletext
 
-import com.tije.led.poc.domain.model.DisplayTarget
-import com.tije.led.poc.domain.model.RunningTextPayload
-import com.tije.led.poc.domain.model.SectionPayload
+import com.mascill.bx.model.DisplayTarget
+import com.mascill.bx.model.RunningTextPayload
+import com.mascill.bx.model.SectionPayload
 
 /**
  * Builder untuk frame Simple Text Protocol.

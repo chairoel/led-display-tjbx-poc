@@ -34,8 +34,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.mascill.bx.adapter.PingResult
 import com.mascill.bx.model.Bx5ScreenConfig
+import com.mascill.bx.model.DisplayTarget
 import com.tije.led.poc.domain.model.AdapterType
-import com.tije.led.poc.domain.model.DisplayTarget
 import com.tije.led.poc.ui.component.BaudRateDropdown
 import com.tije.led.poc.ui.component.GenericDropdown
 import com.tije.led.poc.ui.component.PortDropdown

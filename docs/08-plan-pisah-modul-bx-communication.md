@@ -1,6 +1,8 @@
 # Plan: pisahkan kode BX ke modul `bx-communication`
 
-Status: **dikerjakan** di branch `refactor/bx-communication` (16 Desember 2026). Uji di perangkat (langkah 6) belum dijalankan: tidak ada perangkat serial yang tersambung saat pemisahan ini.
+Status: **selesai** di branch `refactor/bx-communication` (16 Desember 2026). Build, commit, dan uji jalan di perangkat (langkah 6) sudah dikonfirmasi.
+
+> **Pembaruan:** duplikasi tipe sudah dihapus (16 Desember 2026). `app` memakai `LEDAdapter`, `LogEntry`, `RunningTextPayload`, `TextColor`, `DisplayTarget`, dan `SerialPortManager` langsung dari `bx-communication`. `Bx5AdapterBridge`, `BxMappers`, dan `BxMappersTest` dihapus. Bagian "Disalin", "Jembatan di `app`", dan langkah 5 di bawah menggambarkan keadaan sebelum penghapusan itu.
 
 ## Tujuan
 

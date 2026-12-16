@@ -83,10 +83,9 @@ Kode aplikasi ada di `app/src/main/kotlin/com/tije/led/poc/`:
 |---|---|
 | `ui` | Tiga tab: Send Text, Config, Log |
 | `viewmodel` | Koneksi, kirim teks, ping, log |
-| `domain/adapter` | `SimpleTextAdapter`, `Bx5AdapterBridge` |
-| `domain/model` | Payload, warna, preset contoh |
+| `domain/adapter` | `SimpleTextAdapter` |
+| `domain/model` | Jenis adapter, konfigurasi koneksi, preset contoh |
 | `protocol/simpletext` | Pembentuk frame teks |
-| `serial` | `SerialPortManager` untuk Simple Text, daftar port, dan log app |
 
 Kode BX ada di `bx-communication/src/main/kotlin/com/mascill/bx/`:
 
@@ -95,15 +94,15 @@ Kode BX ada di `bx-communication/src/main/kotlin/com/mascill/bx/`:
 | `protocol/bx5` | Header, checksum, perintah, file program, parser jawaban |
 | `adapter` | `Bx5Adapter`, `LEDAdapter`, `PingResult` |
 | `model` | `Bx5ScreenConfig`, `TjbxScreens`, payload, log |
-| `serial` | `SerialPortManager` yang dipakai adapter BX |
+| `serial` | `SerialPortManager` dan `BidirectionalSerialController`, dipakai Simple Text dan BX-5 |
 
-`App` membuat adapter sesuai pilihan di Config. BX-5 mengirim lewat `Bx5AdapterBridge` → `Bx5Adapter` → `Bx5FrameBuilder` → `SerialPortManager.sendAndReceive` di modul BX.
+`App` membuat adapter sesuai pilihan di Config. Satu `SerialPortManager` dari modul BX dipakai kedua adapter. BX-5 mengirim lewat `Bx5Adapter` → `Bx5FrameBuilder` → `SerialPortManager.sendAndReceive`.
 
-Beberapa tipe masih ada di dua package, `com.tije.led.poc` dan `com.mascill.bx`: `SerialPortManager`, `BidirectionalSerialController`, `LogEntry`, `RunningTextPayload` (beserta `SectionPayload`), `TextColor`, `DisplayTarget`, dan `LEDAdapter`. Ubah keduanya sampai duplikasi ini dihapus. `PingResult` hanya ada di modul BX. Tab Log menggabungkan `logFlow` kedua manager.
+Tipe dasar hanya didefinisikan sekali, di modul BX: `LEDAdapter`, `PingResult`, `LogEntry`, `RunningTextPayload` (beserta `SectionPayload`), `TextColor`, `DisplayTarget`, `SerialPortManager`, `BidirectionalSerialController`. `app` mengimpornya dari `com.mascill.bx`. Jangan membuat salinan di `com.tije.led.poc`. Tab Log mengumpulkan satu `logFlow`.
 
 Urutan tulis program BX-5: buka kunci program, lalu SFT → SRD → RDB → GMV → SWF → WFB → EFT. Blok tulis file **512 byte**. Timeout perintah 3000 ms.
 
-Tes unit protokol ada di `bx-communication/src/test`. Frame Ping yang dikunci ada di `PingGoldenFrameTest`. Pemetaan payload dan log app ke modul BX ada di `BxMappersTest`.
+Tes unit protokol ada di `bx-communication/src/test`. Frame Ping yang dikunci ada di `PingGoldenFrameTest`. `app` belum punya tes unit.
 
 ## Protokol BX-5
 

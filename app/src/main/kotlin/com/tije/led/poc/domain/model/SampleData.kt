@@ -1,5 +1,7 @@
 package com.tije.led.poc.domain.model
 
+import com.mascill.bx.model.TextColor
+
 /**
  * Sample preset untuk mengisi form dengan data contoh real dari bus Transjakarta.
  * Sumber: docs/referensi/decompile-result/08-sample-data.md
