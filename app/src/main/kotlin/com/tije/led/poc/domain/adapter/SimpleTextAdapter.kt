@@ -1,6 +1,7 @@
 package com.tije.led.poc.domain.adapter
 
-import com.tije.led.poc.domain.model.Bx5ScreenConfig
+import com.mascill.bx.adapter.PingResult
+import com.mascill.bx.model.Bx5ScreenConfig
 import com.tije.led.poc.domain.model.LogEntry
 import com.tije.led.poc.domain.model.RunningTextPayload
 import com.tije.led.poc.protocol.simpletext.SimpleTextFrameBuilder

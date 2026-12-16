@@ -1,6 +1,7 @@
 package com.tije.led.poc.viewmodel
 
-import com.tije.led.poc.domain.adapter.PingResult
+import com.mascill.bx.adapter.PingResult
+import com.mascill.bx.model.Bx5ScreenConfig
 import com.tije.led.poc.domain.model.*
 import com.tije.led.poc.protocol.simpletext.SimpleTextFrameBuilder
 
