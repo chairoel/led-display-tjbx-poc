@@ -16,4 +16,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "led-display-poc"
 include(":app")
+include(":bx-communication")
 include(":serial-port")
