@@ -1,6 +1,6 @@
 # Plan: pisahkan kode BX ke modul `bx-communication`
 
-Status: **rencana, belum dikerjakan** (16 Desember 2026). Tidak ada kode yang diubah.
+Status: **dikerjakan** di branch `refactor/bx-communication` (16 Desember 2026). Uji di perangkat (langkah 6) belum dijalankan: tidak ada perangkat serial yang tersambung saat pemisahan ini.
 
 ## Tujuan
 
