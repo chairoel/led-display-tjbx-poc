@@ -42,35 +42,38 @@ import com.mascill.bx.protocol.frame.FrameBuilder
  * - 0xA2 (162): LED commands — Ping, ProgramLock, SwitchOnOffScreen
  * - 0xA1 (161): OFS commands — File operations
  *
- * ID grup dan perintah ada di BxProtocolConstants.kt karena parser jawaban memakainya juga.
+ * Group and command ids live in `BxProtocolConstants.kt` because the response parser uses them too.
  */
 internal object Bx5Commands {
 
-    /** RtnReq: controller diminta menjawab. */
+    /** RtnReq value that asks the controller to reply. */
     private const val RTN_REQ = 0x01
 
-    /** Indeks CmdGroup dan Cmd di body: RtnReq(1) + CmdGroup(1) + Cmd(1) + ... */
+    /** Index of CmdGroup in the body: RtnReq(1) + CmdGroup(1) + Cmd(1) + ... */
     private const val BODY_GROUP_INDEX = 1
+
+    /** Index of Cmd in the body. */
     private const val BODY_CMD_INDEX = 2
 
-    /** LockDuration = 0: kunci permanen. */
+    /** LockDuration of 0: the lock does not expire. */
     private const val LOCK_DURATION_PERMANENT = 0
 
-    /** Entri direktori yang diminta StartReadDir bila pemanggil tidak menyebut jumlahnya. */
+    /** Directory entries requested by StartReadDir when the caller does not set a count. */
     const val DEFAULT_DIR_SIZE = 5
 
-    /** Overwrite = 1: timpa file yang sudah ada. */
+    /** Overwrite flag: replace a file that already exists. */
     const val OVERWRITE_EXISTING = FLAG_SET
 
-    /** LastBlockFlag: blok terakhir file. */
+    /** LastBlockFlag: this block is the end of the file. */
     const val LAST_BLOCK = FLAG_SET
 
-    /** LastBlockFlag: masih ada blok berikutnya. */
+    /** LastBlockFlag: more blocks follow. */
     const val MORE_BLOCKS = FLAG_CLEAR
 
     /**
-     * Rangkai body perintah: RtnReq + CmdGroup + Cmd + DataLen(2, LE) + [data].
-     * DataLen dihitung dari ukuran [data].
+     * Assemble a command body: RtnReq + CmdGroup + Cmd + DataLen(2, LE) + [data].
+     *
+     * DataLen is the size of [data].
      */
     private fun buildCommand(group: Int, cmd: Int, data: ByteArray = byteArrayOf()): ByteArray {
         val fb = FrameBuilder()
@@ -263,8 +266,10 @@ internal object Bx5Commands {
     // -------------------------------------------------------------------------
 
     /**
-     * Nama singkat perintah dari body, untuk log.
-     * Layout body: RtnReq(1) + CmdGroup(1) + Cmd(1) + DataLen(2) + Data(N).
+     * Short command name taken from [body], for logs.
+     *
+     * Body layout: RtnReq(1) + CmdGroup(1) + Cmd(1) + DataLen(2) + Data(N).
+     * Returns `Unknown` when the body is too short to hold a command id.
      */
     fun commandName(body: ByteArray): String {
         if (body.size <= BODY_CMD_INDEX) return "Unknown"

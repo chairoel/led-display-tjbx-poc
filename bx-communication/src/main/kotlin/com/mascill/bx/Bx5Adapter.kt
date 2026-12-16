@@ -23,25 +23,27 @@ import com.mascill.bx.protocol.response.ParsedResponse
 import kotlinx.coroutines.delay
 
 /**
- * Sesi protokol ONBON BX-5: menyimpan keadaan koneksi (alamat, screen online) dan
- * menjadi pintu masuk untuk app. Kerja per bagian dipisah ke kelas internal:
+ * ONBON BX-5 protocol session.
  *
- * - [Bx5CommandExecutor]: kirim satu perintah, parse jawaban
- * - [Bx5FileTransfer]: SFT, SRD, RDB, GMV, SWF, WFB, EFT
- * - [Bx5TextWriter]: payload teks jadi program file untuk satu screen
- * - [Bx5Diagnostics]: sweep baud rate dan ping berbagai format
+ * Holds connection state (address and which screens are online) and is the entry
+ * point used by the app. The work is split across internal classes:
  *
- * Flow berdasarkan log console TJBX.exe real (4 Nov 2026):
+ * - [Bx5CommandExecutor] sends one command and parses the reply
+ * - [Bx5FileTransfer] runs SFT, SRD, RDB, GMV, SWF, WFB, and EFT
+ * - [Bx5TextWriter] turns a text payload into a program file for one screen
+ * - [Bx5Diagnostics] sweeps baud rates and pings several frame formats
+ *
+ * Flow taken from a real TJBX.exe console log (4 Nov 2026):
  *
  * Connect:
  *   - ProgramLock(UNLOCK)
  *   - Ping
  *
- * WriteProgram (per-screen):
+ * WriteProgram (per screen):
  *   1. SFT — StartFileTransf
- *   2. SRD + RDB — StartReadDir, lalu ReadDirBlock sampai LastBlockFlag = 1
- *   3. GMV — GetMemVolume (verify memory)
- *   4. SWF — StartWriteFile ← BARU
+ *   2. SRD + RDB — StartReadDir, then ReadDirBlock until LastBlockFlag = 1
+ *   3. GMV — GetMemVolume (check free memory)
+ *   4. SWF — StartWriteFile
  *   5. WFB — WriteFileBlock loop
  *   6. EFT — EndFileTransf
  *   → write program success
@@ -49,27 +51,52 @@ import kotlinx.coroutines.delay
  * Disconnect:
  *   - ProgramLock(SAVE_NO_POWER)
  *
- * Baud rate: 57600 (sesuai TJBX.exe)
+ * Baud rate: 57600, matching TJBX.exe.
+ *
+ * @param transport serial send and receive path
+ * @param sections app preset that maps a BTID to one payload section. Without a
+ *   real preset, no screen receives text.
  */
 class Bx5Adapter(
     private val transport: BxTransport,
-    /** Preset app: BTID → bagian payload. Tanpa ini tidak ada screen yang menerima teks. */
     private val sections: BtidSections = BtidSections { _, _ -> null },
 ) {
 
+    /** Name shown for this protocol. */
     val adapterName: String = "BX-5 Protocol"
 
+    /** Frame builder for the address currently selected. Null when disconnected. */
     private var frameBuilder: Bx5FrameBuilder? = null
+
+    /** Screen used by single-screen connect, and the first screen that answered a probe. */
     private var screenConfig: Bx5ScreenConfig = Bx5ScreenConfig()
 
-    /** Screen yang menjawab Ping terakhir. Kirim teks hanya ke daftar ini. */
+    /** Screens that answered the latest Ping. Text is sent only to this list. */
     private var onlineScreens: List<Bx5ScreenConfig> = emptyList()
 
+    /** Sends one command and parses the reply. */
     private val executor = Bx5CommandExecutor(transport)
+
+    /** Program-file transfer: SFT through EFT. */
     private val fileTransfer = Bx5FileTransfer(executor)
+
+    /** Builds a program file from a text payload and transfers it. */
     private val textWriter = Bx5TextWriter(executor, fileTransfer)
+
+    /** Baud-rate sweep and multi-format ping. */
     private val diagnostics = Bx5Diagnostics(transport)
 
+    /**
+     * Open [portName], unlock the program, and ping the controller.
+     *
+     * A [Bx5ProtocolException] from Ping means the controller replied with a NACK,
+     * a CRC error, or unexpected content, so the session stays open. Any other
+     * Ping failure closes the port: an open serial port alone does not mean a
+     * controller is present.
+     *
+     * @param baudRate serial baud rate. The BX-5 default is [DEFAULT_BAUD_RATE]
+     * @param screenConfig screen for this session, or the BX-5U1 defaults when null
+     */
     suspend fun connect(
         portName: String,
         baudRate: Int,
@@ -128,8 +155,8 @@ class Bx5Adapter(
 
         executor.emitStatus("Unlocking program...")
         Log.d(TAG, "Sending ProgramLock(UNLOCK)...")
-        // Hasil UNLOCK hanya dicatat. TJBX.exe tidak menggagalkan koneksi karena ini;
-        // Ping di bawah yang menentukan apakah controller benar-benar menjawab.
+        // The UNLOCK result is only logged. TJBX.exe does not fail the connection on it.
+        // The Ping below decides whether the controller actually replied.
         executor.sendCommand(builder, Bx5Commands.buildProgramLock(locked = false)).onFailure {
             Log.w(TAG, "⚠ ProgramLock(UNLOCK) failed (ignored): ${it.message}")
         }
@@ -154,11 +181,12 @@ class Bx5Adapter(
                 Log.e(TAG, "Ping failed: ${it.message}")
             },
         )
-        // Bx5ProtocolException = controller menjawab tetapi isinya NACK / CRC / tidak terduga,
-        // jadi masih hidup: cukup peringatan. Selain itu (timeout, I/O) = tidak ada controller.
+        // Bx5ProtocolException means the controller replied, but with a NACK, a CRC error,
+        // or unexpected content, so it is alive and this is only a warning. Anything else
+        // (timeout, I/O) means no controller answered.
         pingResult.exceptionOrNull()?.takeIf { it !is Bx5ProtocolException }?.let { cause ->
-            // Port serial terbuka belum berarti controller ada. Tutup port supaya tidak bocor,
-            // dan laporkan gagal agar UI tidak menampilkan Connected.
+            // An open serial port does not mean a controller is present. Close the port so it
+            // is not leaked, and fail so the UI does not show Connected.
             executor.emitError("Controller tidak menjawab Ping: ${cause.message}")
             frameBuilder?.resetSequence()
             frameBuilder = null
@@ -175,6 +203,14 @@ class Bx5Adapter(
         return Result.success(Unit)
     }
 
+    /**
+     * Ping the controller at the current session address.
+     *
+     * A timeout or a missing reply is a failure. A reported width or height of 0
+     * stays 0: callers must not treat the current config size as a measured size.
+     *
+     * @return controller status, or a failure when the session is closed or the reply is unusable
+     */
     suspend fun ping(): Result<PingResult> {
         val builder = frameBuilder
             ?: return Result.failure(IllegalStateException("Not connected"))
@@ -196,8 +232,8 @@ class Bx5Adapter(
                                     isConnected = true,
                                     controllerType = "BX-5 (type=${parsed.controllerType})",
                                     firmwareVersion = parsed.firmwareVersion,
-                                    // 0 dibiarkan 0. Pemanggil yang mengisi config tidak boleh
-                                    // menganggap ukuran config saat ini sebagai hasil ukur panel.
+                                    // Leave 0 as 0. A caller filling in config must not treat the
+                                    // current config size as a measured panel size.
                                     screenWidth = parsed.screenWidth,
                                     screenHeight = parsed.screenHeight,
                                     colorType = parsed.colorType,
@@ -236,7 +272,7 @@ class Bx5Adapter(
                         }
                     }
                 },
-                // Timeout / tanpa balasan = gagal, bukan "sukses dengan isConnected=false".
+                // A timeout or a missing reply is a failure, not success with isConnected=false.
                 onFailure = {
                     Result.failure(it)
                 },
@@ -246,12 +282,17 @@ class Bx5Adapter(
         }
     }
 
-    /** Alamat yang dipakai perintah berikutnya, termasuk PING di Quick Actions. */
+    /**
+     * Address used by the next command, including Ping from Quick Actions.
+     *
+     * Null when [connect] has not opened a session.
+     */
     fun sessionAddress(): Int? = frameBuilder?.destinationAddress()
 
     /**
-     * Ping satu alamat di bus yang sama, tanpa mengubah alamat sesi connect.
-     * Port serial harus sudah terbuka. Satu panggilan = satu alamat.
+     * Ping one address on the same bus without changing the session address.
+     *
+     * The serial port must already be open. One call pings one [address].
      */
     suspend fun pingAddress(address: Int): Result<PingResult> {
         val saved = frameBuilder
@@ -265,9 +306,13 @@ class Bx5Adapter(
     }
 
     /**
-     * Buka port, lalu Ping setiap screen satu per satu.
-     * CONNECT berhasil bila minimal satu screen menjawab. Yang menjawab disimpan
-     * dan dipakai kirim teks. Yang diam tidak dipakai.
+     * Open the port, then ping each screen one at a time.
+     *
+     * Connect succeeds when at least one screen answers. Screens that answer are
+     * stored and later receive text. Silent screens are left unused.
+     *
+     * @param screens screens to probe, in caller order
+     * @param onScreenProbed called with the screen index and the config after its Ping
      */
     suspend fun connectScreens(
         portName: String,
@@ -302,8 +347,13 @@ class Bx5Adapter(
     }
 
     /**
-     * Ping tiap screen. Port harus sudah terbuka.
-     * Memperbarui [onlineScreens] dengan yang menjawab.
+     * Ping each screen. The port must already be open.
+     *
+     * Replaces [onlineScreens] with the screens that answer, and points the session
+     * at the first of those screens.
+     *
+     * @param onScreenProbed called with the screen index and the config after its Ping
+     * @return every probed screen, including the ones that did not answer
      */
     suspend fun probeScreens(
         screens: List<Bx5ScreenConfig>,
@@ -335,7 +385,11 @@ class Bx5Adapter(
         return probed
     }
 
-    /** BTID boleh diganti selagi terhubung. Kirim berikutnya memakai nilai ini. */
+    /**
+     * Replace the BTID of an online screen while the session stays open.
+     *
+     * The next [sendText] uses [btid]. Screens with a different [address] are unchanged.
+     */
     fun updateOnlineBtid(address: Int, btid: String) {
         onlineScreens = onlineScreens.map { screen ->
             if (screen.controllerAddress == address) screen.copy(btid = btid) else screen
@@ -345,6 +399,13 @@ class Bx5Adapter(
         }
     }
 
+    /**
+     * Write [payload] to every online screen.
+     *
+     * Each screen is unlocked, then only the section selected by its BTID is written.
+     * A screen with no matching text is skipped. The call fails when no screen accepts
+     * the text, and also when a transfer fails for a screen that did have text.
+     */
     suspend fun sendText(payload: RunningTextPayload): Result<Unit> {
         if (frameBuilder == null) {
             return Result.failure(IllegalStateException("Not connected"))
@@ -384,7 +445,9 @@ class Bx5Adapter(
     }
 
     /**
-     * Turn screen on.
+     * Turn the screen at the current session address on.
+     *
+     * Fails when [connect] has not opened a session.
      */
     suspend fun turnOn(): Result<Unit> {
         val builder = frameBuilder
@@ -394,7 +457,9 @@ class Bx5Adapter(
     }
 
     /**
-     * Turn screen off.
+     * Turn the screen at the current session address off.
+     *
+     * Fails when [connect] has not opened a session.
      */
     suspend fun turnOff(): Result<Unit> {
         val builder = frameBuilder
@@ -404,12 +469,14 @@ class Bx5Adapter(
     }
 
     /**
-     * Diagnostic: Sweep semua baud rate untuk cari yang direspon controller.
-     * Test: 9600, 19200, 38400, 57600, 115200
+     * Sweep every baud rate and find the one the controller answers.
      *
-     * @param portName Serial port to test
-     * @param onProgress Callback untuk update progress ke UI
-     * @return Pair(workingBaudRate, fullReport) — workingBaudRate null jika semua gagal
+     * Rates tried: 9600, 19200, 38400, 57600, 115200. The port is closed at the end.
+     *
+     * @param portName serial port to test
+     * @param onProgress reports each attempt to the UI
+     * @return the first baud rate that answered, and the full report. The baud rate
+     *   is null when every rate failed.
      */
     suspend fun diagnosticBaudRateSweep(
         portName: String,
@@ -417,12 +484,19 @@ class Bx5Adapter(
     ): Pair<Int?, String> = diagnostics.diagnosticBaudRateSweep(portName, onProgress)
 
     /**
-     * Diagnostic: coba ping dengan berbagai format frame untuk cari mana yang direspon controller.
-     * Juga coba broadcast address dan tanpa wrapper.
+     * Ping several frame formats and report which ones the controller answers.
+     *
+     * Also tries the broadcast address. The port must already be open. Delegates to
+     * [Bx5Diagnostics.diagnosticPing] using this session's controller address.
      */
     suspend fun diagnosticPing(): String =
         diagnostics.diagnosticPing(screenConfig.controllerAddress)
 
+    /**
+     * Lock each online screen so its program is saved to flash, then close the port.
+     *
+     * Clears the session address and the online-screen list.
+     */
     suspend fun disconnect() {
         Log.i(TAG, "DISCONNECT — saving program to flash...")
         val targets = onlineScreens.ifEmpty {
@@ -453,23 +527,34 @@ class Bx5Adapter(
     }
 
     companion object {
+        /** Logcat tag for this session. */
         private const val TAG = BX5_DEBUG_TAG
 
-        /** Default BX-5 baud rate */
+        /** Default BX-5 baud rate. Matches TJBX.exe. */
         const val DEFAULT_BAUD_RATE = BAUD_RATE_57600
 
-        /** Kode baud rate pada balasan Ping. */
+        /** Baud-rate code for 9600 in a Ping reply. */
         private const val BAUD_CODE_9600 = 1
+
+        /** Baud-rate code for 57600 in a Ping reply. */
         private const val BAUD_CODE_57600 = 2
 
-        /** Ukuran layar panel uji BX-5U1. */
+        /** Width of the BX-5U1 test panel, in pixels. */
         private const val TEST_PANEL_WIDTH = 64
+
+        /** Height of the BX-5U1 test panel, in pixels. */
         private const val TEST_PANEL_HEIGHT = 16
 
-        /** Ukuran layar bus Transjakarta: front 128×32, indoor/side/rear 96×16. */
+        /** Width of a Transjakarta front screen, in pixels. */
         private const val FRONT_WIDTH = 128
+
+        /** Height of a Transjakarta front screen, in pixels. */
         private const val FRONT_HEIGHT = 32
+
+        /** Width of a Transjakarta indoor, side, or rear screen, in pixels. */
         private const val SIDE_WIDTH = 96
+
+        /** Height of a Transjakarta indoor, side, or rear screen, in pixels. */
         private const val SIDE_HEIGHT = 16
     }
 }

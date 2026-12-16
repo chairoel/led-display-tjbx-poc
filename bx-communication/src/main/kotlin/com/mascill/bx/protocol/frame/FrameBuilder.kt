@@ -12,6 +12,7 @@ import com.mascill.bx.protocol.BYTE_MASK
  * and fixed-length strings to a growing byte buffer.
  */
 internal class FrameBuilder {
+    /** Bytes appended so far, in write order. */
     private val _buffer = mutableListOf<Byte>()
 
     /** Current buffer as ByteArray. */

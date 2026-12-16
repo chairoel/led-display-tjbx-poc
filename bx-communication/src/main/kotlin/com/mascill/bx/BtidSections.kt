@@ -4,11 +4,12 @@ import com.mascill.bx.model.RunningTextPayload
 import com.mascill.bx.model.SectionPayload
 
 /**
- * Memilih bagian [RunningTextPayload] untuk satu BTID.
- * Modul protokol tidak mengenal layout bus. Pemanggil mengirim preset-nya,
- * misalnya layar Transjakarta, lewat parameter ini.
+ * Selects the [RunningTextPayload] section for one BTID.
+ *
+ * The protocol module does not know the bus layout. The caller passes its preset,
+ * for example a Transjakarta screen, through this parameter.
  */
 fun interface BtidSections {
-    /** Bagian payload yang awalan BTIDnya cocok, atau null jika BTID tidak dikenal. */
+    /** Payload section whose BTID prefix matches, or null when the BTID is unknown. */
     fun section(payload: RunningTextPayload, btid: String): SectionPayload?
 }

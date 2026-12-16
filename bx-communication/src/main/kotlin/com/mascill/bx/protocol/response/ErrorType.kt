@@ -3,11 +3,13 @@ package com.mascill.bx.protocol.response
 import com.mascill.bx.protocol.BYTE_MASK
 
 /**
- * ONBON error types.
+ * ONBON controller error.
  *
- * Values aligned with C# `Response.ErrorTypes` enum.
- * Error code 0 = NO error (success), not in this enum.
- * Tabel kode protokol: tiap entri adalah nama untuk satu kode galat.
+ * Values match the C# `Response.ErrorTypes` enum. Each entry names one protocol
+ * error code. Code 0 means success and is not in this enum.
+ *
+ * @property code protocol error code from the body prefix
+ * @property description short English description of [code]
  */
 @Suppress("MagicNumber")
 internal enum class ErrorType(val code: Int, val description: String) {

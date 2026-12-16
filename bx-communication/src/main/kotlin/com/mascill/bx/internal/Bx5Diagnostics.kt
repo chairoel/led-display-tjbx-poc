@@ -13,15 +13,16 @@ import com.mascill.bx.protocol.frame.Bx5FrameBuilder
 import com.mascill.bx.protocol.frame.Bx5MessageHeader
 import kotlinx.coroutines.delay
 
+/** Logcat tag for baud-rate and ping diagnostics. */
 private const val TAG = BX5_DEBUG_TAG
 
-/** Batas tunggu jawaban tiap percobaan diagnosis, dan lama dengar-pasif (ms). */
+/** Reply wait for each diagnostic attempt, and the passive-listen duration, in milliseconds. */
 private const val DIAGNOSTIC_TIMEOUT_MS = 2_000L
 
-/** Jeda antar percobaan diagnosis (ms). */
+/** Pause between diagnostic attempts, in milliseconds. */
 private const val DIAGNOSTIC_PAUSE_MS = 100L
 
-/** Baud rate yang dicoba berurutan oleh sweep. */
+/** Baud rates the sweep tries, in order. */
 private val SWEEP_BAUD_RATES = listOf(
     BAUD_RATE_9600,
     BAUD_RATE_19200,
@@ -30,30 +31,45 @@ private val SWEEP_BAUD_RATES = listOf(
     BAUD_RATE_115200,
 )
 
-/** Alamat controller lain yang dicoba diagnostik ping, selain alamat bawaan dan alamat config. */
+/** Extra controller addresses tried by the diagnostic ping, besides the default and the config address. */
 private val PROBE_ADDRESSES = listOf(0x01, 0x02, 0x04)
 
-/** Alamat 0xFEFF yang dicoba diagnostik ping. */
+/** Broadcast address `0xFEFF` tried by the diagnostic ping. */
 private const val PROBE_ADDRESS_FEFF = 0xFEFF
 
-/** Jumlah byte frame / jawaban yang ikut dicatat di log, per jenis diagnosis. */
+/** Leading frame bytes included in the baud-sweep log. */
 private const val SWEEP_FRAME_PREVIEW_BYTES = 30
+
+/** Leading reply bytes included in the baud-sweep log. */
 private const val SWEEP_RESPONSE_PREVIEW_BYTES = 20
+
+/** Leading frame bytes included in the diagnostic-ping log. */
 private const val PING_FRAME_PREVIEW_BYTES = 40
+
+/** Leading reply bytes included in the diagnostic-ping log. */
 private const val PING_RESPONSE_PREVIEW_BYTES = 30
 
-/** Alat diagnosis saat controller tidak menjawab: sweep baud rate dan ping beberapa format. */
+/**
+ * Diagnostics for a controller that does not answer.
+ *
+ * Sweeps baud rates and pings several addresses.
+ *
+ * @param transport serial path. The sweep opens and closes it; the ping expects it open.
+ */
 internal class Bx5Diagnostics(
     private val transport: BxTransport,
 ) {
 
     /**
-     * Diagnostic: Sweep semua baud rate untuk cari yang direspon controller.
-     * Test: 9600, 19200, 38400, 57600, 115200
+     * Sweep every baud rate and find the one the controller answers.
      *
-     * @param portName Serial port to test
-     * @param onProgress Callback untuk update progress ke UI
-     * @return Pair(workingBaudRate, fullReport) — workingBaudRate null jika semua gagal
+     * Rates tried: 9600, 19200, 38400, 57600, 115200. The port is closed before
+     * each attempt and again at the end.
+     *
+     * @param portName serial port to test
+     * @param onProgress reports each attempt to the UI
+     * @return the first baud rate that answered, and the full report. The baud rate
+     *   is null when every rate failed.
      */
     suspend fun diagnosticBaudRateSweep(
         portName: String,
@@ -144,8 +160,13 @@ internal class Bx5Diagnostics(
     }
 
     /**
-     * Diagnostic: coba ping dengan berbagai format frame untuk cari mana yang direspon controller.
-     * Juga coba broadcast address dan tanpa wrapper.
+     * Ping several addresses and report which ones the controller answers.
+     *
+     * Tries the BX-5U1 address, [PROBE_ADDRESSES], the broadcast address, and
+     * [configControllerAddress]. The port must already be open. After the addressed
+     * pings, listens passively for stray RX bytes.
+     *
+     * @return the full text report
      */
     suspend fun diagnosticPing(configControllerAddress: Int): String {
         val results = StringBuilder()
@@ -158,6 +179,12 @@ internal class Bx5Diagnostics(
         val pingBody = Bx5Commands.buildPing()
 
         // Test different controller addresses with correct frame format
+        /**
+         * One diagnostic ping.
+         *
+         * @property label text written to the report
+         * @property controllerAddress address placed in the frame header
+         */
         data class TestConfig(
             val label: String,
             val controllerAddress: Int,

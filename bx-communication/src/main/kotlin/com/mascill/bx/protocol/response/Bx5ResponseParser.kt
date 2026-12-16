@@ -57,74 +57,97 @@ import com.mascill.bx.protocol.frame.BxMessage
  */
 internal object Bx5ResponseParser {
 
+    /** Logcat tag for response parsing. */
     private const val TAG = "Bx5RxParse"
 
-    // ── Envelope sizes ──
+    /** Size of [Bx5MessageHeader] inside the envelope, in bytes. */
     private const val MSG_HEADER_SIZE = Bx5MessageHeader.HEADER_SIZE
+
+    /** Size of the full envelope header: message header plus length, CRC, and XOR. */
     private const val FULL_HEADER_SIZE = BxMessage.FULL_HEADER_SIZE // 27
 
-    /** Offset BodyLen di envelope; CRC-16 body menyusul di [CRC_OFFSET]. */
+    /** Offset of BodyLen in the envelope. The body CRC-16 follows at [CRC_OFFSET]. */
     private const val BODY_LEN_OFFSET = MSG_HEADER_SIZE
+
+    /** Offset of the body CRC-16 in the envelope. */
     private const val CRC_OFFSET = BODY_LEN_OFFSET + BxMessage.BODY_LENGTH_SIZE
 
-    /** Minimum message: header(27) + at least some body. */
+    /** Shortest message this parser accepts: the 27-byte header plus at least one body byte. */
     private const val MIN_RESPONSE_SIZE = FULL_HEADER_SIZE + 1 // 28
 
-    // ── Body prefix field offsets (from body start = offset 27) ──
+    /** Offset of the return-request flag in the body prefix. */
     private const val BP_RTN_REQ = 0
+
+    /** Offset of CmdGroup in the body prefix. */
     private const val BP_CMD_GROUP = 1
+
+    /** Offset of Cmd in the body prefix. */
     private const val BP_CMD = 2
-    /** C# `Response.IsNack`: bit 0 set. Bit 1 set means the controller is online (`0x02`). */
+
+    /**
+     * Offset of Status in the body prefix.
+     *
+     * C# `Response.IsNack` tests bit 0. Bit 1 set means the controller is online (`0x02`).
+     */
     private const val BP_STATUS = 3
-    /** Hardware WFB NACK (14 Des 2026): `00 A0 01 03 00 08 00 00 00` → error 0x0008 FILE_DOWNLOAD. */
+
+    /**
+     * Offset of the error code in the body prefix.
+     *
+     * Hardware WFB NACK (14 Dec 2026): `00 A0 01 03 00 08 00 00 00` is error `0x0008`
+     * FILE_DOWNLOAD.
+     */
     private const val BP_ERROR = 5
 
-    // ── Body prefix ──
-    // Flag(1) + CmdGroup(1) + Cmd(1) + Status(2) + Error(2) + DataLen(2)
+    /** Body prefix length: Flag(1) + CmdGroup(1) + Cmd(1) + Status(2) + Error(2) + DataLen(2). */
     private const val BODY_PREFIX_SIZE = BP_ERROR + SIZE_INT16 + SIZE_INT16
 
-    /** C# `Deserialize` skips 36 bytes: 27 header + 9 body prefix. */
+    /** Byte offset where command data starts. C# `Deserialize` skips these 36 bytes: 27 header + 9 body prefix. */
     private const val DATA_OFFSET = FULL_HEADER_SIZE + BODY_PREFIX_SIZE // 36
 
-    /** Body yang lebih pendek dari ini tidak punya prefix lengkap, dianggap ACK sederhana. */
+    /** A body shorter than this has no complete prefix and is treated as a simple ACK. */
     private const val MIN_BODY_WITH_STATUS = BP_STATUS + 1
 
-    /** Bit 0 pada Status = NACK. */
+    /** Bit 0 of Status. Set means NACK. */
     private const val STATUS_NACK_BIT = 0x01
 
-    /** Controller menjawab dengan Cmd permintaan yang bit 7-nya menyala (0x00 → 0x80). */
+    /** The controller echoes the request Cmd with bit 7 set (0x00 becomes 0x80). */
     private const val CMD_ECHO_MASK = 0x7F
 
     // ── Ping response ──
+    /** Length of the ASCII firmware-version field in a Ping reply. */
     private const val FIRMWARE_VERSION_SIZE = 8
 
-    // ── Dir block response ──
-    // LastBlockFlag(1) + DirOffset(2) + FileNum(2)
+    /** Directory-block header: LastBlockFlag(1) + DirOffset(2) + FileNum(2). */
     private const val DIR_BLOCK_HEADER_SIZE = SIZE_BYTE + SIZE_INT16 + SIZE_INT16
 
-    /** FileName(4) + FileType(1) + FileLen(4) + CRC(4) */
+    /** One directory entry: FileName(4) + FileType(1) + FileLen(4) + CRC(4). */
     private const val DIR_FILE_INFO_SIZE = FILE_NAME_SIZE + SIZE_BYTE + SIZE_INT32 + CRC32_SIZE
 
-    // ── MemVolume response: Total(4) + Available(4) ──
+    /** GetMemVolume payload: Total(4) + Available(4). */
     private const val MEM_VOLUME_SIZE = SIZE_INT32 + SIZE_INT32
 
     // ── Frame wrapper ──
-    /** Minimal dua A5 berturut-turut dianggap awal frame / format baru. */
+    /** At least this many consecutive `A5` bytes count as a frame start in the new format. */
     private const val MIN_PREAMBLE_COUNT = 2
 
-    /** Format lama: SOF(1) + DataLen(2) sebelum payload. */
+    /** Legacy format header: SOF(1) + DataLen(2) before the payload. */
     private const val LEGACY_HEADER_SIZE = 3
 
-    /** Radix heksadesimal untuk pesan galat. */
+    /** Radix used when an error message prints a command id in hexadecimal. */
     private const val HEX_RADIX = 16
 
     // ── Log ──
+    /** Leading body bytes included in the parse log. */
     private const val LOG_BODY_PREVIEW_BYTES = 20
+
+    /** Leading response-data bytes included in the parse log. */
     private const val LOG_DATA_PREVIEW_BYTES = 30
 
     /**
-     * True bila buffer sudah berisi awal frame (minimal dua A5 berturut-turut).
-     * Byte sampah sebelum preamble tidak dihitung.
+     * True when [data] already contains a frame start: at least two consecutive `A5` bytes.
+     *
+     * Junk bytes before the preamble do not count as a start by themselves.
      */
     fun hasFrameStart(data: ByteArray): Boolean {
         for (i in 0 until data.size - 1) {
@@ -134,8 +157,10 @@ internal object Bx5ResponseParser {
     }
 
     /**
-     * True bila buffer (masih dalam bentuk wrapped+escaped, dari serial)
-     * sudah berisi satu frame utuh berdasarkan BodyLen di envelope.
+     * True when [data] already holds one complete frame.
+     *
+     * [data] is still wrapped and escaped, as read from the serial port. Completeness
+     * is decided from BodyLen in the unescaped envelope.
      */
     fun isCompleteFrame(data: ByteArray): Boolean {
         if (data.isEmpty()) return false
@@ -504,7 +529,7 @@ internal object Bx5ResponseParser {
     // ─────────────────────────────────────────────────────────────────────────
 
     /**
-     * Strip frame wrapper (preamble + trailer) dari response.
+     * Strip the frame wrapper (preamble and trailer) from a response.
      *
      * Handles both formats:
      * - New (correct): [A5×8] [escaped_payload] [5A 5A]
@@ -557,14 +582,18 @@ internal object Bx5ResponseParser {
     // LE read helpers (safe, bounds-checked)
     // ─────────────────────────────────────────────────────────────────────────
 
+    /** Read an unsigned 16-bit little-endian integer at [offset]. */
     internal fun readInt16LE(bytes: ByteArray, offset: Int): Int = Bx5ByteUtils.readShortLE(bytes, offset)
 
+    /** Read a 32-bit little-endian integer at [offset]. */
     internal fun readInt32LE(bytes: ByteArray, offset: Int): Int = Bx5ByteUtils.readIntLE(bytes, offset)
 
+    /** Read one unsigned byte, or 0 when [offset] is past the end of [data]. */
     private fun readSafeByte(data: ByteArray, offset: Int): Int {
         return if (offset < data.size) data[offset].toInt() and BYTE_MASK else 0
     }
 
+    /** Read an unsigned 16-bit little-endian integer, or 0 when the field does not fit. */
     private fun readSafe16LE(data: ByteArray, offset: Int): Int {
         return if (offset + SIZE_INT16 <= data.size) readInt16LE(data, offset) else 0
     }

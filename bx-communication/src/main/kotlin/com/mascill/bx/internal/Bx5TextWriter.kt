@@ -8,20 +8,39 @@ import com.mascill.bx.protocol.frame.Bx5FrameBuilder
 import com.mascill.bx.protocol.content.Bx5BitmapRenderer
 import com.mascill.bx.protocol.content.Bx5ProgramFile
 
+/** Logcat tag for turning a payload into a program file. */
 private const val TAG = BX5_DEBUG_TAG
 
-/** Jumlah byte awal program file yang ikut dicatat di log. */
+/** Number of leading program-file bytes included in the log. */
 private const val PROGRAM_FILE_PREVIEW_BYTES = 64
 
-/** Payload tidak punya teks untuk BTID screen ini. Screen dilewati, bukan gagal. */
+/**
+ * The payload has no text for this screen's BTID.
+ *
+ * The screen is skipped. This is not a transfer failure.
+ */
 internal class NoMatchingText : Exception()
 
-/** Mengubah payload teks jadi program file untuk satu screen, lalu menulisnya. */
+/**
+ * Turns a text payload into a program file for one screen, then writes it.
+ *
+ * @param executor command sender used for status lines during the write
+ * @param fileTransfer transfer started after the program file is built
+ */
 internal class Bx5TextWriter(
     private val executor: Bx5CommandExecutor,
     private val fileTransfer: Bx5FileTransfer,
 ) {
 
+    /**
+     * Build and transfer the program file for [screenConfig].
+     *
+     * [sections] chooses the payload section from the screen BTID. An unknown BTID,
+     * or a section with no text, returns [NoMatchingText]. Any other failure is a
+     * transfer error.
+     *
+     * @param builder frame builder. The caller sets the destination address first.
+     */
     suspend fun write(
         builder: Bx5FrameBuilder,
         screenConfig: Bx5ScreenConfig,
@@ -50,7 +69,7 @@ internal class Bx5TextWriter(
                 "  addr=${screenConfig.controllerAddress}")
             Log.i(TAG, "└─────────────────────────────────────────────────")
 
-            // BTID diisi per screen di kartu config. Bagian teks dipilih preset yang dikirim app.
+            // Each screen card sets its own BTID. The app preset chooses which text section that BTID maps to.
             val screenId = screenConfig.controllerAddress
             val btid = screenConfig.btid.trim()
             val section = sections.section(payload, btid)
@@ -80,7 +99,7 @@ internal class Bx5TextWriter(
                 return Result.failure(NoMatchingText())
             }
 
-            // 1 area (teks tunggal) atau 2 area (statis kiri + berjalan kanan), seperti TJBX
+            // One area (a single text) or two areas (static on the left, scrolling on the right), as TJBX does.
             Log.d(TAG, "Generating program file for ${areas.size} area(s)...")
             val programFile = Bx5ProgramFile.generateProgramFile(
                 areas = areas,
@@ -98,9 +117,9 @@ internal class Bx5TextWriter(
             executor.emitStatus("Program file: ${programFile.fileName} (${programFile.data.size} B)" +
                 "  bitmap=${programFile.bitmapWidth}x${programFile.bitmapHeight}")
 
-            // Execute WriteProgram flow (sesuai log TJBX.exe real)
-            // Flow: SFT → RDB → GMV → SWF → WFB → EFT
-            // ProgramLock(UNLOCK) dipanggil di sendText, sekali per screen yang online
+            // WriteProgram flow from a real TJBX.exe log:
+            // SFT → RDB → GMV → SWF → WFB → EFT
+            // sendText already called ProgramLock(UNLOCK) once for each online screen.
             Log.i(TAG, "Starting transfer flow: SFT → RDB → GMV → SWF → WFB → EFT")
             fileTransfer.transferProgramFile(builder, programFile)
                 .onFailure {

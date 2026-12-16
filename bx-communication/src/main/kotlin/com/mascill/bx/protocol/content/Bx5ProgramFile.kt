@@ -20,15 +20,16 @@ import com.mascill.bx.protocol.frame.FrameBuilder
 import com.mascill.bx.protocol.programFileName
 
 /**
- * BX-5 Program File generator.
+ * BX-5 program file generator.
  *
- * Port dari: https://github.com/chairoel/rebuild-tjbx/blob/master/TJBX/Screen/BxProgramFile.cs → `GenerateBxProgramFile`
+ * Port of https://github.com/chairoel/rebuild-tjbx/blob/master/TJBX/Screen/BxProgramFile.cs
+ * `GenerateBxProgramFile`.
  *
- * Layout file (semua integer little-endian):
+ * File layout (every integer is little-endian):
  * ```
- * Offset  Size  Isi
+ * Offset  Size  Content
  * 0       1     0x00
- * 1       4     Nama file, ASCII, zero-padded (mis. "P000")
+ * 1       4     File name, ASCII, zero-padded (for example "P000")
  * 5       1     0x00
  * 6       1     0x00
  * 7       1     0x01
@@ -43,41 +44,47 @@ import com.mascill.bx.protocol.programFileName
  * 19      1     0x00
  * 20      1     0x00
  * 21      1     0x00
- * 22      1     Jumlah area
- * ─── 23 byte header ───
- * per area:  4 byte AreaLen + area data ([BxTextCaptionArea.data])
- * akhir:     4 byte CRC-32 atas SEMUA byte sebelumnya
+ * 22      1     Area count
+ * ─── 23-byte header ───
+ * each area: 4-byte AreaLen + area bytes ([BxTextCaptionArea.data])
+ * trailer:   4-byte CRC-32 over EVERY preceding byte
  * ```
  *
- * Catatan: isi byte header tidak diberi nama di sumber C#; dipertahankan persis.
+ * The header bytes are unnamed in the C# source and are kept byte for byte.
  */
 internal object Bx5ProgramFile {
 
+    /** Logcat tag for program-file generation. */
     private const val TAG = "Bx5ProgFile"
 
-    /** Panjang header program (sebelum area). */
+    /** Length of the program header, before the areas. */
     const val HEADER_SIZE = 23
 
-    /** Jumlah area terbanyak yang muat di field jumlah area (1 byte). */
+    /** Most areas that fit in the 1-byte area-count field. */
     private const val MAX_AREA_COUNT = BYTE_MASK
 
-    /** Layout satu area teks dan dua area teks (statis + berjalan). */
+    /** One text area, as wide as the screen. */
     private const val SINGLE_AREA = 1
+
+    /** Two text areas: static on the left, scrolling on the right. */
     private const val DOUBLE_AREA = 2
 
-    /** Pola uji: garis horizontal berulang tiap [TEST_PATTERN_PERIOD] baris, [TEST_PATTERN_LIT_ROWS] baris menyala. */
+    /** Rows per repeat of the test-pattern stripe. */
     private const val TEST_PATTERN_PERIOD = 4
+
+    /** Lit rows at the start of each [TEST_PATTERN_PERIOD]. */
     private const val TEST_PATTERN_LIT_ROWS = 2
 
-    /** Kecepatan area pada program uji (statis, jadi tidak berpengaruh). */
+    /** Area speed in the test program. The area is static, so this has no effect. */
     private const val TEST_PATTERN_SPEED = 1
 
-    /** Warna garis pada program uji. */
+    /** Stripe color in the test program. */
     private val TEST_PATTERN_ON = TextColor.YELLOW.argb
 
     /**
-     * Byte header offset 5..21 (setelah nama file, sebelum jumlah area).
-     * Tidak diberi nama di sumber C#; dipertahankan persis.
+     * Header bytes at offset 5..21, after the file name and before the area count.
+     *
+     * Unnamed in the C# source and kept byte for byte.
      */
     private val HEADER_AFTER_NAME = byteArrayOf(
         0x00, 0x00, 0x01, 0x00, 0x00, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(),
@@ -85,10 +92,13 @@ internal object Bx5ProgramFile {
     )
 
     /**
-     * Bangun program file dari daftar area.
+     * Build a program file from a list of areas.
      *
-     * @param name Nama program, maksimal 4 karakter ASCII (mis. "P000")
-     * @param areas Data area dari [BxTextCaptionArea.data]
+     * Appends a CRC-32 over every byte written before it.
+     *
+     * @param name program name, at most 4 ASCII characters (for example "P000")
+     * @param areas area bytes from [BxTextCaptionArea.data]
+     * @return the complete program file, including the trailing CRC-32
      */
     fun build(name: String, areas: List<ByteArray>): ByteArray {
         require(areas.size in 0..MAX_AREA_COUNT) { "Area count ${areas.size} out of range" }
@@ -106,13 +116,15 @@ internal object Bx5ProgramFile {
     }
 
     /**
-     * Generate program file dari satu area teks (seperti `Program.cs` dengan 1 teks).
+     * Generate a program file from one text area, as `Program.cs` does for one text.
      *
-     * @param areaConfig Konfigurasi teks
-     * @param screenWidth Lebar layar fisik
-     * @param screenHeight Tinggi layar fisik
-     * @param colorType 1=Mono, 2=RG, 3=RGB565
-     * @param programIndex Indeks program, menjadi nama `P000`, `P001`, ...
+     * The area covers the whole screen.
+     *
+     * @param areaConfig text configuration
+     * @param screenWidth physical screen width in pixels
+     * @param screenHeight physical screen height in pixels
+     * @param colorType 1 = mono, 2 = RG, 3 = RGB565
+     * @param programIndex program index, encoded as `P000`, `P001`, and so on
      */
     fun generateProgramFile(
         areaConfig: TextCaptionArea,
@@ -154,19 +166,25 @@ internal object Bx5ProgramFile {
         )
     }
 
-    /** Posisi horizontal dan lebar satu area pada layar. */
+    /**
+     * Horizontal position and width of one area on the screen.
+     *
+     * @property x left edge in pixels
+     * @property width area width in pixels
+     */
     data class AreaLayout(val x: Int, val width: Int)
 
     /**
-     * Tata letak area, port dari
+     * Lay out areas. Port of
      * https://github.com/chairoel/rebuild-tjbx/blob/master/TJBX/Program.cs.
      *
-     * - 1 teks: satu area selebar layar.
-     * - 2 teks: area kiri (statis) selebar `8 * ceil(lebarTeksPertama / 8)`, area kanan
-     *   (bergerak) mengisi sisa layar.
+     * - 1 text: one area as wide as the screen.
+     * - 2 texts: the left (static) area is `8 * ceil(firstTextWidth / 8)` wide, and the
+     *   right (scrolling) area fills the rest of the screen.
      *
-     * @param textWidths lebar teks tiap area dalam piksel (hanya [0] yang dipakai untuk 2 area)
-     * @throws IllegalArgumentException jumlah teks bukan 1 atau 2, atau area statis tidak muat
+     * @param textWidths text width of each area in pixels. Only index 0 is used for two areas.
+     * @param screenWidth physical screen width in pixels
+     * @throws IllegalArgumentException when the text count is not 1 or 2, or the static area does not fit
      */
     fun layoutAreas(textWidths: List<Int>, screenWidth: Int): List<AreaLayout> {
         return when (textWidths.size) {
@@ -183,11 +201,16 @@ internal object Bx5ProgramFile {
     }
 
     /**
-     * Generate satu program file berisi 1 atau 2 area teks, seperti `Program.cs`:
-     * dua teks menjadi area statis di kiri dan area bergerak di kanan.
+     * Generate one program file with 1 or 2 text areas, as `Program.cs` does.
      *
-     * @param measureTextWidth mengukur lebar teks (piksel) pada ukuran font tertentu;
-     *        dipakai hanya untuk menentukan lebar area statis
+     * Two texts become a static area on the left and a scrolling area on the right.
+     *
+     * @param areas text areas, left to right
+     * @param screenWidth physical screen width in pixels
+     * @param screenHeight physical screen height in pixels
+     * @param colorType 1 = mono, 2 = RG, 3 = RGB565
+     * @param programIndex program index, encoded as `P000`, `P001`, and so on
+     * @param measureTextWidth text width in pixels at a font size. Used only to size the static area.
      */
     fun generateProgramFile(
         areas: List<TextCaptionArea>,
@@ -232,7 +255,11 @@ internal object Bx5ProgramFile {
         )
     }
 
-    /** Generate beberapa program file, satu per area. */
+    /**
+     * Generate one program file per area.
+     *
+     * Each file uses the whole screen and is named from the area index (`P000`, `P001`, ...).
+     */
     fun generateProgramFiles(
         areas: List<TextCaptionArea>,
         screenWidth: Int,
@@ -245,7 +272,9 @@ internal object Bx5ProgramFile {
     }
 
     /**
-     * Program uji: garis horizontal (2 baris menyala, 2 baris mati), satu page.
+     * Test program: horizontal stripes, 2 rows lit and 2 rows off, on a single page.
+     *
+     * The area is static and covers the whole screen. The file name is `P000`.
      */
     fun generateTestPattern(
         screenWidth: Int,
@@ -275,11 +304,19 @@ internal object Bx5ProgramFile {
         )
     }
 
+    /** `P` plus a 3-digit [index]. Delegates to [programFileName]. */
     private fun programName(index: Int): String = programFileName(index)
 }
 
 /**
- * Configuration for a text caption area.
+ * Configuration for one text caption area.
+ *
+ * @property text caption text
+ * @property textColor opaque ARGB color drawn before encoding
+ * @property fontSize font size in pixels
+ * @property displayMode [com.mascill.bx.protocol.DISPLAY_MODE_STATIC] or
+ *   [com.mascill.bx.protocol.DISPLAY_MODE_SCROLL_LEFT]
+ * @property scrollSpeed scroll speed stored in the page header
  */
 internal data class TextCaptionArea(
     val text: String,
@@ -289,18 +326,24 @@ internal data class TextCaptionArea(
     val scrollSpeed: Int = DEFAULT_SCROLL_SPEED,
 )
 
-/** Ukuran font bawaan area teks. */
+/** Default font size for a text area, in pixels. */
 private const val DEFAULT_CAPTION_FONT_SIZE = 12
 
 /**
- * Generated program file data.
+ * A generated program file, ready to transfer.
+ *
+ * @property fileName controller file name, 4 ASCII characters
+ * @property data complete program file, including the trailing CRC-32
+ * @property bitmapWidth rendered bitmap width in pixels
+ * @property bitmapHeight rendered bitmap height in pixels
+ * @property fileType file type written to the controller. A program file is always
+ *   [FileType.PROGRAM] (C# `BxProgramFile.Type`).
  */
 internal data class ProgramFileData(
     val fileName: String,
     val data: ByteArray,
     val bitmapWidth: Int,
     val bitmapHeight: Int,
-    /** Tipe file saat ditulis ke controller. Program file selalu [FileType.PROGRAM] (C# `BxProgramFile.Type`). */
     val fileType: FileType = FileType.PROGRAM,
 ) {
     override fun equals(other: Any?): Boolean {

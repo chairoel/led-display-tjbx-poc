@@ -7,13 +7,13 @@ import com.mascill.bx.protocol.SIZE_INT32
 import com.mascill.bx.protocol.frame.FrameBuilder
 
 /**
- * Satu area teks di dalam program file BX-5.
+ * One text area inside a BX-5 program file.
  *
- * Port dari: https://github.com/chairoel/rebuild-tjbx/blob/master/TJBX/Screen/BxTextCaptionArea.cs
+ * Port of https://github.com/chairoel/rebuild-tjbx/blob/master/TJBX/Screen/BxTextCaptionArea.cs.
  *
- * Layout [data]:
+ * Layout of [data]:
  * ```
- * Area header (12 byte)
+ * Area header (12 bytes)
  *   0      1  0x00
  *   1      2  X (LE)
  *   3      2  Y (LE)
@@ -21,9 +21,9 @@ import com.mascill.bx.protocol.frame.FrameBuilder
  *   7      2  Height (LE)
  *   9      1  0x00
  *   10     2  PageCount (LE)
- * Per page (diulang PageCount kali)
- *   4  PageLen (LE) = panjang page header + bitmap
- *   Page header (13 byte)
+ * Each page, repeated PageCount times
+ *   4  PageLen (LE) = page-header length + bitmap length
+ *   Page header (13 bytes)
  *     0   1  0x00
  *     1   1  DisplayMode
  *     2   1  0x00
@@ -32,30 +32,41 @@ import com.mascill.bx.protocol.frame.FrameBuilder
  *     6   1  0x01
  *     7   2  BitmapLen (LE)
  *     9   4  0x00000000
- *   BitmapLen byte bitmap (hasil Bx5ColorEncoder)
+ *   BitmapLen bytes of bitmap (output of Bx5ColorEncoder)
  * ```
  *
- * Teks lebih lebar dari area dipotong menjadi beberapa page selebar area.
+ * Text wider than the area is split into pages, each as wide as the area.
+ *
+ * @property data area bytes ready to insert into a program file
+ * @property pageCount number of pages the text was split into
  */
 internal class BxTextCaptionArea private constructor(
-    /** Byte area siap dimasukkan ke program file. */
     val data: ByteArray,
-    /** Jumlah page hasil potongan teks. */
     val pageCount: Int,
 ) {
 
     companion object {
-        /** Panjang header satu page (tanpa bitmap). */
+        /** Length of one page header, excluding the bitmap. */
         const val PAGE_HEADER_SIZE = 13
 
-        /** Field yang selalu bernilai 0 di akhir page header (offset 9, 4 byte). */
+        /** Reserved field at the end of the page header. Offset 9, always four zero bytes. */
         private const val PAGE_HEADER_RESERVED_SIZE = 4
 
-        /** Byte tetap 0x01 di offset 6 page header. */
+        /** Fixed byte `0x01` at offset 6 of the page header. */
         private const val PAGE_HEADER_FIXED_FLAG = 1
 
         /**
-         * Render [text] lalu bangun area (setara konstruktor C#).
+         * Render [text] and build the area. Equivalent to the C# constructor.
+         *
+         * @param x left edge of the area, in pixels
+         * @param y top edge of the area, in pixels. Also passed through to vertical centering.
+         * @param width area width in pixels. Text wider than this is split into pages.
+         * @param height area height in pixels
+         * @param colorType 1 = mono, 2 = RG, 3 = RGB565
+         * @param fontColor opaque ARGB color
+         * @param fontSize font size in pixels
+         * @param displayMode page display mode
+         * @param speed scroll speed stored in every page header
          */
         fun create(
             x: Int,
@@ -87,8 +98,15 @@ internal class BxTextCaptionArea private constructor(
         }
 
         /**
-         * Bangun area dari page yang sudah dirender (ARGB, [width] × [height], row-major).
-         * Tanpa dependensi Android sehingga bisa diuji byte-per-byte di JVM.
+         * Build an area from pages that are already rendered.
+         *
+         * Each page is ARGB, [width] by [height], row-major. This has no Android
+         * dependency, so the bytes can be compared on the JVM.
+         *
+         * @param pages one pixel array per page
+         * @param colorType 1 = mono, 2 = RG, 3 = RGB565
+         * @param displayMode page display mode
+         * @param speed scroll speed stored in every page header
          */
         fun fromPages(
             x: Int,

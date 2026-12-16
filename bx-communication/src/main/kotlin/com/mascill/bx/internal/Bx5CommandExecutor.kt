@@ -10,23 +10,36 @@ import com.mascill.bx.protocol.response.Bx5ResponseParser
 import com.mascill.bx.protocol.response.ErrorType
 import com.mascill.bx.protocol.response.ParsedResponse
 
+/** Logcat tag for one command exchange. */
 private const val TAG = BX5_DEBUG_TAG
 
-/** Jumlah byte frame / jawaban mentah yang ikut dicatat di log. */
+/** Number of raw frame or reply bytes included in the log. */
 private const val LOG_PREVIEW_BYTES = 80
 
-/** Jumlah byte jawaban ter-unescape yang ikut dicatat di log. */
+/** Number of unescaped reply bytes included in the log. */
 private const val LOG_UNESCAPED_PREVIEW_BYTES = 60
 
 /**
- * Mengirim satu perintah BX-5 lewat [BxTransport], lalu mem-parse jawabannya.
- * Dipakai bersama oleh sesi, transfer file, dan penulisan teks.
+ * Sends one BX-5 command through [BxTransport] and parses the reply.
+ *
+ * Shared by the session, the file transfer, and the text writer.
+ *
+ * @param transport serial path
+ * @param commandTimeoutMs wait limit for one reply, in milliseconds
  */
 internal class Bx5CommandExecutor(
     private val transport: BxTransport,
     private val commandTimeoutMs: Long = DEFAULT_COMMAND_TIMEOUT_MS,
 ) {
 
+    /**
+     * Build a frame for [commandBody], send it, and return the raw reply.
+     *
+     * Does not parse the reply. [sendCommand] does that.
+     *
+     * @param builder frame builder for the current controller address
+     * @param commandBody command body from [Bx5Commands], without the envelope
+     */
     suspend fun exchange(
         builder: Bx5FrameBuilder,
         commandBody: ByteArray,
@@ -65,6 +78,7 @@ internal class Bx5CommandExecutor(
         return result
     }
 
+    /** One-line description of [parsed], for logs and the status tab. */
     fun describe(parsed: ParsedResponse): String = when (parsed) {
         is ParsedResponse.Ack -> "ACK"
         is ParsedResponse.AckWithData -> "ACK+${parsed.data.size}B"
@@ -78,6 +92,17 @@ internal class Bx5CommandExecutor(
         is ParsedResponse.Error -> parsed.message
     }
 
+    /**
+     * Send one command and parse the reply.
+     *
+     * ACK, ping, memory volume, directory size, and directory block replies succeed.
+     * [ErrorType.FILE_NOT_EXIST] also succeeds, because delete treats that NACK as
+     * "already gone". Any other NACK, CRC error, or parse error fails with
+     * [Bx5ProtocolException]. A missing reply is returned as the transport failure.
+     *
+     * @param builder frame builder for the current controller address
+     * @param commandBody command body from [Bx5Commands], without the envelope
+     */
     suspend fun sendCommand(
         builder: Bx5FrameBuilder,
         commandBody: ByteArray,
@@ -145,10 +170,12 @@ internal class Bx5CommandExecutor(
         }
     }
 
+    /** Forward a protocol-level status line to [BxTransport.emitStatus]. */
     fun emitStatus(message: String) {
         transport.emitStatus(message)
     }
 
+    /** Forward a protocol-level error line to [BxTransport.emitError]. */
     fun emitError(message: String) {
         transport.emitError(message)
     }

@@ -8,56 +8,72 @@ import com.mascill.bx.protocol.COLOR_TYPE_RG
 import com.mascill.bx.protocol.COLOR_TYPE_RGB565
 
 /**
- * Color encoder for BX-5 LED display.
+ * Color encoder for a BX-5 LED panel.
  *
- * Port dari: https://github.com/chairoel/rebuild-tjbx/blob/master/TJBX/Screen/BxUtility.cs
- *   - EncodeColorR   (ColorType 1, monochrome)
- *   - EncodeColorRG  (ColorType 2, dual color)
- *   - EncodeColor565 (ColorType 3, RGB565)
+ * Port of https://github.com/chairoel/rebuild-tjbx/blob/master/TJBX/Screen/BxUtility.cs:
+ * - `EncodeColorR` for color type 1, monochrome
+ * - `EncodeColorRG` for color type 2, dual color
+ * - `EncodeColor565` for color type 3, RGB565
  *
- * PENTING — bit logic INVERTED untuk ColorType 1 dan 2:
- *   - Mono : bit = 1 jika (R < 127 && G < 127)  → piksel gelap = bit 1
- *   - RG   : bit = 1 jika channel < 127          → piksel gelap = bit 1
- * Renderer menggambar teks berwarna di atas latar HITAM, jadi latar menjadi bit 1
- * dan piksel teks menjadi bit 0. Channel B diabaikan pada Mono.
+ * Bit polarity is inverted for color types 1 and 2:
+ * - Mono: bit = 1 when red < 127 and green < 127, so a dark pixel is bit 1
+ * - RG: bit = 1 when that channel < 127, so a dark channel is bit 1
  *
- * Semua fungsi inti bekerja pada array ARGB ([IntArray], row-major) supaya bisa
- * diuji di JVM tanpa Android; overload [Bitmap] hanya membungkusnya.
+ * The renderer draws colored text on a black background, so the background becomes
+ * bit 1 and text pixels become bit 0. Mono ignores the blue channel.
  *
- * `targetX` = posisi X area di layar. C# menggeser gambar sebesar `targetX % 8`
- * piksel ke kanan agar kolom area sejajar dengan batas byte di layar; kolom
- * padding (kiri dan kanan) bernilai piksel 0 (transparan) → bit 1 pada Mono/RG.
+ * The core functions take an ARGB [IntArray] in row-major order, so they can be
+ * tested on the JVM without Android. The [android.graphics.Bitmap] overloads only
+ * unwrap the bitmap into that array.
  *
- * Konstanta tipe warna ([COLOR_TYPE_MONO], [COLOR_TYPE_RG], [COLOR_TYPE_RGB565])
- * ada di BxProtocolConstants.kt karena konfigurasi screen memakainya juga.
+ * `targetX` is the area's X position on the screen. C# shifts the image right by
+ * `targetX % 8` pixels so area columns line up with byte boundaries. Padding
+ * columns, on the left and on the right, are pixel 0 (transparent), which is bit 1
+ * for mono and RG.
+ *
+ * The color-type constants [COLOR_TYPE_MONO], [COLOR_TYPE_RG], and [COLOR_TYPE_RGB565]
+ * live in `BxProtocolConstants.kt` because screen configuration uses them too.
  */
 internal object Bx5ColorEncoder {
 
-    /** Ambang dari BxUtility.cs: `(R >= 127) | (G >= 127)` → ON. */
+    /** Channel threshold from `BxUtility.cs`. `(R >= 127) or (G >= 127)` means the pixel is on. */
     private const val CHANNEL_THRESHOLD = 127
 
-    /** Geser bit channel pada ARGB. */
+    /** Bit shift of the red channel in an ARGB int. */
     private const val RED_SHIFT = 16
+
+    /** Bit shift of the green channel in an ARGB int. */
     private const val GREEN_SHIFT = 8
 
-    /** Jumlah byte per grup 8 piksel pada RG: satu byte merah + satu byte hijau. */
+    /** Bytes written for each group of 8 pixels in RG: one red byte and one green byte. */
     private const val RG_PLANES = 2
 
-    /** RGB565: 2 byte per piksel. */
+    /** Bytes per pixel in RGB565. */
     private const val RGB565_BYTES_PER_PIXEL = 2
 
-    /** RGB565: topeng dan geser tiap channel (R5 G6 B5). */
+    /** Mask for the 5-bit red channel. The low 3 bits of the 8-bit channel are dropped. */
     private const val RGB565_RED_MASK = 0xF8
+
+    /** Mask for the 6-bit green channel. The low 2 bits of the 8-bit channel are dropped. */
     private const val RGB565_GREEN_MASK = 0xFC
+
+    /** Mask for the 5-bit blue channel. The low 3 bits of the 8-bit channel are dropped. */
     private const val RGB565_BLUE_MASK = 0xF8
+
+    /** Left shift that places red in the high byte of an RGB565 value. */
     private const val RGB565_RED_SHIFT_LEFT = 8
+
+    /** Left shift that places green in an RGB565 value. */
     private const val RGB565_GREEN_SHIFT_LEFT = 3
+
+    /** Right shift that places blue in the low bits of an RGB565 value. */
     private const val RGB565_BLUE_SHIFT_RIGHT = 3
 
     /**
-     * Encode bitmap to LED pixel data based on color type.
+     * Encode [bitmap] to LED pixel data for [colorType].
      *
-     * @throws IllegalArgumentException jika [colorType] bukan 1, 2, atau 3
+     * @param targetX area X on the screen. Mono and RG pad to a byte boundary from this column.
+     * @throws IllegalArgumentException when [colorType] is not 1, 2, or 3
      */
     fun encode(bitmap: Bitmap, colorType: Int, targetX: Int = 0): ByteArray {
         val pixels = IntArray(bitmap.width * bitmap.height)
@@ -65,7 +81,13 @@ internal object Bx5ColorEncoder {
         return encode(pixels, bitmap.width, bitmap.height, colorType, targetX)
     }
 
-    /** Encode ARGB pixel array ([width] × [height], row-major). */
+    /**
+     * Encode an ARGB pixel array.
+     *
+     * [pixels] is [width] by [height], row-major. [targetX] is ignored for RGB565.
+     *
+     * @throws IllegalArgumentException when [colorType] is not 1, 2, or 3
+     */
     fun encode(pixels: IntArray, width: Int, height: Int, colorType: Int, targetX: Int = 0): ByteArray =
         when (colorType) {
             COLOR_TYPE_MONO -> encodeColorR(pixels, width, height, targetX)
@@ -74,20 +96,23 @@ internal object Bx5ColorEncoder {
             else -> throw IllegalArgumentException("Unsupported colorType=$colorType")
         }
 
+    /** Encode [bitmap] as monochrome, color type 1. */
     fun encodeColorR(bitmap: Bitmap, targetX: Int = 0): ByteArray =
         encode(bitmap, COLOR_TYPE_MONO, targetX)
 
+    /** Encode [bitmap] as dual-color red/green, color type 2. */
     fun encodeColorRG(bitmap: Bitmap, targetX: Int = 0): ByteArray =
         encode(bitmap, COLOR_TYPE_RG, targetX)
 
+    /** Encode [bitmap] as RGB565, color type 3. RGB565 does not shift by a target column. */
     fun encodeColor565(bitmap: Bitmap): ByteArray =
         encode(bitmap, COLOR_TYPE_RGB565)
 
     /**
      * Monochrome (ColorType=1). Port `BxUtility.EncodeColorR`.
      *
-     * bit = 1 jika NOT (R >= 127 || G >= 127); MSB = piksel paling kiri.
-     * Output = ceil((width + targetX % 8) / 8) * height byte.
+     * A bit is 1 when NOT (R >= 127 or G >= 127). The most significant bit is the leftmost pixel.
+     * Output size is `ceil((width + targetX % 8) / 8) * height` bytes.
      */
     fun encodeColorR(pixels: IntArray, width: Int, height: Int, targetX: Int = 0): ByteArray {
         val shift = targetX % BITS_PER_BYTE
@@ -115,9 +140,9 @@ internal object Bx5ColorEncoder {
     /**
      * Dual color (ColorType=2). Port `BxUtility.EncodeColorRG`.
      *
-     * Per grup 8 piksel dihasilkan 2 byte BERURUTAN (bukan dua layer terpisah):
-     * `[red byte][green byte]`. bit = 1 jika channel < 127 (inverted).
-     * Output = 2 * ceil((width + targetX % 8) / 8) * height byte.
+     * Each group of 8 pixels produces 2 consecutive bytes, not two separate planes:
+     * `[red byte][green byte]`. A bit is 1 when that channel is below 127.
+     * Output size is `2 * ceil((width + targetX % 8) / 8) * height` bytes.
      */
     fun encodeColorRG(pixels: IntArray, width: Int, height: Int, targetX: Int = 0): ByteArray {
         val shift = targetX % BITS_PER_BYTE
@@ -147,7 +172,7 @@ internal object Bx5ColorEncoder {
     /**
      * RGB565 (ColorType=3). Port `BxUtility.EncodeColor565`.
      *
-     * 2 byte per piksel, little-endian (low byte dulu). Tidak di-invert.
+     * Two bytes per pixel, little-endian (low byte first). The bits are not inverted.
      */
     fun encodeColor565(pixels: IntArray, width: Int, height: Int): ByteArray {
         val result = ByteArray(width * RGB565_BYTES_PER_PIXEL * height)
@@ -188,21 +213,30 @@ internal object Bx5ColorEncoder {
         }
     }
 
-    /** Jumlah byte untuk [bits] bit, dibulatkan ke atas. */
+    /** Number of bytes needed for [bits] bits, rounded up. */
     private fun bytesForBits(bits: Int): Int = (bits + BITS_PER_BYTE - 1) / BITS_PER_BYTE
 
+    /** Round [value] up to the next multiple of 8. */
     private fun alignToByte(value: Int): Int = bytesForBits(value) * BITS_PER_BYTE
 
-    /** Bit ke-[pixelInByte] dalam byte, MSB = piksel paling kiri. */
+    /** Bit for pixel [pixelInByte] inside one byte. The most significant bit is the leftmost pixel. */
     private fun pixelBit(pixelInByte: Int): Int = 1 shl (BITS_PER_BYTE - 1 - pixelInByte)
 
+    /** Red channel of [argb], in the range 0..255. */
     private fun red(argb: Int): Int = (argb shr RED_SHIFT) and BYTE_MASK
 
+    /** Green channel of [argb], in the range 0..255. */
     private fun green(argb: Int): Int = (argb shr GREEN_SHIFT) and BYTE_MASK
 
+    /** Blue channel of [argb], in the range 0..255. */
     private fun blue(argb: Int): Int = argb and BYTE_MASK
 
-    /** Piksel pada kanvas ter-pad (orig digeser [shift] ke kanan); di luar orig = 0. */
+    /**
+     * Pixel on the padded canvas.
+     *
+     * The source image is shifted [shift] pixels to the right. A column outside the
+     * source is pixel 0.
+     */
     private fun paddedPixel(pixels: IntArray, width: Int, height: Int, shift: Int, x: Int, y: Int): Int {
         val ox = x - shift
         return if (ox in 0 until width && y in 0 until height) pixels[y * width + ox] else 0

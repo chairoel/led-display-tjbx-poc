@@ -9,22 +9,32 @@ import com.mascill.bx.protocol.content.ProgramFileData
 import com.mascill.bx.protocol.response.ParsedResponse
 import kotlinx.coroutines.delay
 
+/** Logcat tag for file-transfer steps. */
 private const val TAG = BX5_DEBUG_TAG
 
-/** Batas aman loop ReadDirBlock bila controller tidak pernah kirim LastBlockFlag. */
+/** Safety cap for the ReadDirBlock loop when the controller never sends LastBlockFlag. */
 private const val MAX_DIR_BLOCKS = 32
 
-/** Block size for file transfer (should be less than FrameLenMax) */
+/** Block size for a file transfer. Kept below the protocol FrameLenMax. */
 private const val FILE_BLOCK_SIZE = 512
 
-/** Jumlah byte awal tiap blok WFB yang ikut dicatat di log. */
+/** Number of leading bytes of each WFB block included in the log. */
 private const val LOG_BLOCK_PREVIEW_BYTES = 8
 
-/** Menulis program file ke controller: SFT, SRD, RDB, GMV, SWF, WFB, EFT. */
+/**
+ * Writes a program file to the controller: SFT, SRD, RDB, GMV, SWF, WFB, EFT.
+ *
+ * @param executor sender used for every step of the transfer
+ */
 internal class Bx5FileTransfer(
     private val executor: Bx5CommandExecutor,
 ) {
 
+    /**
+     * Ask the controller for total and free memory.
+     *
+     * @return [ParsedResponse.MemVolume], or a failure when the reply is missing or unexpected
+     */
     private suspend fun getMemoryVolume(builder: Bx5FrameBuilder): Result<ParsedResponse.MemVolume> {
         return executor.sendCommand(builder, Bx5Commands.buildGetMemVolume()).mapCatching { parsed ->
             when (parsed) {
@@ -35,10 +45,16 @@ internal class Bx5FileTransfer(
     }
 
     /**
-     * Transfer program file ke controller.
+     * Transfer [programFile] to the controller.
      *
-     * Flow sesuai log TJBX.exe real (4 Nov 2026):
-     * SFT → RDB → GMV → SWF → WFB → EFT → write program success
+     * Flow from a real TJBX.exe log (4 Nov 2026):
+     * SFT → SRD → RDB → GMV → SWF → WFB → EFT.
+     *
+     * SFT, SWF, every WFB block, and EFT must succeed. SRD, RDB, and GMV abort the
+     * transfer only when the controller does not reply. GMV also aborts when free
+     * memory is smaller than the file.
+     *
+     * @param builder frame builder addressed to the target controller
      */
     suspend fun transferProgramFile(
         builder: Bx5FrameBuilder,
@@ -77,7 +93,7 @@ internal class Bx5FileTransfer(
             onSuccess = { Log.i(TAG, "✓ SRD OK: ${executor.describe(it)}") },
             onFailure = { Log.w(TAG, "⚠ SRD failed: ${it.message}") },
         )
-        // C# BxScreen.WriteProgram: SRD tanpa balasan -> throw. NACK tetap hanya peringatan.
+        // C# BxScreen.WriteProgram: SRD with no reply throws. A NACK stays a warning.
         rdbResult.exceptionOrNull()?.takeIf { it.isNoResponse() }?.let {
             Log.e(TAG, "✗ SRD no response — transfer dibatalkan")
             return Result.failure(it)
@@ -91,7 +107,7 @@ internal class Bx5FileTransfer(
             executor.emitStatus("RDB: ReadDirBlock offset=$dirOffset")
             val block = executor.sendCommand(builder, Bx5Commands.buildReadDirBlock(dirOffset))
                 .getOrElse {
-                    // C#: Deserialize array kosong -> exception -> WriteProgram batal.
+                    // C#: deserializing an empty array throws, and WriteProgram aborts.
                     if (it.isNoResponse()) {
                         Log.e(TAG, "✗ RDB no response — transfer dibatalkan")
                         return Result.failure(it)
@@ -125,7 +141,7 @@ internal class Bx5FileTransfer(
                 }
             },
             onFailure = {
-                // C#: GMV tanpa balasan -> Deserialize gagal -> WriteProgram batal.
+                // C#: GMV with no reply fails Deserialize, and WriteProgram aborts.
                 if (it.isNoResponse()) {
                     Log.e(TAG, "✗ GMV no response — transfer dibatalkan")
                     executor.emitStatus("GMV: no response — aborting")
@@ -138,8 +154,9 @@ internal class Bx5FileTransfer(
         delay(INTER_COMMAND_DELAY_MS)
 
         // Step 4: SWF — StartWriteFile (fileName 4B + fileType + fileLen + overwrite + CRC-32)
-        // C# BxProgramFile.CRC = 4 byte terakhir file. CRC-32 ulang atas seluruh file
-        // (termasuk CRC-nya sendiri) selalu 0 → controller NACK FILE_DOWNLOAD di blok terakhir.
+        // C# BxProgramFile.CRC is the last 4 bytes of the file. Recomputing CRC-32 over the
+        // whole file, including that CRC, is always 0, and the controller NACKs FILE_DOWNLOAD
+        // on the last block.
         val fileCrc = fileData.copyOfRange(fileLen - CRC32_SIZE, fileLen)
         Log.i(TAG, "▶ Step 4/6: SWF (StartWriteFile) file=$fileName len=$fileLen crc=${fileCrc.joinToString("") { "%02X".format(it) }}")
         executor.emitStatus("SWF: StartWriteFile file=$fileName len=$fileLen")

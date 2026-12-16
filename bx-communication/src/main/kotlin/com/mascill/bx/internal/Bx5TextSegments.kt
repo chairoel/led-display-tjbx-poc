@@ -7,24 +7,36 @@ import com.mascill.bx.protocol.content.Bx5ProgramFile
 import com.mascill.bx.protocol.content.TextCaptionArea
 
 /**
- * Mengubah satu bagian teks (statis + dinamis) menjadi area teks BX-5,
- * mengikuti Program.cs:
+ * Turns one text section (static plus dynamic) into BX-5 text areas.
+ *
+ * Follows `Program.cs`:
  * https://github.com/chairoel/rebuild-tjbx/blob/master/TJBX/Program.cs
  *
- * - teks statis **dan** dinamis ada → 2 area: statis (diam, `DISPLAY_MODE_STATIC`) di kiri,
- *   dinamis (berjalan, `DISPLAY_MODE_SCROLL_LEFT`) di kanan.
- * - hanya salah satu ada → 1 area berjalan selebar layar (sama dengan TJBX untuk satu segmen).
+ * - both static and dynamic text are present → 2 areas: static (still,
+ *   `DISPLAY_MODE_STATIC`) on the left, dynamic (scrolling, `DISPLAY_MODE_SCROLL_LEFT`)
+ *   on the right.
+ * - only one of them is present → 1 scrolling area as wide as the screen, matching
+ *   TJBX for a single segment.
+ * - the static text is too wide for a still area → both texts are joined into one
+ *   scrolling area.
  *
- * Bukti sniff TJBX (14 Des 2026): `1K|` statis (mode 1, x=0, lebar 32) dan
- * `Cibubur - Blok M` berjalan (mode 4, x=32, lebar 32) pada panel 64×16.
+ * TJBX sniff (14 Dec 2026): `1K|` static (mode 1, x=0, width 32) and
+ * `Cibubur - Blok M` scrolling (mode 4, x=32, width 32) on a 64×16 panel.
  *
- * Bagian mana yang dipakai sudah dipilih preset di app ([com.mascill.bx.BtidSections]).
- * Fungsi ini hanya menyusun area dari bagian yang diberikan.
+ * The app preset ([com.mascill.bx.BtidSections]) already chose which section this is.
+ * This object only lays out areas from the section it is given.
  */
 internal object Bx5TextSegments {
 
     /**
-     * @param measureTextWidth lebar teks dalam piksel; dipakai memeriksa apakah area statis muat
+     * Build caption areas for [section].
+     *
+     * Returns an empty list when the section is disabled or both texts are blank.
+     *
+     * @param screenWidth physical screen width, used to check that the static area fits
+     * @param fontSize caption font size in pixels
+     * @param scrollSpeed scroll speed copied onto each area
+     * @param measureTextWidth text width in pixels; used only to check the static area
      */
     fun fromPayload(
         section: SectionPayload,
@@ -40,6 +52,7 @@ internal object Bx5TextSegments {
         val staticColor = staticText?.let { section.staticColor.argb }
         val dynamicColor = dynamicText?.let { section.dynamicColor.argb }
 
+        /** One scrolling area. The screen width is applied later, when the program file is built. */
         fun scrolling(text: String, color: Int) = TextCaptionArea(
             text = text,
             textColor = color,
@@ -67,7 +80,7 @@ internal object Bx5TextSegments {
                 if (fits) {
                     listOf(staticArea, dynamicArea)
                 } else {
-                    // Teks statis terlalu lebar untuk area diam: gabung dan jalankan semuanya.
+                    // The static text is too wide for a still area: join both texts and scroll them.
                     listOf(scrolling("$staticText $dynamicText", staticColor))
                 }
             }

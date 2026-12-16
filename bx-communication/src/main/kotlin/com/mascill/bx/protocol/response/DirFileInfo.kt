@@ -4,11 +4,15 @@ import com.mascill.bx.protocol.HASH_PRIME
 import com.mascill.bx.protocol.command.FileType
 
 /**
- * File info entry from directory listing.
+ * One file entry from a controller directory listing.
+ *
+ * @property fileName file name, up to 4 ASCII characters
+ * @property fileType null when the type code from the controller is unknown
+ * @property fileLen file length in bytes
+ * @property crc CRC-32 stored with the directory entry
  */
 internal data class DirFileInfo(
     val fileName: String,
-    /** Null bila kode tipe dari controller tidak dikenal. */
     val fileType: FileType?,
     val fileLen: Int,
     val crc: ByteArray,

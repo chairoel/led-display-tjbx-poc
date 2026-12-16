@@ -8,7 +8,7 @@ import com.mascill.bx.protocol.HASH_PRIME
  * BX-5 Protocol Message Header (22 bytes).
  *
  * Ported from https://github.com/chairoel/rebuild-tjbx/blob/master/TJBX/Protocol/BxMessageHeader.cs
- * Constructor baris 198-210, Serialize() baris 212-229.
+ * Constructor at lines 198–210, `Serialize()` at lines 212–229.
  *
  * Layout:
  * Offset  Size  Field
@@ -26,7 +26,21 @@ import com.mascill.bx.protocol.HASH_PRIME
  * 14      1     EncryptionType
  * 15      1     RandomNumber
  * 16-21   6     Secret
- *                              Total: 22 byte
+ *                              Total: 22 bytes
+ *
+ * @property dstAddr destination address, 2 bytes little-endian
+ * @property srcAddr source address, 2 bytes little-endian
+ * @property protocolVer protocol version. BX-5 is 5.
+ * @property protocolType protocol type. BX-5 uses 0.
+ * @property deviceType controller family, 2 bytes little-endian
+ * @property phyType physical layer. [PHY_RS232] is 0.
+ * @property frmRsved1 reserved frame byte
+ * @property msgSeq message sequence. The specification fixes this at 10.
+ * @property frmRsved2 reserved frame byte
+ * @property frameLenMax maximum frame length. Only the low byte is written.
+ * @property encryptionType encryption type. The default is `0x96`.
+ * @property randomNumber per-message random byte, in the range 1..127
+ * @property secret 6-byte secret. Zeros when unused.
  */
 internal data class Bx5MessageHeader(
     val dstAddr: ByteArray = Bx5ByteUtils.toShortLE(DEFAULT_DST_ADDRESS),
@@ -100,39 +114,48 @@ internal data class Bx5MessageHeader(
         /** Header size: 22 bytes (not including BxMessage envelope) */
         const val HEADER_SIZE = 22
 
-        // Physical layer types
+        /** Physical layer: RS-232 or RS-485. Value `0x00`. */
         const val PHY_RS232 = 0x00
 
-        /** Alamat tujuan bawaan (bytes `FE FF`, LE). Dari BxMessageHeader.cs. */
+        /** Default destination address. Bytes `FE FF`, little-endian. From `BxMessageHeader.cs`. */
         private const val DEFAULT_DST_ADDRESS = 0xFFFE
 
-        /** Alamat asal bawaan. */
+        /** Default source address. */
         private const val DEFAULT_SRC_ADDRESS = 0x0000
 
-        /** ProtocolVer pada header: BX-5. */
+        /** ProtocolVer in the header. BX-5 is version 5. */
         private const val PROTOCOL_VERSION = 5
 
+        /** ProtocolType in the header. BX-5 uses 0. */
         private const val DEFAULT_PROTOCOL_TYPE = 0
 
-        /** MsgSeq tetap 10 menurut spesifikasi protokol. */
+        /** MsgSeq is fixed at 10 by the protocol specification. */
         private const val DEFAULT_MSG_SEQ = 10
 
-        /** FrameLenMax bawaan. Hanya byte rendahnya yang ditulis ke header. */
+        /** Default FrameLenMax. Only the low byte is written into the header. */
         private const val DEFAULT_FRAME_LEN_MAX = 400
 
-        /** EncryptionType bawaan (0x96). */
+        /** Default EncryptionType (`0x96`). */
         private const val DEFAULT_ENCRYPTION_TYPE = 150
 
-        /** RandomNumber = (waktu ms mod 127) + 1, jadi 1..127. */
+        /** RandomNumber is `(currentTimeMillis % 127) + 1`, so the range is 1..127. */
         private const val RANDOM_NUMBER_MODULO = 127L
 
-        /** Ukuran field Secret. */
+        /** Size of the Secret field, in bytes. */
         private const val SECRET_SIZE = 6
 
-        // Device types (from config DeviceType Base64)
-        // UgU= → 0x52, 0x05 → BX-5 R5 series
-        // VQI= → 0x55, 0x02 → BX-5U1 (597). Panel uji menjawab tipe ini.
+        /**
+         * Device type `UgU=` decoded to `0x52 0x05`, the BX-5 R5 series.
+         *
+         * Taken from the config DeviceType Base64 value.
+         */
         val DEVICE_TYPE_BX5_R5 = byteArrayOf(0x52, 0x05)
+
+        /**
+         * Device type `VQI=` decoded to `0x55 0x02`, the BX-5U1 (type 597).
+         *
+         * The test panel answers as this type.
+         */
         val DEVICE_TYPE_BX_U2 = byteArrayOf(0x55, 0x02)
 
         /**

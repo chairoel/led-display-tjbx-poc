@@ -1,10 +1,21 @@
 package com.mascill.bx.model
 
 /**
- * Result dari ping command ke LED controller.
+ * Result of a ping sent to an LED controller.
  *
- * Untuk BX-5, response menyertakan info baud rate hardware dari ReturnPingStatus.Baudrate.
- * Ini bisa dipakai untuk verifikasi bahwa baud rate app sama dengan baud rate controller.
+ * On BX-5 the reply includes the hardware baud rate from `ReturnPingStatus.Baudrate`.
+ * Callers can compare it with the baud rate the app opened.
+ *
+ * @property isConnected true when the controller answered
+ * @property controllerType controller type text, including the raw type code when known
+ * @property firmwareVersion firmware version from the ping reply; empty when the reply was only an ACK
+ * @property screenWidth measured width in pixels; `0` when the reply has no size
+ * @property screenHeight measured height in pixels; `0` when the reply has no size
+ * @property colorType screen color type from the ping reply
+ * @property brightness brightness reported by the controller
+ * @property isOn true when the controller reports the screen as on
+ * @property baudRate baud rate configured on the controller, decoded from the ping code
+ * @property controllerAddress address that was pinged
  */
 data class PingResult(
     val isConnected: Boolean,
@@ -15,6 +26,6 @@ data class PingResult(
     val colorType: Int = 0,
     val brightness: Int = 0,
     val isOn: Boolean = false,
-    val baudRate: Int = 0, // Baud rate yang di-set di controller (dari ping response)
+    val baudRate: Int = 0,
     val controllerAddress: Int = 0,
 )

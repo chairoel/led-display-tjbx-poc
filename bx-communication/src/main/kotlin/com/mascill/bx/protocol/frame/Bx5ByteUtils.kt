@@ -10,22 +10,22 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /**
- * Byte stuffing dan utility functions untuk BX-5 protocol.
+ * Byte stuffing and small binary helpers for the BX-5 protocol.
  *
- * ONBON BX-5 menggunakan 4 pola escape/unescape.
- * Ported dari
+ * ONBON BX-5 uses four escape and unescape patterns.
+ * Ported from
  * https://github.com/chairoel/rebuild-tjbx/blob/master/TJBX/Protocol/BxMessage.cs
- * Escape()/Unescape() dan
+ * `Escape()` / `Unescape()` and
  * https://github.com/chairoel/rebuild-tjbx/blob/master/TJBX/Screen/BxUtility.cs
- * ReplaceBytes().
+ * `ReplaceBytes()`.
  *
- * Escape (sebelum kirim, URUTAN PENTING!):
- *   1. 0x5B → 5B 01     ← escape 5B dulu!
- *   2. 0x5A → 5B 02     ← trailer byte
- *   3. 0xA6 → A6 01     ← escape A6 dulu!
- *   4. 0xA5 → A6 02     ← preamble byte
+ * Escape, before send. Order matters:
+ *   1. 0x5B → 5B 01     escape 5B first
+ *   2. 0x5A → 5B 02     trailer byte
+ *   3. 0xA6 → A6 01     escape A6 first
+ *   4. 0xA5 → A6 02     preamble byte
  *
- * Unescape (saat terima, URUTAN KEBALIKAN!):
+ * Unescape, on receive. Reverse order:
  *   1. A6 02 → 0xA5
  *   2. A6 01 → 0xA6
  *   3. 5B 02 → 0x5A
@@ -33,16 +33,16 @@ import java.nio.ByteOrder
  */
 internal object Bx5ByteUtils {
 
-    /** Awalan escape untuk [TRAILER_BYTE] dan dirinya sendiri. */
+    /** Escape prefix for [TRAILER_BYTE] and for this prefix byte itself. */
     private const val ESCAPE_TRAILER_PREFIX: Byte = 0x5B
 
-    /** Awalan escape untuk [PREAMBLE_BYTE] dan dirinya sendiri. */
+    /** Escape prefix for [PREAMBLE_BYTE] and for this prefix byte itself. */
     private const val ESCAPE_PREAMBLE_PREFIX: Byte = 0xA6.toByte()
 
-    /** Kode setelah awalan: byte awalan itu sendiri. */
+    /** Second byte of an escape pair: the prefix byte itself. */
     private const val ESCAPE_CODE_SELF: Byte = 0x01
 
-    /** Kode setelah awalan: byte trailer / preamble. */
+    /** Second byte of an escape pair: the trailer byte or the preamble byte. */
     private const val ESCAPE_CODE_SPECIAL: Byte = 0x02
 
     /**
@@ -104,9 +104,11 @@ internal object Bx5ByteUtils {
     }
 
     /**
-     * Replace all occurrences of [find] with [replacement] in [data].
-     * Port dari BxUtility.ReplaceBytes + FindBytes di
+     * Replace every occurrence of [find] with [replacement] in [data].
+     *
+     * Port of `BxUtility.ReplaceBytes` and `FindBytes` in
      * https://github.com/chairoel/rebuild-tjbx/blob/master/TJBX/Screen/BxUtility.cs.
+     * Returns [data] unchanged when [find] is empty or longer than [data].
      */
     internal fun replaceBytes(data: ByteArray, find: ByteArray, replacement: ByteArray): ByteArray {
         if (find.isEmpty() || data.size < find.size) return data
@@ -125,6 +127,7 @@ internal object Bx5ByteUtils {
         return result.toByteArray()
     }
 
+    /** True when [pattern] matches [data] starting at [offset]. */
     private fun matchesAt(data: ByteArray, offset: Int, pattern: ByteArray): Boolean {
         for (j in pattern.indices) {
             if (data[offset + j] != pattern[j]) return false
@@ -146,7 +149,7 @@ internal object Bx5ByteUtils {
     // Format / parse helpers
     // -------------------------------------------------------------------------
 
-    /** Radix heksadesimal untuk [fromHexString]. */
+    /** Radix used by [fromHexString]. */
     private const val HEX_RADIX = 16
 
     /**

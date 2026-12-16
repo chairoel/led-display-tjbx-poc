@@ -27,6 +27,7 @@ import com.mascill.bx.protocol.DEFAULT_CONTROLLER_ADDRESS
  *   27+     N     Body (command data)
  */
 internal class Bx5FrameBuilder(
+    /** Header copied into every frame this builder sends. */
     private val baseHeader: Bx5MessageHeader,
 ) {
     /**
@@ -61,7 +62,11 @@ internal class Bx5FrameBuilder(
      */
     fun currentSequence(): Int = baseHeader.msgSeq
 
-    /** Alamat controller yang menjadi tujuan frame berikutnya. */
+    /**
+     * Controller address that the next frame is sent to.
+     *
+     * Read from the header destination field as a little-endian 16-bit value.
+     */
     fun destinationAddress(): Int {
         val bytes = baseHeader.dstAddr
         val lo = bytes.getOrElse(0) { 0 }.toInt() and BYTE_MASK
@@ -70,6 +75,7 @@ internal class Bx5FrameBuilder(
     }
 
     companion object {
+        /** Logcat tag for frame assembly. */
         private const val TAG = "Bx5Frame"
 
         /**

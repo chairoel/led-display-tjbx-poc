@@ -1,29 +1,36 @@
 package com.mascill.bx
 
 /**
- * Jalur kirim-terima byte yang dibutuhkan protokol BX-5.
+ * Byte send and receive path required by the BX-5 protocol.
  *
- * Modul BX tidak tahu cara membuka port. Aplikasi (atau OBU) yang
- * mengimplementasikan interface ini di atas serial miliknya.
+ * The BX module does not open the port itself. The app, or the OBU, implements
+ * this interface on top of its own serial port.
  *
- * Catatan untuk implementor:
- * - [sendAndReceive] harus menangani jeda balik RS-485 dan mengumpulkan
- *   byte sampai [isComplete] true atau jeda RX habis.
- * - Yang dikembalikan adalah payload serial saja, tanpa byte indeks port.
- * - Pencatatan TX/RX byte mentah dilakukan oleh implementor. BX hanya
- *   mengirim pesan tingkat protokol lewat [emitStatus] dan [emitError].
+ * Notes for implementors:
+ * - [sendAndReceive] must handle the RS-485 turnaround gap and collect bytes until
+ *   [isComplete] is true or the receive gap expires.
+ * - The returned bytes are the serial payload only, without a port-index byte.
+ * - Raw TX and RX byte logging belongs to the implementor. BX reports protocol-level
+ *   messages only through [emitStatus] and [emitError].
  */
 interface BxTransport {
+    /**
+     * Open [portName] at [baudRate].
+     *
+     * @return success when the port is open
+     */
     suspend fun connect(portName: String, baudRate: Int): Result<Unit>
 
+    /** Close the port and release it. */
     fun disconnect()
 
     /**
-     * Kirim [data], tunggu jawaban.
+     * Send [data] and wait for a reply.
      *
-     * @param timeoutMs batas tunggu total
-     * @param isComplete true bila byte yang terkumpul sudah satu frame utuh
-     * @param hasFrameStart true bila byte yang terkumpul sudah memuat awal frame
+     * @param timeoutMs total wait limit, in milliseconds
+     * @param isComplete true when the bytes collected so far are one complete frame
+     * @param hasFrameStart true when the bytes collected so far already contain a frame start
+     * @return the serial payload, or a failure on timeout or I/O error
      */
     suspend fun sendAndReceive(
         data: ByteArray,
@@ -32,19 +39,20 @@ interface BxTransport {
         hasFrameStart: (ByteArray) -> Boolean = { it.isNotEmpty() },
     ): Result<ByteArray>
 
-    /** Buang sisa RX yang belum dibaca supaya tidak tertukar dengan jawaban berikutnya. */
+    /** Drop unread RX bytes so they are not mixed into the next reply. */
     fun drainIncoming()
 
-    /** Tunggu satu potongan RX berikutnya. Dipakai diagnostik dengar-pasif. */
+    /** Wait for the next RX chunk. Used by passive-listen diagnostics. */
     suspend fun receiveChunk(): ByteArray
 
-    /** Catatan tingkat protokol untuk tab Log. */
+    /** Protocol-level note for the Log tab. */
     fun emitStatus(message: String)
 
+    /** Protocol-level error for the Log tab. */
     fun emitError(message: String)
 
     companion object {
-        /** Batas tunggu total [sendAndReceive] bila pemanggil tidak menyebutnya (ms). */
+        /** Total wait for [sendAndReceive] when the caller does not set one, in milliseconds. */
         const val DEFAULT_SEND_TIMEOUT_MS = 15_000L
     }
 }

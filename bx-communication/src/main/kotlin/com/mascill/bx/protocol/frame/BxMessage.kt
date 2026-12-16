@@ -32,7 +32,9 @@ import com.mascill.bx.protocol.TRAILER_LENGTH
  * ```
  */
 internal class BxMessage(
+    /** 22-byte header wrapped by this envelope. */
     private val msgHeader: Bx5MessageHeader,
+    /** Command body. Not escaped and not wrapped. */
     val body: ByteArray,
 ) {
     /**
@@ -44,14 +46,15 @@ internal class BxMessage(
             val fb = FrameBuilder()
             fb.appendBytes(msgHeader.serialize())              // 22 bytes
             fb.appendInt(body.size, BODY_LENGTH_SIZE)          // BodyLength, 2 bytes LE
-            fb.appendBytes(Bx5Checksum.crc16Bytes(body))       // CRC-16/ARC atas body saja
-            fb.appendByte(Bx5Checksum.xorChecksum(fb.buffer))  // XOR atas 26 bytes sebelumnya
+            fb.appendBytes(Bx5Checksum.crc16Bytes(body))       // CRC-16/ARC of the body only
+            fb.appendByte(Bx5Checksum.xorChecksum(fb.buffer))  // XOR of the previous 26 bytes
             return fb.buffer                                   // 27 bytes total
         }
 
     /**
-     * Serialize message: Header(27) + Body(N).
-     * Belum di-escape, belum di-wrap.
+     * Serialize the message as Header(27) + Body(N).
+     *
+     * The result is not escaped and not wrapped. [escape] does that.
      */
     fun serialize(): ByteArray {
         val fb = FrameBuilder()
@@ -61,13 +64,13 @@ internal class BxMessage(
     }
 
     companion object {
-        /** Ukuran field BodyLength di envelope. */
+        /** Size of the BodyLength field in the envelope, in bytes. */
         const val BODY_LENGTH_SIZE = SIZE_INT16
 
-        /** Ukuran field CRC-16 body di envelope. */
+        /** Size of the body CRC-16 field in the envelope, in bytes. */
         const val CRC16_SIZE = SIZE_INT16
 
-        /** Ukuran field XOR di envelope. */
+        /** Size of the XOR field in the envelope, in bytes. */
         const val XOR_SIZE = SIZE_BYTE
 
         /** Envelope overhead: BodyLen(2) + CRC(2) + XOR(1) = 5 bytes */
@@ -89,12 +92,12 @@ internal class BxMessage(
         private const val FRAME_OVERHEAD = PREAMBLE_LENGTH + TRAILER_LENGTH
 
         /**
-         * Escape dan wrap message untuk dikirim ke serial port.
+         * Escape and wrap a message for the serial port.
          *
-         * Input: serialized message (header + body), belum di-escape.
-         * Output: `[A5×8] + escaped(payload) + [5A 5A]`
+         * Input: a serialized message (header + body), not yet escaped.
+         * Output: `[A5×8] + escaped(payload) + [5A 5A]`.
          *
-         * Port dari BxMessage.cs Escape().
+         * Port of `BxMessage.cs` `Escape()`.
          */
         fun escape(bytes: ByteArray): ByteArray {
             val escaped = Bx5ByteUtils.escape(bytes)
@@ -106,12 +109,12 @@ internal class BxMessage(
         }
 
         /**
-         * Unescape response dari panel.
+         * Unescape a response from the panel.
          *
-         * Input: raw bytes dari serial termasuk preamble dan trailer.
-         * Output: unescaped message (header + body).
+         * Input: raw serial bytes, including the preamble and trailer.
+         * Output: the unescaped message (header + body).
          *
-         * Port dari BxMessage.cs Unescape():
+         * Port of `BxMessage.cs` `Unescape()`:
          * ```csharp
          * var result = BxEscape.Unescape(bytes);
          * int preambleCount = /* count leading 0xA5 */;

@@ -22,25 +22,36 @@ import kotlin.math.ceil
  */
 internal object Bx5BitmapRenderer {
 
-    /** TJBX memakai Tahoma; Android tidak menyertakannya sehingga jatuh ke font default. */
+    /**
+     * Typeface name TJBX uses.
+     *
+     * Android does not ship Tahoma, so [android.graphics.Typeface.create] falls back
+     * to the platform default.
+     */
     const val DEFAULT_CAPTION_FONT = "Tahoma"
 
-    /** Font untuk render teks biasa (non-caption). */
+    /** Typeface used for ordinary text, outside caption pages. */
     private const val DEFAULT_TEXT_FONT = "sans-serif"
 
-    /** Margin kiri teks pada [renderText], dalam piksel. Bitmap diperlebar dua kali margin ini. */
+    /**
+     * Left margin of text in [renderText], in pixels.
+     *
+     * The bitmap is widened by twice this margin, once on each side.
+     */
     private const val TEXT_PADDING_PX = 2
 
     /**
-     * Render teks untuk satu area, dipotong menjadi page selebar [width].
+     * Render [text] for one area, split into pages of width [width].
      *
-     * Port dari konstruktor `BxTextCaptionArea` (TJBX):
-     * - newline dibuang
-     * - latar HITAM, teks berwarna [textColor] (encoder mengambil piksel gelap = bit 1)
-     * - jumlah page = ceil(lebar teks / width), minimal 1
-     * - teks digambar di x=0, vertikal rata tengah: `y + (height - lineHeight) / 2`
+     * Port of the `BxTextCaptionArea` constructor in TJBX:
+     * - newlines are removed
+     * - the background is black and the glyphs use [textColor]. The encoder treats a dark pixel as bit 1
+     * - the page count is `ceil(text width / width)`, and at least 1
+     * - text is drawn at x = 0 and centered vertically: `y + (height - lineHeight) / 2`
      *
-     * @return daftar bitmap [width] × [height]; pemanggil bertanggung jawab me-recycle
+     * @param y extra vertical offset added before centering
+     * @param fontName typeface name. A missing font falls back to the platform default.
+     * @return bitmaps of [width] by [height]. The caller must recycle them.
      */
     fun renderCaptionPages(
         text: String,
@@ -71,7 +82,7 @@ internal object Bx5BitmapRenderer {
         val top = y + (height - lineHeight) / 2
         canvas.drawText(cleaned, 0f, top - metrics.ascent, paint)
 
-        // Salin tiap potongan ke bitmap baru (createBitmap(src, ...) bisa mengembalikan src itu sendiri).
+        // Copy each slice into a new bitmap. createBitmap(src, ...) can return that same src.
         val pages = List(pageCount) { i ->
             val page = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
             Canvas(page).drawBitmap(full, Rect(width * i, 0, width * (i + 1), height), Rect(0, 0, width, height), null)
@@ -112,7 +123,7 @@ internal object Bx5BitmapRenderer {
         val textWidth = paint.measureText(text).toInt()
 
         // Bitmap width: at least screen width, or text width if longer (for scrolling)
-        val bitmapWidth = maxOf(textWidth + 2 * TEXT_PADDING_PX, width)  // padding kiri + kanan
+        val bitmapWidth = maxOf(textWidth + 2 * TEXT_PADDING_PX, width)  // left + right padding
 
         // Create bitmap with black background
         val bitmap = Bitmap.createBitmap(bitmapWidth, height, Bitmap.Config.ARGB_8888)
@@ -123,7 +134,7 @@ internal object Bx5BitmapRenderer {
         val yPos = (height / 2f) - ((paint.descent() + paint.ascent()) / 2f)
 
         // Draw text
-        canvas.drawText(text, TEXT_PADDING_PX.toFloat(), yPos, paint)  // padding kiri
+        canvas.drawText(text, TEXT_PADDING_PX.toFloat(), yPos, paint)  // left padding
 
         return bitmap
     }
@@ -173,8 +184,12 @@ internal object Bx5BitmapRenderer {
     }
 
     /**
-     * Lebar teks (piksel) dengan font dan pengukuran yang sama dengan [renderCaptionPages].
-     * Dipakai untuk menentukan lebar area statis pada layout dua teks.
+     * Width of [text] in pixels, measured with the same font as [renderCaptionPages].
+     *
+     * Used to size the static area in a two-text layout.
+     *
+     * @param fontSize font size in pixels
+     * @param fontName typeface name. A missing font falls back to the platform default.
      */
     fun measureCaptionWidth(
         text: String,
