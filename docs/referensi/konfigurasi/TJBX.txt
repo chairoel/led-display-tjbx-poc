@@ -1,0 +1,44 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Configuration>
+	<BTPort>VSP1</BTPort>
+	<RTPort>COM5</RTPort>
+	<Screens>
+		<Screen id="1">
+			<DeviceType>UgU=</DeviceType>
+			<ColorType>2</ColorType>
+			<Width>128</Width>
+			<Height>32</Height>
+			<FontSize>28</FontSize>
+			<Speed>2</Speed>
+			<!-- Layar depan, lebar 128. Salinan lama salah menulis $100. -->
+			<BTID>$200</BTID>
+		</Screen>
+		<Screen id="2">
+			<DeviceType>UgU=</DeviceType>
+			<ColorType>2</ColorType>
+			<Width>96</Width>
+			<Height>16</Height>
+			<FontSize>12</FontSize>
+			<Speed>4</Speed>
+			<BTID>$000</BTID>
+		</Screen>
+		<Screen id="3">
+			<DeviceType>UgU=</DeviceType>
+			<ColorType>2</ColorType>
+			<Width>96</Width>
+			<Height>16</Height>
+			<FontSize>12</FontSize>
+			<Speed>4</Speed>
+			<BTID>$100</BTID>
+		</Screen>
+		<Screen id="4">
+			<DeviceType>UgU=</DeviceType>
+			<ColorType>2</ColorType>
+			<Width>96</Width>
+			<Height>16</Height>
+			<FontSize>12</FontSize>
+			<Speed>4</Speed>
+			<BTID>$100</BTID>
+		</Screen>
+	</Screens>
+</Configuration>

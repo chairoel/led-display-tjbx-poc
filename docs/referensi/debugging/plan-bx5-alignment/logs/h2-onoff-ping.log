@@ -1,0 +1,11 @@
+--------- beginning of main
+12-14 14:40:26.660 I/LedSend (15022): TX SwitchScreen · seq=10 · 43 B
+12-14 14:40:26.692 I/LedSend (15022): RX SwitchScreen · ACK+1B · 46 B
+12-14 14:40:32.156 I/LedSend (15022): TX Ping · seq=10 · 42 B
+12-14 14:40:32.237 I/Bx5RxParse(15022):   PingStatus: type=0x0255 fw='16110305' addr=3 baud=2 64x16 color=1 bright=16 on=0
+12-14 14:40:32.237 I/LedSend (15022): RX Ping · Ping 64x16 fw=16110305 · 77 B
+12-14 14:40:38.337 I/LedSend (15022): TX SwitchScreen · seq=10 · 43 B
+12-14 14:40:38.369 I/LedSend (15022): RX SwitchScreen · ACK+1B · 46 B
+12-14 14:40:42.711 I/LedSend (15022): TX Ping · seq=10 · 42 B
+12-14 14:40:42.794 I/Bx5RxParse(15022):   PingStatus: type=0x0255 fw='16110305' addr=3 baud=2 64x16 color=1 bright=16 on=1
+12-14 14:40:42.794 I/LedSend (15022): RX Ping · Ping 64x16 fw=16110305 · 78 B

@@ -2,7 +2,7 @@
 
 Dokumen ini adalah rujukan byte untuk semua kasus BX-5. Contoh utuh yang sudah diterima panel ada di [02-case-bx5-sambung-dan-ping.md](02-case-bx5-sambung-dan-ping.md). Urutan pemakaian perintah saat menulis teks ada di [03-case-bx5-tulis-program.md](03-case-bx5-tulis-program.md).
 
-Sumber di kode: `Bx5MessageHeader`, `BxMessage`, `Bx5FrameBuilder`, `Bx5Commands`, `Bx5Checksum`, `Bx5ByteUtils`, `Bx5ResponseParser`. Port dari `decompiled-tjbx/TJBX/Protocol` dan `TJBX/Commands`.
+Sumber di kode: `Bx5MessageHeader`, `BxMessage`, `Bx5FrameBuilder`, `Bx5Commands`, `Bx5Checksum`, `Bx5ByteUtils`, `Bx5ResponseParser`. Port dari proyek Windows [rebuild-tjbx](https://github.com/chairoel/rebuild-tjbx), folder [`TJBX/Protocol`](https://github.com/chairoel/rebuild-tjbx/tree/master/TJBX/Protocol) dan [`TJBX/Commands`](https://github.com/chairoel/rebuild-tjbx/tree/master/TJBX/Commands).
 
 ## Bentuk di kabel
 

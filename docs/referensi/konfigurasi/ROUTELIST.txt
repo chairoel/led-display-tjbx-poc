@@ -1,0 +1,41 @@
+TJ,Menuju Depo
+TJ,Persiapan Layanan
+TJ,Bantuan Layanan
+TJ,Transjakarta Call Center 1500-102
+TJ,SPLIT
+1A,PIK 2 - PIK Avenue via Nice
+1B,PIK 2 - PIK Avenue via Nice
+1C,PIK 2 - PIK Avenue via Nice
+1K,Cibubur - Blok M
+1T,Cibubur - Balai Kota
+2A,PIK 2 - PIK Avenue via CBD
+2B,PIK 2 - PIK Avenue via CBD
+2C,PIK 2 - PIK Avenue via CBD
+3A,Tokyo Riverside - PIK Avenue
+3B,Tokyo Riverside - PIK Avenue
+3C,Tokyo Riverside - PIK Avenue
+3D,Tokyo Riverside - PIK Avenue
+5,Shelter PIK 2 - Pasadena
+6P,Cibubur - Kuningan
+AB,Wara Wiri Ancol Gondola-Marina
+AT,Wara Wiri Ancol Gondola-Carnaval
+AK,Wara Wiri Ancol TJ-Gerbang Barat
+B13,Bekasi Barat - Blok M
+B14,Bekasi Barat - Kuningan
+D31,Cinere - Kuningan
+D32,Cinere - Bundaran Senayan
+FS,Airport Free Shuttle Bus
+HC1,Shuttle PIK2 - Juanda
+KA,Khusus Pengguna Ancol
+LM,Shuttle Lippo Mall Nusantara
+RT,Podomoro Golf View - Cibubur
+RL,Wara WIri Ancol
+S12,Term. BSD - Fatmawati
+S13,Summarecon Serpong - Tomang
+S14,Summarecon Serpong - Lebak Bulus
+S31,Bintaro - Fatmawati
+SC,Shuttle Segara City
+T21,Taman Banjar Wijaya - Petamburan
+TGS,PENUGASAN (ROMBONGAN)
+V1,ROMBONGAN VIP
+V2,ROMBONGAN VVIP

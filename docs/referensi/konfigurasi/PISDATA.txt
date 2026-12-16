@@ -1,0 +1,847 @@
+1A,106.695305,-6.038812,103,Selamat Datang di Shelter PIK 2 - PIK Avenue,Selamat Datang di Shelter PIK 2 - PIK Avenue.wav
+1A,106.696338,-6.039456,136,Menuju Shelter PIK 2,Menuju Shelter PIK 2.wav
+1A,106.695358,-6.045663,175,Menuju Mega Kuningan,Menuju Mega Kuningan.wav
+1A,106.694813,-6.050069,254,Menuju North Point,Menuju North Point.wav
+1A,106.688160,-6.055142,204,Menuju NICE,Menuju NICE.wav
+1A,106.686174,-6.057713,269,Menuju Verde,Menuju Verde.wav
+1A,106.680653,-6.057104,206,Menuju Osaka,Menuju Osaka.wav
+1A,106.688686,-6.061877,146,Menuju Riverside,Menuju Riverside.wav
+1A,106.691903,-6.065105,128,Menuju San Antonio,Menuju San Antonio.wav
+1A,106.700015,-6.068367,97,Menuju Sedayu Watertown,Menuju Sedayu Watertown.wav
+1A,106.704986,-6.068249,81,Menuju Menara Syariah,Menuju Menara Syariah.wav
+1A,106.712700,-6.070020,129,Menuju Aloha,Menuju Aloha.wav
+1A,106.715380,-6.074301,149,Menuju Pantai Pasir Putih 1,Menuju Pantai Pasir Putih 1.wav
+1A,106.719512,-6.080114,131,Menuju Marketing Gallery,Menuju Marketing Gallery.wav
+1A,106.74601,-6.091731,108,Menuju Central Market,Menuju Central Market.wav
+1A,106.751323,-6.09328,102,Menuju Jalasena Timur - Golf Island,Menuju Jalasena Timur - Golf Island.wav
+1A,106.746700,-6.092222,290,Menuju Rukan Golf Island Blok L,Menuju Rukan Golf Island Blok L.wav
+1A,106.741193,-6.102393,186,Menuju Fresh Market,Menuju Fresh Market.wav
+1A,106.741067,-6.103216,188,Menuju PIK Avenue,Menuju PIK Avenue.wav
+1A,106.739873,-6.108183,208,Tujuan Akhir PIK Avenue,Tujuan Akhir PIK Avenue.wav
+1A,106.739583,-6.108751,209,Selamat Datang di Shelter PIK 2 - PIK Avenue,Selamat Datang di Shelter PIK 2 - PIK Avenue.wav
+1A,106.739315,-6.108250,29,Menuju Buddha Tzu Chi,Menuju Buddha Tzu Chi.wav
+1A,106.740595,-6.103335,5,Menuju Gold Coast Office,Menuju Gold Coast Office.wav
+1A,106.743847,-6.09268,18,Menuju Rukan Golf Island Blok A,Menuju Rukan Golf Island Blok A.wav
+1A,106.737762,-6.086588,312,Menuju Ebony 1,Menuju Ebony 1.wav
+1A,106.733086,-6.086664,226,Menuju Ebony 2,Menuju Ebony 2.wav
+1A,106.721505,-6.082422,312,Menuju Pantai Pasir Putih,Menuju Pantai Pasir Putih.wav
+1A,106.707797,-6.067845,259,Menuju Thamrin CBD,Menuju Thamrin CBD.wav
+1A,106.693250,-6.066282,300,Menuju Springville,Menuju Springville.wav
+1A,106.690033,-6.065137,214,Menuju Cluster Tampa,Menuju Cluster Tampa.wav
+1A,106.689957,-6.066477,173,Menuju Cluster Nashville,Menuju Cluster Nashville.wav
+1A,106.689996,-6.066818,175,Menuju Cluster Springville,Menuju Cluster Springville.wav
+1A,106.685457,-6.063246,354,Menuju Cluster Atlanta,Menuju Cluster Atlanta.wav
+1A,106.685316,-6.061956,353,Menuju Cluster Scarlet,Menuju Cluster Scarlet.wav
+1A,106.685329,-6.061993,172,Menuju Cluster Magenta,Menuju Cluster Magenta.wav
+1A,106.687102,-6.063845,83,Menuju Cluster Cleveland,Menuju Cluster Cleveland.wav
+1A,106.689846,-6.065540,7,Menuju Magenta,Menuju Magenta.wav
+1A,106.680319,-6.057588,21,Menuju Osaka Residence,Menuju Osaka Residence.wav
+1A,106.683404,-6.053494,30,Menuju Euro Asia,Menuju Euro Asia.wav
+1A,106.686492,-6.052582,116,Menuju Simprug,Menuju Simprug.wav
+1A,106.691882,-6.048049,52,Menuju Cluster Hawai Longbeach Miami,Menuju Cluster Hawai Longbeach Miami.wav
+1A,106.690630,-6.048492,315,Menuju Cluster Denver Arcadia,Menuju Cluster Denver Arcadia.wav
+1A,106.692941,-6.042143,87,Menuju Tokyo Riverside Selatan,Menuju Tokyo Riverside Selatan.wav
+1A,106.693859,-6.042156,95,Menuju Shibuya,Menuju Shibuya.wav
+1A,106.695568,-6.038879,283,Tujuan Akhir Shibuya,Tujuan Akhir Shibuya.wav
+1B,106.695305,-6.038812,103,Selamat Datang di Shelter PIK 2 - PIK Avenue,Selamat Datang di Shelter PIK 2 - PIK Avenue.wav
+1B,106.696338,-6.039456,136,Menuju Shelter PIK 2,Menuju Shelter PIK 2.wav
+1B,106.695358,-6.045663,175,Menuju Mega Kuningan,Menuju Mega Kuningan.wav
+1B,106.694813,-6.050069,254,Menuju North Point,Menuju North Point.wav
+1B,106.688160,-6.055142,204,Menuju NICE,Menuju NICE.wav
+1B,106.686174,-6.057713,269,Menuju Verde,Menuju Verde.wav
+1B,106.680653,-6.057104,206,Menuju Osaka,Menuju Osaka.wav
+1B,106.688686,-6.061877,146,Menuju Riverside,Menuju Riverside.wav
+1B,106.691903,-6.065105,128,Menuju San Antonio,Menuju San Antonio.wav
+1B,106.700015,-6.068367,97,Menuju Sedayu Watertown,Menuju Sedayu Watertown.wav
+1B,106.704986,-6.068249,81,Menuju Menara Syariah,Menuju Menara Syariah.wav
+1B,106.712700,-6.070020,129,Menuju Aloha,Menuju Aloha.wav
+1B,106.715380,-6.074301,149,Menuju Pantai Pasir Putih 1,Menuju Pantai Pasir Putih 1.wav
+1B,106.719512,-6.080114,131,Menuju Marketing Gallery,Menuju Marketing Gallery.wav
+1B,106.74601,-6.091731,108,Menuju Central Market,Menuju Central Market.wav
+1B,106.751323,-6.09328,102,Menuju Jalasena Timur - Golf Island,Menuju Jalasena Timur - Golf Island.wav
+1B,106.746700,-6.092222,290,Menuju Rukan Golf Island Blok L,Menuju Rukan Golf Island Blok L.wav
+1B,106.741193,-6.102393,186,Menuju Fresh Market,Menuju Fresh Market.wav
+1B,106.741067,-6.103216,188,Menuju PIK Avenue,Menuju PIK Avenue.wav
+1B,106.739873,-6.108183,208,Tujuan Akhir PIK Avenue,Tujuan Akhir PIK Avenue.wav
+1B,106.739583,-6.108751,209,Selamat Datang di Shelter PIK 2 - PIK Avenue,Selamat Datang di Shelter PIK 2 - PIK Avenue.wav
+1B,106.739315,-6.108250,29,Menuju Buddha Tzu Chi,Menuju Buddha Tzu Chi.wav
+1B,106.740595,-6.103335,5,Menuju Gold Coast Office,Menuju Gold Coast Office.wav
+1B,106.743847,-6.09268,18,Menuju Rukan Golf Island Blok A,Menuju Rukan Golf Island Blok A.wav
+1B,106.737762,-6.086588,312,Menuju Ebony 1,Menuju Ebony 1.wav
+1B,106.733086,-6.086664,226,Menuju Ebony 2,Menuju Ebony 2.wav
+1B,106.721505,-6.082422,312,Menuju Pantai Pasir Putih,Menuju Pantai Pasir Putih.wav
+1B,106.707797,-6.067845,259,Menuju Thamrin CBD,Menuju Thamrin CBD.wav
+1B,106.693250,-6.066282,300,Menuju Springville,Menuju Springville.wav
+1B,106.690033,-6.065137,214,Menuju Cluster Tampa,Menuju Cluster Tampa.wav
+1B,106.689957,-6.066477,173,Menuju Cluster Nashville,Menuju Cluster Nashville.wav
+1B,106.689996,-6.066818,175,Menuju Cluster Springville,Menuju Cluster Springville.wav
+1B,106.685457,-6.063246,354,Menuju Cluster Atlanta,Menuju Cluster Atlanta.wav
+1B,106.685316,-6.061956,353,Menuju Cluster Scarlet,Menuju Cluster Scarlet.wav
+1B,106.685329,-6.061993,172,Menuju Cluster Magenta,Menuju Cluster Magenta.wav
+1B,106.687102,-6.063845,83,Menuju Cluster Cleveland,Menuju Cluster Cleveland.wav
+1B,106.689846,-6.065540,7,Menuju Magenta,Menuju Magenta.wav
+1B,106.680319,-6.057588,21,Menuju Osaka Residence,Menuju Osaka Residence.wav
+1B,106.683404,-6.053494,30,Menuju Euro Asia,Menuju Euro Asia.wav
+1B,106.686492,-6.052582,116,Menuju Simprug,Menuju Simprug.wav
+1B,106.691882,-6.048049,52,Menuju Cluster Hawai Longbeach Miami,Menuju Cluster Hawai Longbeach Miami.wav
+1B,106.690630,-6.048492,315,Menuju Cluster Denver Arcadia,Menuju Cluster Denver Arcadia.wav
+1B,106.692941,-6.042143,87,Menuju Tokyo Riverside Selatan,Menuju Tokyo Riverside Selatan.wav
+1B,106.693859,-6.042156,95,Menuju Shibuya,Menuju Shibuya.wav
+1B,106.695568,-6.038879,283,Tujuan Akhir Shibuya,Tujuan Akhir Shibuya.wav
+1C,106.695305,-6.038812,103,Selamat Datang di Shelter PIK 2 - PIK Avenue,Selamat Datang di Shelter PIK 2 - PIK Avenue.wav
+1C,106.696338,-6.039456,136,Menuju Shelter PIK 2,Menuju Shelter PIK 2.wav
+1C,106.695358,-6.045663,175,Menuju Mega Kuningan,Menuju Mega Kuningan.wav
+1C,106.694813,-6.050069,254,Menuju North Point,Menuju North Point.wav
+1C,106.688160,-6.055142,204,Menuju NICE,Menuju NICE.wav
+1C,106.686174,-6.057713,269,Menuju Verde,Menuju Verde.wav
+1C,106.680653,-6.057104,206,Menuju Osaka,Menuju Osaka.wav
+1C,106.688686,-6.061877,146,Menuju Riverside,Menuju Riverside.wav
+1C,106.691903,-6.065105,128,Menuju San Antonio,Menuju San Antonio.wav
+1C,106.700015,-6.068367,97,Menuju Sedayu Watertown,Menuju Sedayu Watertown.wav
+1C,106.704986,-6.068249,81,Menuju Menara Syariah,Menuju Menara Syariah.wav
+1C,106.712700,-6.070020,129,Menuju Aloha,Menuju Aloha.wav
+1C,106.715380,-6.074301,149,Menuju Pantai Pasir Putih 1,Menuju Pantai Pasir Putih 1.wav
+1C,106.719512,-6.080114,131,Menuju Marketing Gallery,Menuju Marketing Gallery.wav
+1C,106.74601,-6.091731,108,Menuju Central Market,Menuju Central Market.wav
+1C,106.751323,-6.09328,102,Menuju Jalasena Timur - Golf Island,Menuju Jalasena Timur - Golf Island.wav
+1C,106.746700,-6.092222,290,Menuju Rukan Golf Island Blok L,Menuju Rukan Golf Island Blok L.wav
+1C,106.741193,-6.102393,186,Menuju Fresh Market,Menuju Fresh Market.wav
+1C,106.741067,-6.103216,188,Menuju PIK Avenue,Menuju PIK Avenue.wav
+1C,106.739873,-6.108183,208,Tujuan Akhir PIK Avenue,Tujuan Akhir PIK Avenue.wav
+1C,106.739583,-6.108751,209,Selamat Datang di Shelter PIK 2 - PIK Avenue,Selamat Datang di Shelter PIK 2 - PIK Avenue.wav
+1C,106.739315,-6.108250,29,Menuju Buddha Tzu Chi,Menuju Buddha Tzu Chi.wav
+1C,106.740595,-6.103335,5,Menuju Gold Coast Office,Menuju Gold Coast Office.wav
+1C,106.743847,-6.09268,18,Menuju Rukan Golf Island Blok A,Menuju Rukan Golf Island Blok A.wav
+1C,106.737762,-6.086588,312,Menuju Ebony 1,Menuju Ebony 1.wav
+1C,106.733086,-6.086664,226,Menuju Ebony 2,Menuju Ebony 2.wav
+1C,106.721505,-6.082422,312,Menuju Pantai Pasir Putih,Menuju Pantai Pasir Putih.wav
+1C,106.707797,-6.067845,259,Menuju Thamrin CBD,Menuju Thamrin CBD.wav
+1C,106.693250,-6.066282,300,Menuju Springville,Menuju Springville.wav
+1C,106.690033,-6.065137,214,Menuju Cluster Tampa,Menuju Cluster Tampa.wav
+1C,106.689957,-6.066477,173,Menuju Cluster Nashville,Menuju Cluster Nashville.wav
+1C,106.689996,-6.066818,175,Menuju Cluster Springville,Menuju Cluster Springville.wav
+1C,106.685457,-6.063246,354,Menuju Cluster Atlanta,Menuju Cluster Atlanta.wav
+1C,106.685316,-6.061956,353,Menuju Cluster Scarlet,Menuju Cluster Scarlet.wav
+1C,106.685329,-6.061993,172,Menuju Cluster Magenta,Menuju Cluster Magenta.wav
+1C,106.687102,-6.063845,83,Menuju Cluster Cleveland,Menuju Cluster Cleveland.wav
+1C,106.689846,-6.065540,7,Menuju Magenta,Menuju Magenta.wav
+1C,106.680319,-6.057588,21,Menuju Osaka Residence,Menuju Osaka Residence.wav
+1C,106.683404,-6.053494,30,Menuju Euro Asia,Menuju Euro Asia.wav
+1C,106.686492,-6.052582,116,Menuju Simprug,Menuju Simprug.wav
+1C,106.691882,-6.048049,52,Menuju Cluster Hawai Longbeach Miami,Menuju Cluster Hawai Longbeach Miami.wav
+1C,106.690630,-6.048492,315,Menuju Cluster Denver Arcadia,Menuju Cluster Denver Arcadia.wav
+1C,106.692941,-6.042143,87,Menuju Tokyo Riverside Selatan,Menuju Tokyo Riverside Selatan.wav
+1C,106.693859,-6.042156,95,Menuju Shibuya,Menuju Shibuya.wav
+1C,106.695568,-6.038879,283,Tujuan Akhir Shibuya,Tujuan Akhir Shibuya.wav
+1K,106.894173,-6.368105,21,Selamat Datang di Rute 1K,WELCOME.wav
+1K,106.815874,-6.224912,320,Menuju Direktorat Jenderal Pajak,Menuju Direktorat Jenderal Pajak.wav
+1K,106.816595,-6.226035,326,Menuju Komdak 1,Menuju Komdak 1.wav
+1K,106.810030,-6.221516,232,Menuju Polda Metro Jaya 1,Menuju Polda Metro Jaya 1.wav
+1K,106.807281,-6.223390,236,Menuju Menara Mandiri,Menuju Menara Mandiri.wav
+1K,106.816114,-6.216631,235,Menuju Gelora Bung Karno 1,Menuju Gelora Bung Karno 1.wav
+1K,106.804809,-6.225093,230,Menuju Summitmas,Menuju Summitmas.wav
+1K,106.803660,-6.225963,234,Menuju Bundaran Senayan 1,Menuju Bundaran Senayan 1.wav
+1K,106.799195,-6.24309,120,Tujuan Akhir Blok M,1K BLOK M.wav
+1K,106.801989,-6.243435,93,Selamat Datang di Rute 1K,WELCOME.wav
+1K,106.801829,-6.236822,343,Menuju Kementerian PUPR,Menuju Kementerian PUPR.wav
+1K,106.799793,-6.228720,46,Menuju Bundaran Senayan 2,Menuju Bundaran Senayan 2.wav
+1K,106.802024,-6.226931,52,Menuju FX Sudirman,Menuju FX Sudirman.wav
+1K,106.804196,-6.225263,51,Menuju Gelora Bung Karno 2,Menuju Gelora Bung Karno 2.wav
+1K,106.806591,-6.223532, 59,Menuju GBK Pintu 7,Menuju GBK Pintu 7.wav
+1K,106.813604,-6.220804,140,Menuju Komdak 2,Menuju Komdak 2.wav
+1K,106.818431,-6.227875,137,Menuju Kartika Candra,Menuju Kartika Candra.wav
+1K,106.880755,-6.293923,156,Menuju Rest Area TMII,Menuju Rest Area TMII.wav
+1K,106.888490,-6.337268,168,Menuju Rest Area Cibubur,Menuju Rest Area Cibubur.wav
+1K,106.895736,-6.367360,173,Menuju Buperta Cibubur,Menuju Buperta Cibubur.wav
+1K,106.893416,-6.369542,14,Tujuan Akhir Cibubur,1K CIBUBUR.wav
+1T,106.894173,-6.368105,21,Selamat Datang di Rute 1T,WELCOME.wav
+1T,106.816595,-6.226035,326,Menuju Komdak 1,Menuju Komdak 1.wav
+1T,106.815105,-6.217062,51,Menuju Benhil PAM Jaya,Menuju Benhil PAM Jaya.wav
+1T,106.819662,-6.212729,30,Menuju Benhil 3,Menuju Benhil 3.wav
+1T,106.817171,-6.215467,55,Menuju Karet Sudirman 2,Menuju Karet Sudirman 2.wav
+1T,106.819868,-6.212511,28,Menuju Karet Sudirman 3,Menuju Karet Sudirman 3.wav
+1T,106.820331,-6.211587,25,Menuju Grand Sahid,Menuju Grand Sahid.wav
+1T,106.821811,-6.208245,11,Menuju Menara Astra,Menuju Menara Astra.wav
+1T,106.822041,-6.206459,15,Menuju Dukuh Atas 4,Menuju Dukuh Atas 4.wav
+1T,106.822387,-6.203823,16,Menuju St. Sudirman 2,Menuju St. Sudirman 2.wav
+1T,106.822976,-6.201274,20,Menuju Tosari 2,Menuju Tosari 2.wav
+1T,106.823008,-6.197907,2,Menuju Plaza Indonesia,Menuju Plaza Indonesia.wav
+1T,106.822861,-6.189361,358,Menuju MH Thamrin 2,Menuju MH Thamrin 2.wav
+1T,106.822902,-6.187486,10,Menuju Menara Thamrin,Menuju Menara Thamrin.wav
+1T,106.822867,-6.183477,354,Menuju Bank Indonesia 2,Menuju Bank Indonesia 2.wav
+1T,106.825024,-6.180417,88,Menuju IRTI,Menuju IRTI.wav
+1T,106.829285,-6.180504,267,Menuju Balai Kota 1,1T BALAI KOTA.wav
+1T,106.828031,-6.180533,266,Menuju Balai Kota 1,Selamat Datang di Rute 1T.wav
+1T,106.823119,-6.181437,180,Menuju Bank Indonesia 1,Menuju Bank Indonesia 1.wav
+1T,106.823180,-6.183458,177,Menuju Wisma Mandiri,Menuju Wisma Mandiri.wav
+1T,106.823193,-6.184146,355,Menuju Sari Pan Pacific,Menuju Sari Pan Pacific.wav
+1T,106.823213,-6.186360,180,Menuju MH Thamrin 1,Menuju MH Thamrin 1.wav
+1T,106.823051,-6.191398,175,Menuju Wisma Nusantara,Menuju Wisma Nusantara.wav
+1T,106.823278,-6.199744,178,Menuju Tosari 3,Menuju Tosari 3.wav
+1T,106.822331,-6.206117,183,Menuju Bumiputera,Menuju Bumiputera.wav
+1T,106.821432,-6.210015,23,Menuju Chase Plaza,Menuju Chase Plaza.wav
+1T,106.820758,-6.211285,200,Menuju Karet Sudirman 1,Menuju Karet Sudirman 1.wav
+1T,106.819876,-6.213188,213,Menuju Flyover Karet 2,Menuju Flyover Karet 2.wav
+1T,106.817500,-6.215498,225,Menuju Plaza Sentral,Menuju Plaza Sentral.wav
+1T,106.815748,-6.216939,223,Menuju Benhil 1,Menuju Benhil 1.wav
+1T,106.813604,-6.220804,140,Menuju Komdak 2,Menuju Komdak 2.wav
+1T,106.895736,-6.367360,173,Menuju Buperta Cibubur,Menuju Buperta Cibubur.wav
+1T,106.893416,-6.369542,14,Menuju Cibubur Junction,1T CIBUBUR.wav
+1T,106.893563,-6.360220,350,Imbauan,Voice Himbauan 4.wav
+1T,106.887179,-6.330811,355,Imbauan,Voice Himbauan 6.wav
+1T,106.878751,-6.289632,337,Imbauan,Voice Himbauan 1.wav
+1T,106.872552,-6.265394,18,Imbauan,Voice Himbauan.wav
+1T,106.873138,-6.258224,167,Imbauan,Voice Himbauan 4.wav
+1T,106.878366,-6.288118,155,Imbauan,Voice Himbauan 6.wav
+1T,106.885660,-6.311983,167,Imbauan,Voice Himbauan 1.wav
+1T,106.888630,-6.337871,167,Imbauan,Voice Himbauan.wav
+2A,106.637394,-6.030484,272,Selamat Datang di Millenials PIK 2 - PIK Avenue,Selamat Datang di Millenials PIK 2 - PIK Avenue.wav
+2A,106.636540,-6.030431,294,Menuju Cluster Alabama,Menuju Cluster Alabama.wav
+2A,106.636181,-6.029937,356,Menuju Cluster Baltimore,Menuju Cluster Baltimore.wav
+2A,106.636243,-6.028149,358,Menuju Cluster California,Menuju Cluster California.wav
+2A,106.636841,-6.024307,10,Menuju Cluster Dallas,Menuju Cluster Dallas.wav
+2A,106.637568,-6.021004,323,Menuju Cluster Georgia,Menuju Cluster Georgia.wav
+2A,106.637943,-6.023598,90,Menuju Rukan Millenials,Menuju Rukan Millenials.wav
+2A,106.695357,-6.045660,176,Menuju Mega Kuningan,Menuju Mega Kuningan.wav
+2A,106.698021,-6.053274,152,Menuju District Otomotif,Menuju District Otomotif.wav
+2A,106.699379,-6.064629,91,Menuju BNI,Menuju BNI.wav
+2A,106.707586,-6.065492,222,Menuju Menara Syariah 1,Menuju Menara Syariah 1.wav
+2A,106.712700,-6.070020,129,Menuju Aloha,Menuju Aloha.wav
+2A,106.715380,-6.074301,149,Menuju Pantai Pasir Putih 1,Menuju Pantai Pasir Putih 1.wav
+2A,106.719512,-6.080114,131,Menuju Marketing Gallery,Menuju Marketing Gallery.wav
+2A,106.74601,-6.091731,108,Menuju Central Market,Menuju Central Market.wav
+2A,106.751323,-6.09328,102,Menuju Jalasena Timur - Golf Island,Menuju Jalasena Timur - Golf Island.wav
+2A,106.746700,-6.092222,290,Menuju Rukan Golf Island Blok L,Menuju Rukan Golf Island Blok L.wav
+2A,106.741193,-6.102393,186,Menuju Fresh Market,Menuju Fresh Market.wav
+2A,106.741067,-6.103216,188,Menuju PIK Avenue,Menuju PIK Avenue.wav
+2A,106.739873,-6.108183,208,Tujuan Akhir PIK Avenue,Tujuan Akhir PIK Avenue.wav
+2A,106.739583,-6.108751,209,Selamat Datang di Millenials PIK 2 - PIK Avenue,Selamat Datang di Millenials PIK 2 - PIK Avenue.wav
+2A,106.739315,-6.108250,29,Menuju Buddha Tzu Chi,Menuju Buddha Tzu Chi.wav
+2A,106.740595,-6.103335,5,Menuju Gold Coast Office,Menuju Gold Coast Office.wav
+2A,106.743847,-6.09268,18,Menuju Rukan Golf Island Blok A,Menuju Rukan Golf Island Blok A.wav
+2A,106.737762,-6.086588,312,Menuju Ebony 1,Menuju Ebony 1.wav
+2A,106.733086,-6.086664,226,Menuju Ebony 2,Menuju Ebony 2.wav
+2A,106.721505,-6.082422,312,Menuju Pantai Pasir Putih,Menuju Pantai Pasir Putih.wav
+2A,106.707797,-6.067845,259,Menuju Thamrin CBD,Menuju Thamrin CBD.wav
+2A,106.700182,-6.064800,271,Menuju Spike Air Dome PIK2,Menuju Spike Air Dome PIK2.wav
+2A,106.694999,-6.062277,321,Menuju Cluster Palm Spring,Menuju Cluster Palm Spring.wav
+2A,106.691991,-6.060241,267,Menuju Cluster Riverside & Oranges Grove,Menuju Cluster Riverside & Oranges Grove.wav
+2A,106.688780,-6.062017,143,Menuju Riverside,Menuju Riverside.wav
+2A,106.692136,-6.065275,128,Menuju San Antonio,Menuju San Antonio.wav
+2A,106.695152,-6.065135,31,Menuju Cluster San Antonio,Menuju Cluster San Antonio.wav
+2A,106.694118,-6.056660,22,Menuju NICE East Gate,Menuju NICE East Gate.wav
+2A,106.695251,-6.046855,354,Menuju Center Point,Menuju Center Point.wav
+2A,106.692941,-6.042143,87,Menuju Tokyo Riverside Selatan,Menuju Tokyo Riverside Selatan.wav
+2A,106.638911,-6.030428,257,Menuju District 36,Menuju District 36.wav
+2A,106.637747,-6.030506,271,Menuju Cluster Florida,Menuju Cluster Florida.wav
+2A,106.636540,-6.030431,294,Menuju Cluster Alabama,Menuju Cluster Alabama.wav
+2A,106.636181,-6.029937,356,Menuju Cluster Baltimore,Menuju Cluster Baltimore.wav
+2A,106.636243,-6.028149,358,Menuju Cluster California,Menuju Cluster California.wav
+2A,106.636841,-6.024307,10,Menuju Cluster Dallas,Menuju Cluster Dallas.wav
+2A,106.637568,-6.021004,323,Menuju Cluster Georgia,Menuju Cluster Georgia.wav
+2A,106.637649,-6.021831,180,Menuju Cluster Permata Hijau Residence,Menuju Cluster Permata Hijau Residence.wav
+2A,106.637943,-6.023598,90,Menuju Rukan Millenials,Menuju Rukan Millenials.wav
+2A,106.636183,-6.029962,167,Tujuan Akhir Cluster Florida,Tujuan Akhir Cluster Florida.wav
+2B,106.637394,-6.030484,272,Selamat Datang di Millenials PIK 2 - PIK Avenue,Selamat Datang di Millenials PIK 2 - PIK Avenue.wav
+2B,106.636540,-6.030431,294,Menuju Cluster Alabama,Menuju Cluster Alabama.wav
+2B,106.636181,-6.029937,356,Menuju Cluster Baltimore,Menuju Cluster Baltimore.wav
+2B,106.636243,-6.028149,358,Menuju Cluster California,Menuju Cluster California.wav
+2B,106.636841,-6.024307,10,Menuju Cluster Dallas,Menuju Cluster Dallas.wav
+2B,106.637568,-6.021004,323,Menuju Cluster Georgia,Menuju Cluster Georgia.wav
+2B,106.637943,-6.023598,90,Menuju Rukan Millenials,Menuju Rukan Millenials.wav
+2B,106.695357,-6.045660,176,Menuju Mega Kuningan,Menuju Mega Kuningan.wav
+2B,106.698021,-6.053274,152,Menuju District Otomotif,Menuju District Otomotif.wav
+2B,106.699379,-6.064629,91,Menuju BNI,Menuju BNI.wav
+2B,106.707586,-6.065492,222,Menuju Menara Syariah 1,Menuju Menara Syariah 1.wav
+2B,106.712700,-6.070020,129,Menuju Aloha,Menuju Aloha.wav
+2B,106.715380,-6.074301,149,Menuju Pantai Pasir Putih 1,Menuju Pantai Pasir Putih 1.wav
+2B,106.719512,-6.080114,131,Menuju Marketing Gallery,Menuju Marketing Gallery.wav
+2B,106.74601,-6.091731,108,Menuju Central Market,Menuju Central Market.wav
+2B,106.751323,-6.09328,102,Menuju Jalasena Timur - Golf Island,Menuju Jalasena Timur - Golf Island.wav
+2B,106.746700,-6.092222,290,Menuju Rukan Golf Island Blok L,Menuju Rukan Golf Island Blok L.wav
+2B,106.741193,-6.102393,186,Menuju Fresh Market,Menuju Fresh Market.wav
+2B,106.741067,-6.103216,188,Menuju PIK Avenue,Menuju PIK Avenue.wav
+2B,106.739873,-6.108183,208,Tujuan Akhir PIK Avenue,Tujuan Akhir PIK Avenue.wav
+2B,106.739583,-6.108751,209,Selamat Datang di Millenials PIK 2 - PIK Avenue,Selamat Datang di Millenials PIK 2 - PIK Avenue.wav
+2B,106.739315,-6.108250,29,Menuju Buddha Tzu Chi,Menuju Buddha Tzu Chi.wav
+2B,106.740595,-6.103335,5,Menuju Gold Coast Office,Menuju Gold Coast Office.wav
+2B,106.743847,-6.09268,18,Menuju Rukan Golf Island Blok A,Menuju Rukan Golf Island Blok A.wav
+2B,106.737762,-6.086588,312,Menuju Ebony 1,Menuju Ebony 1.wav
+2B,106.733086,-6.086664,226,Menuju Ebony 2,Menuju Ebony 2.wav
+2B,106.721505,-6.082422,312,Menuju Pantai Pasir Putih,Menuju Pantai Pasir Putih.wav
+2B,106.707797,-6.067845,259,Menuju Thamrin CBD,Menuju Thamrin CBD.wav
+2B,106.700182,-6.064800,271,Menuju Spike Air Dome PIK2,Menuju Spike Air Dome PIK2.wav
+2B,106.694999,-6.062277,321,Menuju Cluster Palm Spring,Menuju Cluster Palm Spring.wav
+2B,106.691991,-6.060241,267,Menuju Cluster Riverside & Oranges Grove,Menuju Cluster Riverside & Oranges Grove.wav
+2B,106.688780,-6.062017,143,Menuju Riverside,Menuju Riverside.wav
+2B,106.692136,-6.065275,128,Menuju San Antonio,Menuju San Antonio.wav
+2B,106.695152,-6.065135,31,Menuju Cluster San Antonio,Menuju Cluster San Antonio.wav
+2B,106.694118,-6.056660,22,Menuju NICE East Gate,Menuju NICE East Gate.wav
+2B,106.695251,-6.046855,354,Menuju Center Point,Menuju Center Point.wav
+2B,106.692941,-6.042143,87,Menuju Tokyo Riverside Selatan,Menuju Tokyo Riverside Selatan.wav
+2B,106.638911,-6.030428,257,Menuju District 36,Menuju District 36.wav
+2B,106.637747,-6.030506,271,Menuju Cluster Florida,Menuju Cluster Florida.wav
+2B,106.636540,-6.030431,294,Menuju Cluster Alabama,Menuju Cluster Alabama.wav
+2B,106.636181,-6.029937,356,Menuju Cluster Baltimore,Menuju Cluster Baltimore.wav
+2B,106.636243,-6.028149,358,Menuju Cluster California,Menuju Cluster California.wav
+2B,106.636841,-6.024307,10,Menuju Cluster Dallas,Menuju Cluster Dallas.wav
+2B,106.637568,-6.021004,323,Menuju Cluster Georgia,Menuju Cluster Georgia.wav
+2B,106.637649,-6.021831,180,Menuju Cluster Permata Hijau Residence,Menuju Cluster Permata Hijau Residence.wav
+2B,106.637943,-6.023598,90,Menuju Rukan Millenials,Menuju Rukan Millenials.wav
+2B,106.636183,-6.029962,167,Tujuan Akhir Cluster Florida,Tujuan Akhir Cluster Florida.wav
+2C,106.637394,-6.030484,272,Selamat Datang di Millenials PIK 2 - PIK Avenue,Selamat Datang di Millenials PIK 2 - PIK Avenue.wav
+2C,106.636540,-6.030431,294,Menuju Cluster Alabama,Menuju Cluster Alabama.wav
+2C,106.636181,-6.029937,356,Menuju Cluster Baltimore,Menuju Cluster Baltimore.wav
+2C,106.636243,-6.028149,358,Menuju Cluster California,Menuju Cluster California.wav
+2C,106.636841,-6.024307,10,Menuju Cluster Dallas,Menuju Cluster Dallas.wav
+2C,106.637568,-6.021004,323,Menuju Cluster Georgia,Menuju Cluster Georgia.wav
+2C,106.637943,-6.023598,90,Menuju Rukan Millenials,Menuju Rukan Millenials.wav
+2C,106.695357,-6.045660,176,Menuju Mega Kuningan,Menuju Mega Kuningan.wav
+2C,106.698021,-6.053274,152,Menuju District Otomotif,Menuju District Otomotif.wav
+2C,106.699379,-6.064629,91,Menuju BNI,Menuju BNI.wav
+2C,106.707586,-6.065492,222,Menuju Menara Syariah 1,Menuju Menara Syariah 1.wav
+2C,106.712700,-6.070020,129,Menuju Aloha,Menuju Aloha.wav
+2C,106.715380,-6.074301,149,Menuju Pantai Pasir Putih 1,Menuju Pantai Pasir Putih 1.wav
+2C,106.719512,-6.080114,131,Menuju Marketing Gallery,Menuju Marketing Gallery.wav
+2C,106.74601,-6.091731,108,Menuju Central Market,Menuju Central Market.wav
+2C,106.751323,-6.09328,102,Menuju Jalasena Timur - Golf Island,Menuju Jalasena Timur - Golf Island.wav
+2C,106.746700,-6.092222,290,Menuju Rukan Golf Island Blok L,Menuju Rukan Golf Island Blok L.wav
+2C,106.741193,-6.102393,186,Menuju Fresh Market,Menuju Fresh Market.wav
+2C,106.741067,-6.103216,188,Menuju PIK Avenue,Menuju PIK Avenue.wav
+2C,106.739873,-6.108183,208,Tujuan Akhir PIK Avenue,Tujuan Akhir PIK Avenue.wav
+2C,106.739583,-6.108751,209,Selamat Datang di Millenials PIK 2 - PIK Avenue,Selamat Datang di Millenials PIK 2 - PIK Avenue.wav
+2C,106.739315,-6.108250,29,Menuju Buddha Tzu Chi,Menuju Buddha Tzu Chi.wav
+2C,106.740595,-6.103335,5,Menuju Gold Coast Office,Menuju Gold Coast Office.wav
+2C,106.743847,-6.09268,18,Menuju Rukan Golf Island Blok A,Menuju Rukan Golf Island Blok A.wav
+2C,106.737762,-6.086588,312,Menuju Ebony 1,Menuju Ebony 1.wav
+2C,106.733086,-6.086664,226,Menuju Ebony 2,Menuju Ebony 2.wav
+2C,106.721505,-6.082422,312,Menuju Pantai Pasir Putih,Menuju Pantai Pasir Putih.wav
+2C,106.707797,-6.067845,259,Menuju Thamrin CBD,Menuju Thamrin CBD.wav
+2C,106.700182,-6.064800,271,Menuju Spike Air Dome PIK2,Menuju Spike Air Dome PIK2.wav
+2C,106.694999,-6.062277,321,Menuju Cluster Palm Spring,Menuju Cluster Palm Spring.wav
+2C,106.691991,-6.060241,267,Menuju Cluster Riverside & Oranges Grove,Menuju Cluster Riverside & Oranges Grove.wav
+2C,106.688780,-6.062017,143,Menuju Riverside,Menuju Riverside.wav
+2C,106.692136,-6.065275,128,Menuju San Antonio,Menuju San Antonio.wav
+2C,106.695152,-6.065135,31,Menuju Cluster San Antonio,Menuju Cluster San Antonio.wav
+2C,106.694118,-6.056660,22,Menuju NICE East Gate,Menuju NICE East Gate.wav
+2C,106.695251,-6.046855,354,Menuju Center Point,Menuju Center Point.wav
+2C,106.692941,-6.042143,87,Menuju Tokyo Riverside Selatan,Menuju Tokyo Riverside Selatan.wav
+2C,106.638911,-6.030428,257,Menuju District 36,Menuju District 36.wav
+2C,106.637747,-6.030506,271,Menuju Cluster Florida,Menuju Cluster Florida.wav
+2C,106.636540,-6.030431,294,Menuju Cluster Alabama,Menuju Cluster Alabama.wav
+2C,106.636181,-6.029937,356,Menuju Cluster Baltimore,Menuju Cluster Baltimore.wav
+2C,106.636243,-6.028149,358,Menuju Cluster California,Menuju Cluster California.wav
+2C,106.636841,-6.024307,10,Menuju Cluster Dallas,Menuju Cluster Dallas.wav
+2C,106.637568,-6.021004,323,Menuju Cluster Georgia,Menuju Cluster Georgia.wav
+2C,106.637649,-6.021831,180,Menuju Cluster Permata Hijau Residence,Menuju Cluster Permata Hijau Residence.wav
+2C,106.637943,-6.023598,90,Menuju Rukan Millenials,Menuju Rukan Millenials.wav
+2C,106.636183,-6.029962,167,Tujuan Akhir Cluster Florida,Tujuan Akhir Cluster Florida.wav
+3A,106.69251,-6.04013,28,Selamat Datang di Shuttle PIK 2,Selamat Datang di Shuttle PIK 2.wav
+3A,106.694972,-6.038717,102,Menuju Shibuya,Menuju Shibuya.wav
+3A,106.696338,-6.039456,136,Menuju Shelter PIK 2,Menuju Shelter PIK 2.wav
+3A,106.695358,-6.045663,175,Menuju Mega Kuningan,Menuju Mega Kuningan.wav
+3A,106.69886,-6.04936,94,Menuju Galaxy,Menuju Galaxy.wav
+3A,106.703234,-6.050524,120,Menuju Indonesia Design District,Menuju Indonesia Design District.wav
+3A,106.708393,-6.058051,170,Menuju Community Park 1,Menuju Community Park 1.wav
+3A,106.712700,-6.070020,129,Menuju Aloha,Menuju Aloha.wav
+3A,106.715380,-6.074301,149,Menuju Pantai Pasir Putih 1,Menuju Pantai Pasir Putih 1.wav
+3A,106.719512,-6.080114,131,Menuju Marketing Gallery,Menuju Marketing Gallery.wav
+3A,106.74601,-6.091731,108,Menuju Central Market,Menuju Central Market.wav
+3A,106.751323,-6.09328,102,Menuju Jalasena Timur - Golf Island,Menuju Jalasena Timur - Golf Island.wav
+3A,106.746700,-6.092222,290,Menuju Rukan Golf Island Blok L,Menuju Rukan Golf Island Blok L.wav
+3A,106.741193,-6.102393,186,Menuju Fresh Market,Menuju Fresh Market.wav
+3A,106.740716,-6.105646,190,Tujuan Akhir PIK Avenue,Tujuan Akhir PIK Avenue.wav
+3A,106.739493,-6.108918,237,Selamat Datang di Shuttle PIK 2,Selamat Datang di Shuttle PIK 2.wav
+3A,106.739315,-6.108250,29,Menuju Buddha Tzu Chi,Menuju Buddha Tzu Chi.wav
+3A,106.740595,-6.103335,5,Menuju Gold Coast Office,Menuju Gold Coast Office.wav
+3A,106.743847,-6.09268,18,Menuju Rukan Golf Island Blok A,Menuju Rukan Golf Island Blok A.wav
+3A,106.737762,-6.086588,312,Menuju Ebony 1,Menuju Ebony 1.wav
+3A,106.733086,-6.086664,226,Menuju Ebony 2,Menuju Ebony 2.wav
+3A,106.721505,-6.082422,312,Menuju Pantai Pasir Putih,Menuju Pantai Pasir Putih.wav
+3A,106.709432,-6.065192,352,Menuju The Bund,Menuju The Bund.wav
+3A,106.708477,-6.059541,351,Menuju Community Park,Menuju Community Park.wav
+3A,106.705443,-6.052461,317,Menuju Senopati Villas,Menuju Senopati Villas.wav
+3A,106.695272,-6.047058,357,Menuju Center Point,Menuju Center Point.wav
+3A,106.695169,-6.045810,23,Menuju Tokyo Riverside,Menuju Tokyo Riverside.wav
+3A,106.692244,-6.04066,25,Tujuan Akhir Tokyo Riverside,Tujuan Akhir Tokyo Riverside.wav
+3B,106.69251,-6.04013,28,Selamat Datang di Shuttle PIK 2,Selamat Datang di Shuttle PIK 2.wav
+3B,106.694972,-6.038717,102,Menuju Shibuya,Menuju Shibuya.wav
+3B,106.696338,-6.039456,136,Menuju Shelter PIK 2,Menuju Shelter PIK 2.wav
+3B,106.695358,-6.045663,175,Menuju Mega Kuningan,Menuju Mega Kuningan.wav
+3B,106.69886,-6.04936,94,Menuju Galaxy,Menuju Galaxy.wav
+3B,106.703234,-6.050524,120,Menuju Indonesia Design District,Menuju Indonesia Design District.wav
+3B,106.708393,-6.058051,170,Menuju Community Park 1,Menuju Community Park 1.wav
+3B,106.712700,-6.070020,129,Menuju Aloha,Menuju Aloha.wav
+3B,106.715380,-6.074301,149,Menuju Pantai Pasir Putih 1,Menuju Pantai Pasir Putih 1.wav
+3B,106.719512,-6.080114,131,Menuju Marketing Gallery,Menuju Marketing Gallery.wav
+3B,106.74601,-6.091731,108,Menuju Central Market,Menuju Central Market.wav
+3B,106.751323,-6.09328,102,Menuju Jalasena Timur - Golf Island,Menuju Jalasena Timur - Golf Island.wav
+3B,106.746700,-6.092222,290,Menuju Rukan Golf Island Blok L,Menuju Rukan Golf Island Blok L.wav
+3B,106.741193,-6.102393,186,Menuju Fresh Market,Menuju Fresh Market.wav
+3B,106.740716,-6.105646,190,Tujuan Akhir PIK Avenue,Tujuan Akhir PIK Avenue.wav
+3B,106.739493,-6.108918,237,Selamat Datang di Shuttle PIK 2,Selamat Datang di Shuttle PIK 2.wav
+3B,106.739315,-6.108250,29,Menuju Buddha Tzu Chi,Menuju Buddha Tzu Chi.wav
+3B,106.740595,-6.103335,5,Menuju Gold Coast Office,Menuju Gold Coast Office.wav
+3B,106.743847,-6.09268,18,Menuju Rukan Golf Island Blok A,Menuju Rukan Golf Island Blok A.wav
+3B,106.737762,-6.086588,312,Menuju Ebony 1,Menuju Ebony 1.wav
+3B,106.733086,-6.086664,226,Menuju Ebony 2,Menuju Ebony 2.wav
+3B,106.721505,-6.082422,312,Menuju Pantai Pasir Putih,Menuju Pantai Pasir Putih.wav
+3B,106.709432,-6.065192,352,Menuju The Bund,Menuju The Bund.wav
+3B,106.708477,-6.059541,351,Menuju Community Park,Menuju Community Park.wav
+3B,106.705443,-6.052461,317,Menuju Senopati Villas,Menuju Senopati Villas.wav
+3B,106.695272,-6.047058,357,Menuju Center Point,Menuju Center Point.wav
+3B,106.695169,-6.045810,23,Menuju Tokyo Riverside,Menuju Tokyo Riverside.wav
+3B,106.692244,-6.04066,25,Tujuan Akhir Tokyo Riverside,Tujuan Akhir Tokyo Riverside.wav
+3C,106.69251,-6.04013,28,Selamat Datang di Shuttle PIK 2,Selamat Datang di Shuttle PIK 2.wav
+3C,106.694972,-6.038717,102,Menuju Shibuya,Menuju Shibuya.wav
+3C,106.696338,-6.039456,136,Menuju Shelter PIK 2,Menuju Shelter PIK 2.wav
+3C,106.695358,-6.045663,175,Menuju Mega Kuningan,Menuju Mega Kuningan.wav
+3C,106.69886,-6.04936,94,Menuju Galaxy,Menuju Galaxy.wav
+3C,106.703234,-6.050524,120,Menuju Indonesia Design District,Menuju Indonesia Design District.wav
+3C,106.708393,-6.058051,170,Menuju Community Park 1,Menuju Community Park 1.wav
+3C,106.712700,-6.070020,129,Menuju Aloha,Menuju Aloha.wav
+3C,106.715380,-6.074301,149,Menuju Pantai Pasir Putih 1,Menuju Pantai Pasir Putih 1.wav
+3C,106.719512,-6.080114,131,Menuju Marketing Gallery,Menuju Marketing Gallery.wav
+3C,106.74601,-6.091731,108,Menuju Central Market,Menuju Central Market.wav
+3C,106.751323,-6.09328,102,Menuju Jalasena Timur - Golf Island,Menuju Jalasena Timur - Golf Island.wav
+3C,106.746700,-6.092222,290,Menuju Rukan Golf Island Blok L,Menuju Rukan Golf Island Blok L.wav
+3C,106.741193,-6.102393,186,Menuju Fresh Market,Menuju Fresh Market.wav
+3C,106.740716,-6.105646,190,Tujuan Akhir PIK Avenue,Tujuan Akhir PIK Avenue.wav
+3C,106.739493,-6.108918,237,Selamat Datang di Shuttle PIK 2,Selamat Datang di Shuttle PIK 2.wav
+3C,106.739315,-6.108250,29,Menuju Buddha Tzu Chi,Menuju Buddha Tzu Chi.wav
+3C,106.740595,-6.103335,5,Menuju Gold Coast Office,Menuju Gold Coast Office.wav
+3C,106.743847,-6.09268,18,Menuju Rukan Golf Island Blok A,Menuju Rukan Golf Island Blok A.wav
+3C,106.737762,-6.086588,312,Menuju Ebony 1,Menuju Ebony 1.wav
+3C,106.733086,-6.086664,226,Menuju Ebony 2,Menuju Ebony 2.wav
+3C,106.721505,-6.082422,312,Menuju Pantai Pasir Putih,Menuju Pantai Pasir Putih.wav
+3C,106.709432,-6.065192,352,Menuju The Bund,Menuju The Bund.wav
+3C,106.708477,-6.059541,351,Menuju Community Park,Menuju Community Park.wav
+3C,106.705443,-6.052461,317,Menuju Senopati Villas,Menuju Senopati Villas.wav
+3C,106.695272,-6.047058,357,Menuju Center Point,Menuju Center Point.wav
+3C,106.695169,-6.045810,23,Menuju Tokyo Riverside,Menuju Tokyo Riverside.wav
+3C,106.692244,-6.04066,25,Tujuan Akhir Tokyo Riverside,Tujuan Akhir Tokyo Riverside.wav
+3D,106.69251,-6.04013,28,Selamat Datang di Shuttle PIK 2,Selamat Datang di Shuttle PIK 2.wav
+3D,106.694972,-6.038717,102,Menuju Shibuya,Menuju Shibuya.wav
+3D,106.696338,-6.039456,136,Menuju Shelter PIK 2,Menuju Shelter PIK 2.wav
+3D,106.695358,-6.045663,175,Menuju Mega Kuningan,Menuju Mega Kuningan.wav
+3D,106.69886,-6.04936,94,Menuju Galaxy,Menuju Galaxy.wav
+3D,106.703234,-6.050524,120,Menuju Indonesia Design District,Menuju Indonesia Design District.wav
+3D,106.708393,-6.058051,170,Menuju Community Park 1,Menuju Community Park 1.wav
+3D,106.712700,-6.070020,129,Menuju Aloha,Menuju Aloha.wav
+3D,106.715380,-6.074301,149,Menuju Pantai Pasir Putih 1,Menuju Pantai Pasir Putih 1.wav
+3D,106.719512,-6.080114,131,Menuju Marketing Gallery,Menuju Marketing Gallery.wav
+3D,106.74601,-6.091731,108,Menuju Central Market,Menuju Central Market.wav
+3D,106.751323,-6.09328,102,Menuju Jalasena Timur - Golf Island,Menuju Jalasena Timur - Golf Island.wav
+3D,106.746700,-6.092222,290,Menuju Rukan Golf Island Blok L,Menuju Rukan Golf Island Blok L.wav
+3D,106.741193,-6.102393,186,Menuju Fresh Market,Menuju Fresh Market.wav
+3D,106.740716,-6.105646,190,Tujuan Akhir PIK Avenue,Tujuan Akhir PIK Avenue.wav
+3D,106.739493,-6.108918,237,Selamat Datang di Shuttle PIK 2,Selamat Datang di Shuttle PIK 2.wav
+3D,106.739315,-6.108250,29,Menuju Buddha Tzu Chi,Menuju Buddha Tzu Chi.wav
+3D,106.740595,-6.103335,5,Menuju Gold Coast Office,Menuju Gold Coast Office.wav
+3D,106.743847,-6.09268,18,Menuju Rukan Golf Island Blok A,Menuju Rukan Golf Island Blok A.wav
+3D,106.737762,-6.086588,312,Menuju Ebony 1,Menuju Ebony 1.wav
+3D,106.733086,-6.086664,226,Menuju Ebony 2,Menuju Ebony 2.wav
+3D,106.721505,-6.082422,312,Menuju Pantai Pasir Putih,Menuju Pantai Pasir Putih.wav
+3D,106.709432,-6.065192,352,Menuju The Bund,Menuju The Bund.wav
+3D,106.708477,-6.059541,351,Menuju Community Park,Menuju Community Park.wav
+3D,106.705443,-6.052461,317,Menuju Senopati Villas,Menuju Senopati Villas.wav
+3D,106.695272,-6.047058,357,Menuju Center Point,Menuju Center Point.wav
+3D,106.695169,-6.045810,23,Menuju Tokyo Riverside,Menuju Tokyo Riverside.wav
+3D,106.692244,-6.04066,25,Tujuan Akhir Tokyo Riverside,Tujuan Akhir Tokyo Riverside.wav
+5,106.638353,-6.062225,28,Selamat Datang di Shelter PIK2 - Pasadena,Selamat Datang di Shelter PIK2 - Pasadena.wav
+5,106.640957,-6.056933,26,Menuju Marketing Gallery Pasadena,Menuju Marketing Gallery Pasadena.wav
+5,106.641093,-6.034290,333,Menuju Tzu Chi School,Menuju Tzu Chi School.wav
+5,106.638858,-6.030438,256,Menuju District 36,Menuju District 36.wav
+5,106.637704,-6.030508,273,Menuju Cluster Florida,Menuju Cluster Florida.wav
+5,106.636611,-6.030440,280,Menuju Cluster Alabama,Menuju Cluster Alabama.wav
+5,106.636183,-6.029854,1,Menuju Cluster Baltimore,Menuju Cluster Baltimore.wav
+5,106.636248,-6.028076,357,Menuju Cluster California,Menuju Cluster California.wav
+5,106.636874,-6.024189,17,Menuju Cluster Dallas,Menuju Cluster Dallas.wav
+5,106.637660,-6.020971,352,Menuju Cluster Georgia,Menuju Cluster Georgia.wav
+5,106.637653,-6.021814,179,Menuju Permata Hijau Residence,Menuju Permata Hijau Residence.wav
+5,106.638064,-6.023613,88,Menuju Rukan Millennials,Menuju Rukan Millennials.wav
+5,106.636323,-6.019239,87,Menuju Bizpark,Menuju Bizpark.wav
+5,106.671883,-6.028888,91,Menuju Pasir Putih Residences,Menuju Pasir Putih Residences.wav
+5,106.695356,-6.045668,169,Menuju Mega Kuningan,Menuju Mega Kuningan.wav
+5,106.695237,-6.046711,357,Menuju Center Point,Menuju Center Point.wav
+5,106.693039,-6.042144,88,Menuju Tokyo Riverside Selatan,Menuju Tokyo Riverside Selatan.wav
+5,106.696338,-6.039456,136,Tujuan Akhir Shelter PIK2,Tujuan Akhir Shelter PIK2.wav
+5,106.696062,-6.040497,208,Selamat Datang di Shelter PIK2 - Pasadena,Selamat Datang di Shelter PIK2 - Pasadena.wav
+5,106.695356,-6.045668,169,Menuju Mega kuningan,Menuju Mega kuningan.wav
+5,106.695237,-6.046711,357,Menuju Center Point,Menuju Center Point.wav
+5,106.672566,-6.029159,272,Menuju Pasir Putih Residences 1,Menuju Pasir Putih Residences 1.wav
+5,106.639241,-6.025209,5,Menuju Marketing Office Millenials,Menuju Marketing Office Millenials.wav
+5,106.636323,-6.019239,87,Menuju Bizpark,Menuju Bizpark.wav
+5,106.639241,-6.025209,5,Menuju Marketing Office Millenials,Menuju Marketing Office Millenials.wav
+5,106.638700,-6.023621,270,Menuju Rukan Millennials 1,Menuju Rukan Millennials 1.wav
+5,106.637136,-6.023796,219,Menuju Cluster Dallas 1,Menuju Cluster Dallas 1.wav
+5,106.636798,-6.025566,179,Menuju Chevalier School,Menuju Chevalier School.wav
+5,106.636254,-6.027561,179,Menuju Cluster California 1,Menuju Cluster California 1.wav
+5,106.636195,-6.029360,180,Menuju Cluster Baltimore 1,Menuju Cluster Baltimore 1.wav
+5,106.636318,-6.030311,127,Menuju Cluster Alabama 1,Menuju Cluster Alabama 1.wav
+5,106.637326,-6.030469,94,Menuju Cluster Florida 1,Menuju Cluster Florida 1.wav
+5,106.638366,-6.030520,81,Menuju District 36,Menuju District 36.wav
+5,106.640831,-6.033186,156,Menuju Tzu Chi School 1,Menuju Tzu Chi School 1.wav
+5,106.641334,-6.056428,207,Menuju Marketing Gallery Pasadena 1,Menuju Marketing Gallery Pasadena 1.wav
+5,106.638665,-6.061858,206,Tujuan Akhir Pasadena,Tujuan Akhir Pasadena.wav
+6P,106.894173,-6.368105,21,Selamat Datang di Rute 6P,WELCOME.wav
+6P,106.831933,-6.240058,300,Menuju Tegal Parang 1,Menuju Tegal Parang 1.wav
+6P,106.827457,-6.236286,30,Menuju Kuningan Timur 2,Menuju Kuningan Timur 2.wav
+6P,106.830965,-6.233646,50,Menuju Menara Karya,Menuju Menara Karya.wav
+6P,106.832778,-6.231195,17,Menuju Kemenkes 1,Menuju Kemenkes 1.wav
+6P,106.833151,-6.229209,355,Menuju Kemenkes 2,Menuju Kemenkes 2.wav
+6P,106.832970,-6.227902,356,Menuju BNI Syariah,Menuju BNI Syariah.wav
+6P,106.832772,-6.224384,354,Menuju Kedubes Malaysia,Menuju Kedubes Malaysia.wav
+6P,106.832083,-6.221411,345,Menuju GOR Sumantri 2,Menuju GOR Sumantri 2.wav
+6P,106.830886,-6.217757,349,Menuju Karet Kuningan 2,Menuju Karet Kuningan 2.wav
+6P,106.830445,-6.213932,356,Menuju Kuningan Madya 2,Menuju Kuningan Madya 2.wav
+6P,106.830085,-6.209068,345,Menuju Menara Duta,Menuju Menara Duta.wav
+6P,106.829590,-6.207868,340,Tujuan Akhir Kuningan,6P KUNINGAN.wav
+6P,106.829231,-6.207134,333,Selamat Datang di Rute 6P,WELCOME.wav
+6P,106.830673,-6.213869,175,Menuju Wisma Budi,Menuju Wisma Budi.wav
+6P,106.830774,-6.215292,175,Menuju Cipta Rasuna Said,Menuju Cipta Rasuna Said.wav
+6P,106.830977,-6.217005,166,Menuju Karet Kuningan 1,Menuju Karet Kuningan 1.wav
+6P,106.831034,-6.218229,346,Menuju GOR Sumantri 1,Menuju GOR Sumantri 1.wav
+6P,106.832316,-6.221169,166,Menuju Perpustakaan Umum Daerah,Menuju Perpustakaan Umum Daerah.wav
+6P,106.832831,-6.223267,165,Menuju Gama Tower,Menuju Gama Tower.wav
+6P,106.833247,-6.226772,186,Menuju Ariobimo Sentral,Menuju Ariobimo Sentral.wav
+6P,106.833291,-6.227956,173,Menuju Mega Syariah,Menuju Mega Syariah.wav
+6P,106.833269,-6.230523,197,Menuju Gedung Granadi,Menuju Gedung Granadi.wav
+6P,106.832003,-6.233029,222,Menuju Patra Kuningan 1,Menuju Patra Kuningan 1.wav
+6P,106.829037,-6.234875,233,Menuju Tempo Scan,Menuju Tempo Scan.wav
+6P,106.828797,-6.237427,121,Menuju Bulog,Menuju Bulog.wav
+6P,106.829903,-6.238201,119,Menuju Tegal Parang 2,Menuju Tegal Parang 2.wav
+6P,106.880755,-6.293923,156,Menuju Rest Area TMII,Menuju Rest Area TMII.wav
+6P,106.888490,-6.337268,168,Menuju Rest Area Cibubur,Menuju Rest Area Cibubur.wav
+6P,106.895736,-6.367360,173,Menuju Buperta Cibubur,Menuju Buperta Cibubur.wav
+6P,106.893416,-6.369542,14,Tujuan Akhir Cibubur,6P CIBUBUR.wav
+AB,106.841702,-6.125221,245,Gondola,Menuju Shelter Gondola.wav
+AB,106.839790,-6.125576,267,Pasar Seni,Menuju Shelter Pasar Seni.wav
+AB,106.833936,-6.129086,284,Gerbang Barat,Menuju Shelter Gerbang Barat.wav
+AB,106.830909,-6.127793,347,Transjakarta,Menuju Shelter Transjakarta.wav
+AB,106.833763,-6.127115,130,Dufan,Menuju Shelter Dufan.wav
+AB,106.836815,-6.128226,37,Ecovention,Menuju Shelter Ecovention.wav
+AB,106.837941,-6.126352,12,Ecomarket,Menuju Shelter Ecomarket.wav
+AB,106.835371,-6.123226,297,Ecopark,Menuju Shelter Ecopark.wav
+AB,106.834285,-6.122882,352,Halilintar,Menuju Shelter Halilintar.wav
+AB,106.830067,-6.122190,77,Marina,Menuju Shelter Marina.wav
+AB,106.834375,-6.121668,174,Pantai Indah,Menuju Shelter Pantai Indah.wav
+AB,106.835360,-6.123077,92,Mercure,Menuju Shelter Mercure.wav
+AB,106.839192,-6.122595,176,Putri Duyung,Menuju Shelter Putri Duyung.wav
+AB,106.840148,-6.123939,104,Monumen,Menuju Shelter Monumen.wav
+AB,106.841711,-6.124478,167,Ocean Dream Samudra,Menuju Shelter Ocean Dream Samudra.wav
+AB,106.842424,-6.126717,83,Sea World,Menuju Shelter Sea World.wav
+AB,106.841751,-6.125296,264,Gondola,Menuju Shelter Gondola.wav
+AT,106.841702,-6.125221,245,Gondola,Menuju Shelter Gondola.wav
+AT,106.840743,-6.124312,15,Monumen,Menuju Shelter Monumen.wav
+AT,106.844092,-6.122300,13,Symphoni of The Sea,Menuju Shelter Symphoni of The Sea.wav
+AT,106.846830,-6.120868,79,Beach Pool,Menuju Shelter Beach Pool.wav
+AT,106.849975,-6.120205,62,Lagoon Utara,Menuju Shelter Lagoon Utara.wav
+AT,106.851303,-6.119619,70,Lagoon,Menuju Shelter Lagoon.wav
+AT,106.854699,-6.119273,65,Bende,Menuju Shelter Bende.wav
+AT,106.855874,-6.117814,34,Ombak Laut,Menuju Shelter Ombak Laut.wav
+AT,106.857394,-6.117487,83,Ancol Beach City,Menuju Shelter Ancol Beach City.wav
+AT,106.859092,-6.116747,29,Jimbaran Resto,Menuju Shelter Jimbaran Resto.wav
+AT,106.856099,-6.118698,209,Bende Selatan,Menuju Shelter Bende Selatan.wav
+AT,106.852756,-6.119234,249,Cafe Hoax,Menuju Shelter Cafe Hoax Selatan.wav
+AT,106.851091,-6.119851,249,Lagoon Selatan,Menuju Shelter Lagoon Selatan.wav
+AT,106.848980,-6.120568,257,Beach Pool Selatan,Menuju Shelter Beach Pool Selatan.wav
+AT,106.844214,-6.122449,189,Gerbang Timur,Menuju Shelter Gerbang Timur.wav
+AT,106.841702,-6.125221,245,Gondola,Menuju Shelter Gondola.wav
+AK,106.830909,-6.127793,347,Transjakarta,Menuju Shelter Transjakarta.wav
+AK,106.830214,-6.126071,353,Gerbang Marina,Menuju Shelter Gerbang Marina.wav
+AK,106.830067,-6.122190,77,Marina,Menuju Shelter Marina.wav
+AK,106.834375,-6.121668,174,Pantai Indah,Menuju Shelter Pantai Indah.wav
+AK,106.835360,-6.123077,92,Mercure,Menuju Shelter Mercure.wav
+AK,106.839192,-6.122595,176,Putri Duyung,Menuju Shelter Putri Duyung.wav
+AK,106.835371,-6.123226,297,Ecopark,Menuju Shelter Ecopark.wav
+AK,106.834285,-6.122882,352,Halilintar,Menuju Shelter Halilintar.wav
+AK,106.830690,-6.122172,259,Seberang Marina,Menuju Shelter Sbr. Marina.wav
+AK,106.830106,-6.124688,171,Seberang Gerbang Marina,Menuju Shelter Sbr. Gerbang Marina.wav
+AK,106.830481,-6.126815,85,Seberang Transjakarta,Menuju Shelter Sbr. Transjakarta.wav
+AK,106.834260,-6.127581,134,Dufan 2,Menuju Shelter Dufan 2.wav
+AK,106.831168,-6.126848,262,Transjakarta,Menuju Shelter Transjakarta.wav
+B13,107.002535,-6.225062,311,Selamat Datang di Rute B13,WELCOME.wav
+B13,106.993210,-6.239728,183,Menuju RS Mitra Keluarga 1,Menuju RS Mitra Keluarga 1.wav
+B13,106.992877,-6.244055,180,Menuju Kayuringin 1,Menuju Kayuringin 1.wav
+B13,106.992041,-6.249607,189,Menuju Mega Mall Bekasi,Menuju Mega Mall Bekasi.wav
+B13,106.991677,-6.250712,10,Menuju Bekasi Barat,Menuju Bekasi Barat.wav
+B13,106.816595,-6.226035,326,Menuju Komdak 1,Menuju Komdak 1.wav
+B13,106.810030,-6.221516,232,Menuju Polda Metro Jaya 1,Menuju Polda Metro Jaya 1.wav
+B13,106.816114,-6.216631,235,Menuju Gelora Bung Karno 1,Menuju Gelora Bung Karno 1.wav
+B13,106.804809,-6.225093,230,Menuju Summitmas,Menuju Summitmas.wav
+B13,106.803660,-6.225963,234,Menuju Bundaran Senayan 1,Menuju Bundaran Senayan 1.wav
+B13,106.798498,-6.237418,178,Menuju St. MRT Asean 1,Menuju St. MRT Asean 1.wav
+B13,106.798573,-6.238562,180,Menuju Kejaksaan Agung,Menuju Kejaksaan Agung.wav
+B13,106.799195,-6.24309,120,Tujuan Akhir Blok M,B13 BLOK M.wav
+B13,106.801989,-6.243435,93,Selamat Datang di Rute B13,WELCOME.wav
+B13,106.802350,-6.242776,186,Menuju BPJS Kesehatan Sultan Hasanudin,Menuju BPJS Kesehatan Sultan Hasanudin.wav
+B13,106.799793,-6.228720,46,Menuju Bundaran Senayan 2,Menuju Bundaran Senayan 2.wav
+B13,106.802024,-6.226931,52,Menuju FX Sudirman,Menuju FX Sudirman.wav
+B13,106.804196,-6.225263,51,Menuju Gelora Bung Karno 2,Menuju Gelora Bung Karno 2.wav
+B13,106.806591,-6.223532, 59,Menuju GBK Pintu 7,Menuju GBK Pintu 7.wav
+B13,106.813604,-6.220804,140,Menuju Komdak 2,Menuju Komdak 2.wav
+B13,106.992060,-6.248518,10,Menuju Mall Metropolitan,Menuju Mall Metropolitan.wav
+B13,106.992465,-6.246719,2,Menuju Kayuringin 2,Menuju Kayuringin 2.wav
+B13,106.992883,-6.241489,359,Menuju RS Mitra Keluarga 2,Menuju RS Mitra Keluarga 2.wav
+B13,106.996423,-6.226434,146,Menuju Bandar Djakarta Bekasi,Menuju Bandar Djakarta Bekasi.wav
+B13,107.003101,-6.226040,339,Tujuan Akhir Summarecon Bekasi,B13 SUMMARECON BEKASI.wav
+B14,107.002535,-6.225062,311,Selamat Datang di Rute B14,WELCOME.wav
+B14,106.993210,-6.239728,183,Menuju RS Mitra Keluarga 1,Menuju RS Mitra Keluarga 1.wav
+B14,106.992877,-6.244055,180,Menuju Kayuringin 1,Menuju Kayuringin 1.wav
+B14,106.992041,-6.249607,189,Menuju Mega Mall Bekasi,Menuju Mega Mall Bekasi.wav
+B14,106.991677,-6.250712,10,Menuju Bekasi Barat,Menuju Bekasi Barat.wav
+B14,106.827457,-6.236286,30,Menuju Kuningan Timur 2,Menuju Kuningan Timur 2.wav
+B14,106.830965,-6.233646,50,Menuju Menara Karya,Menuju Menara Karya.wav
+B14,106.832778,-6.231195,17,Menuju Kemenkes 1,Menuju Kemenkes 1.wav
+B14,106.833151,-6.229209,355,Menuju Kemenkes 2,Menuju Kemenkes 2.wav
+B14,106.832970,-6.227902,356,Menuju BNI Syariah,Menuju BNI Syariah.wav
+B14,106.832772,-6.224384,354,Menuju Kedubes Malaysia,Menuju Kedubes Malaysia.wav
+B14,106.832083,-6.221411,345,Menuju GOR Sumantri 2,Menuju GOR Sumantri 2.wav
+B14,106.830886,-6.217757,349,Menuju Karet Kuningan 2,Menuju Karet Kuningan 2.wav
+B14,106.830445,-6.213932,356,Menuju Kuningan Madya 2,Menuju Kuningan Madya 2.wav
+B14,106.830085,-6.209068,345,Menuju Menara Duta,Menuju Menara Duta.wav
+B14,106.829590,-6.207868,340,Tujuan Akhir Kuningan,6P KUNINGAN.wav
+B14,106.829231,-6.207134,333,Selamat Datang di Rute B14,WELCOME.wav
+B14,106.830673,-6.213869,175,Menuju Wisma Budi,Menuju Wisma Budi.wav
+B14,106.830774,-6.215292,175,Menuju Cipta Rasuna Said,Menuju Cipta Rasuna Said.wav
+B14,106.830977,-6.217005,166,Menuju Karet Kuningan 1,Menuju Karet Kuningan 1.wav
+B14,106.831034,-6.218229,346,Menuju GOR Sumantri 1,Menuju GOR Sumantri 1.wav
+B14,106.832316,-6.221169,166,Menuju Perpustakaan Umum Daerah,Menuju Perpustakaan Umum Daerah.wav
+B14,106.832831,-6.223267,165,Menuju Gama Tower,Menuju Gama Tower.wav
+B14,106.833247,-6.226772,186,Menuju Ariobimo Sentral,Menuju Ariobimo Sentral.wav
+B14,106.833291,-6.227956,173,Menuju Mega Syariah,Menuju Mega Syariah.wav
+B14,106.833269,-6.230523,197,Menuju Gedung Granadi,Menuju Gedung Granadi.wav
+B14,106.832003,-6.233029,222,Menuju Patra Kuningan 1,Menuju Patra Kuningan 1.wav
+B14,106.829037,-6.234875,233,Menuju Tempo Scan,Menuju Tempo Scan.wav
+B14,106.828797,-6.237427,121,Menuju Bulog,Menuju Bulog.wav
+B14,106.829903,-6.238201,119,Menuju Tegal Parang 2,Menuju Tegal Parang 2.wav
+B14,106.992060,-6.248518,10,Menuju Mall Metropolitan,Menuju Mall Metropolitan.wav
+B14,106.992465,-6.246719,2,Menuju Kayuringin 2,Menuju Kayuringin 2.wav
+B14,106.992883,-6.241489,359,Menuju RS Mitra Keluarga 2,Menuju RS Mitra Keluarga 2.wav
+B14,106.996423,-6.226434,146,Menuju Bandar Djakarta Bekasi,Menuju Bandar Djakarta Bekasi.wav
+B14,107.003101,-6.226040,339,Tujuan Akhir Summarecon Bekasi,B13 SUMMARECON BEKASI.wav
+D31,106.767716,-6.344606,25,Selamat Datang di Rute D31,WELCOME.wav
+D31,106.776551,-6.347007,21,Menuju Jln. Cinere Raya,Menuju Jln. Cinere Raya.wav
+D31,106.778004,-6.344087,25,Menuju SPBU Limo Cinere,Menuju SPBU Limo Cinere.wav
+D31,106.778993,-6.342056,25,Menuju Sbr. Polsek Cinere,Menuju Sbr. Polsek Cinere.wav
+D31,106.779676,-6.340593,16,Menuju Bukit Cinere Indah,Menuju Bukit Cinere Indah.wav
+D31,106.780544,-6.338813,26,Menuju Sbr. Jln. H. Jaeran Cinere,Menuju Sbr. Jln. H. Jaeran Cinere.wav
+D31,106.781736,-6.336399,20,Menuju Sbr. SDN Cinere 01 02,Menuju Sbr. SDN Cinere 01 02.wav
+D31,106.782668,-6.333865,17,Menuju Mega Cinere,Menuju Mega Cinere.wav
+D31,106.786591,-6.334539,107,Menuju Sbr. Jln. Bumi Daya Raya,Menuju Sbr. Jln. Bumi Daya Raya.wav
+D31,106.789423,-6.335847,115,Menuju Bumi Pusaka Cinere,Menuju Bumi Pusaka Cinere.wav
+D31,106.791942,-6.337343,120,Menuju Green Lovina Residence,Menuju Green Lovina Residence.wav
+D31,106.793066,-6.339177,161,Menuju Perempatan Gandul,Menuju Perempatan Gandul.wav
+D31,106.796939,-6.343305,106,Menuju Gerbang Tol Brigif 2,Menuju Gerbang Tol Brigif 2.wav
+D31,106.830965,-6.233646,50,Menuju Menara Karya,Menuju Menara Karya.wav
+D31,106.832778,-6.231195,17,Menuju Kemenkes 1,Menuju Kemenkes 1.wav
+D31,106.833151,-6.229209,355,Menuju Kemenkes 2,Menuju Kemenkes 2.wav
+D31,106.832970,-6.227902,356,Menuju BNI Syariah,Menuju BNI Syariah.wav
+D31,106.832772,-6.224384,354,Menuju Kedubes Malaysia,Menuju Kedubes Malaysia.wav
+D31,106.832083,-6.221411,345,Menuju GOR Sumantri 2,Menuju GOR Sumantri 2.wav
+D31,106.830886,-6.217757,349,Menuju Karet Kuningan 2,Menuju Karet Kuningan 2.wav
+D31,106.830445,-6.213932,356,Menuju Kuningan Madya 2,Menuju Kuningan Madya 2.wav
+D31,106.830085,-6.209068,345,Menuju Menara Duta,Menuju Menara Duta.wav
+D31,106.830673,-6.213869,175,Menuju Wisma Budi,Menuju Wisma Budi.wav
+D31,106.830774,-6.215292,175,Menuju Cipta Rasuna Said,Menuju Cipta Rasuna Said.wav
+D31,106.830977,-6.217005,166,Menuju Karet Kuningan 1,Menuju Karet Kuningan 1.wav
+D31,106.831034,-6.218229,346,Menuju GOR Sumantri 1,Menuju GOR Sumantri 1.wav
+D31,106.832316,-6.221169,166,Menuju Perpustakaan Umum Daerah,Menuju Perpustakaan Umum Daerah.wav
+D31,106.832831,-6.223267,165,Menuju Gama Tower,Menuju Gama Tower.wav
+D31,106.833247,-6.226772,186,Menuju Ariobimo Sentral,Menuju Ariobimo Sentral.wav
+D31,106.833269,-6.230523,197,Menuju Gedung Granadi,Menuju Gedung Granadi.wav
+D31,106.832003,-6.233029,222,Menuju Patra Kuningan 1,Menuju Patra Kuningan 1.wav
+D31,106.829037,-6.234875,233,Menuju Tempo Scan,Menuju Tempo Scan.wav
+D31,106.797711,-6.343635,283,Menuju Gerbang Tol Brigif,Menuju Gerbang Tol Brigif.wav
+D31,106.794422,-6.340361,287,Menuju Kantor Lurah Gandul,Menuju Kantor Lurah Gandul.wav
+D31,106.792654,-6.337979,331,Menuju Sbr. Grand Lovina Residence,Menuju Sbr. Grand Lovina Residence.wav
+D31,106.790216,-6.336291,299,Menuju Sbr. Bumi Pusaka Cinere,Menuju Sbr. Bumi Pusaka Cinere.wav
+D31,106.787723,-6.335045,295,Menuju Jln. Bumi Daya Raya,Menuju Jln. Bumi Daya Raya.wav
+D31,106.783278,-6.333543,299,Menuju Jln. Cinere Raya 2,Menuju Jln. Cinere Raya 2.wav
+D31,106.782078,-6.335502,198,Menuju SDN Cinere 01 02,Menuju SDN Cinere 01 02.wav
+D31,106.781056,-6.337962,204,Menuju Jln. H. Jaeran Cinere,Menuju Jln. H. Jaeran Cinere.wav
+D31,106.780338,-6.339380,205,Menuju Sbr. Bukit Cinere Indah,Menuju Sbr. Bukit Cinere Indah.wav
+D31,106.779682,-6.340965,201,Menuju Polsek Cinere,Menuju Polsek Cinere.wav
+D31,106.779161,-6.342323,204,Menuju SPBU Limo Cinere 1,Menuju SPBU Limo Cinere 1.wav
+D31,106.777135,-6.346041,205,Menuju Gerbang South City Cinere,Menuju Gerbang South City Cinere.wav
+D31,106.768200,-6.343624,205,Tujuan Akhir South City Cinere,D31 CINERE.wav
+D32,106.767716,-6.344606,25,Selamat Datang di Rute D32,WELCOME.wav
+D32,106.776551,-6.347007,21,Menuju Jln. Cinere Raya,Menuju Jln. Cinere Raya.wav
+D32,106.778004,-6.344087,25,Menuju SPBU Limo Cinere,Menuju SPBU Limo Cinere.wav
+D32,106.779676,-6.340593,16,Menuju Bukit Cinere Indah,Menuju Bukit Cinere Indah.wav
+D32,106.782668,-6.333865,17,Menuju Mega Cinere,Menuju Mega Cinere.wav
+D32,106.793066,-6.339177,161,Menuju Perempatan Gandul,Menuju Perempatan Gandul.wav
+D32,106.799793,-6.228720,46,Menuju Bundaran Senayan 2,Menuju Bundaran Senayan 2.wav
+D32,106.802024,-6.226931,52,Menuju FX Sudirman,Menuju FX Sudirman.wav
+D32,106.804196,-6.225263,51,Menuju Gelora Bung Karno 2,Menuju Gelora Bung Karno 2.wav
+D32,106.806591,-6.223532,59,Menuju GBK Pintu 7,Menuju GBK Pintu 7.wav
+D32,106.810030,-6.221516,232,Menuju Polda Metro Jaya 1,Menuju Polda Metro Jaya 1.wav
+D32,106.807281,-6.223390,236,Menuju Menara Mandiri,Menuju Menara Mandiri.wav
+D32,106.816114,-6.216631,235,Menuju Gelora Bung Karno 1,Menuju Gelora Bung Karno 1.wav
+D32,106.804809,-6.225093,230,Menuju Summitmas,Menuju Summitmas.wav
+D32,106.803251,-6.226359,235,Tujuan Akhir Bundaran Senayan,D32 BUNDARAN SENAYAN.wav
+D32,106.800941,-6.227984,226,Selamat Datang di Rute D32,WELCOME.wav
+D32,106.797711,-6.343635,283,Menuju Gerbang Tol Brigif,Menuju Gerbang Tol Brigif.wav
+D32,106.794422,-6.340361,287,Menuju Kantor Lurah Gandul,Menuju Kantor Lurah Gandul.wav
+D32,106.783278,-6.333543,299,Menuju Jln. Cinere Raya 2,Menuju Jln. Cinere Raya 2.wav
+D32,106.780338,-6.339380,205,Menuju Sbr. Bukit Cinere Indah,Menuju Sbr. Bukit Cinere Indah.wav
+D32,106.779161,-6.342323,204,Menuju SPBU Limo Cinere 1,Menuju SPBU Limo Cinere 1.wav
+D32,106.768200,-6.343624,205,Tujuan Akhir Cinere,D32 CINERE.wav
+FS,106.634307,-6.134708,209,Welcome to Soekarno Hatta Airport,Selamat Datang Bandara Soetta.wav
+FS,106.637226,-6.133255,246,Menuju TOD,Menuju TOD.wav
+FS,106.646198,-6.129866,70,Menuju ACS,Menuju ACS.wav
+FS,106.651779,-6.123611,33,Menuju Terminal 2,Menuju Terminal 2.wav
+FS,106.654298,-6.126636,248,Menuju St.Kereta Bandara,Menuju Stasiun Kereta Bandara.wav
+FS,106.661497,-6.123346,47,Menuju Halte Kargo,Menuju Halte Kargo.wav
+FS,106.664620,-6.120274,62,Menuju Terminal 3,Menuju Terminal 3.wav
+FS,106.657742,-6.127724,177,Menuju Terminal 1,Menuju Terminal 1.wav
+FS,106.646166,-6.129733,249,Menuju ACD,Menuju ACD.wav
+FS,106.637226,-6.133255,246,Menuju TOD,Menuju TOD.wav
+HC1,106.830942,-6.1681472,257,Selamat Datang di Shuttle Juanda PIK,Selamat Datang di Shuttle Juanda PIK.wav
+HC1,106.818171,-6.169873,261,Menuju Petojo 1,Menuju Petojo 1.wav
+HC1,106.801005,-6.1765166,233,Menuju Tomang Raya 2,Menuju Tomang Raya 2.wav
+HC1,106.741100,-6.110857,310,Menuju Buddha Tzu Chi,Menuju Buddha Tzu Chi.wav
+HC1,106.740281,-6.105725,10,Menuju Gold Coast,Menuju Gold Coast.wav
+HC1,106.743798,-6.092782,23,Menuju Rukan G.I Blok A,Menuju Rukan G.I Blok A.wav
+HC1,106.721505,-6.082422,312,Menuju Pantai Pasir Putih,Menuju Pantai Pasir Putih.wav
+HC1,106.700467,-6.064799,271,Menuju Spike Air Dome PIK2,Menuju Spike Air Dome PIK2.wav
+HC1,106.692738,-6.042166,8,Menuju Tokyo Riverside Selatan,Menuju Tokyo Riverside Selatan.wav
+HC1,106.694972,-6.038717,102,Menuju Shibuya,Menuju Shibuya.wav
+HC1,106.696338,-6.039456,136,Tujuan Akhir Shelter PIK 2,Tujuan Akhir Juanda PIK2.wav
+HC1,106.696021,-6.04056,205,Selamat Datang di Shuttle Juanda PIK,Selamat Datang di Shuttle Juanda PIK.wav
+HC1,106.699273,-6.064617,94,Menuju BNI PIK 2,Menuju BNI PIK 2.wav
+HC1,106.719512,-6.080114,131,Menuju Marketing Gallery,Menuju Marketing Gallery.wav
+HC1,106.741759,-6.097959,185,Menuju Fresh Market PIK,Menuju Fresh Market PIK.wav
+HC1,106.740716,-6.105646,190,Menuju PIK Avenue,Menuju PIK Avenue.wav
+HC1,106.796916,-6.1789603,68,Menuju Tomang Mandala 1,Menuju Tomang Mandala 1.wav
+HC1,106.812995,-6.170583,79,Menuju Petojo 2,Menuju Petojo 2.wav
+HC1,106.820179,-6.168155,52,Menuju KPPU,Menuju KPPU.wav
+HC1,106.824545,-6.167037,91,Menuju Pecenongan 1,Menuju Pecenongan 1.wav
+HC1,106.826132,-6.167105,98,Menuju Pintu Air Juanda,Menuju Pintu Air Juanda.wav
+HC1,106.831453,-6.168055,261,Tujuan Akhir Juanda,Tujuan Akhir Juanda PIK2.wav
+LM,106.814592,-6.218958,317,Selamat Datang di Shuttle Lippo Mall Nusantara,Selamat Datang di Shuttle Lippo Mall Nusantara.wav
+LM,106.813604,-6.220804,140,Menuju Komdak 2,Menuju Komdak 2 Lippo.wav
+LM,106.815375,-6.223218,147,Menuju Otorita Asahan,Menuju Otorita Asahan Lippo.wav
+LM,106.816490,-6.224977,142,Menuju Menara Mulia,Menuju Menara Mulia Lippo.wav
+LM,106.817401,-6.226340,142,Menuju Gatot Subroto LIPI 2,Menuju Gatot Subroto LIPI 2 Lippo.wav
+LM,106.818431,-6.227875,137,Menuju Kartika Candra,Menuju Kartika Candra Lippo.wav
+LM,106.819979,-6.229979,146,Menuju Centennial Tower,Menuju Centennial Tower Lippo.wav
+LM,106.822976,-6.233593,137,Menuju Jamsostek 2,Menuju Jamsostek 2 Lippo.wav
+LM,106.823812,-6.234261,126,Menuju Balai Kartini,Menuju Balai Kartini Lippo.wav
+LM,106.825731,-6.235464,125,Menuju Dinas Pendidikan,Menuju Dinas Pendidikan Lippo.wav
+LM,106.824612,-6.235366,302,Menuju YTKI Lippo,Menuju YTKI Lippo.wav
+LM,106.822466,-6.233952,309,Menuju Jamsostek,Menuju Jamsostek Lippo.wav
+LM,106.819870,-6.230816,325,Menuju Museum Satria Mandala,Menuju Museum Satria Mandala Lippo.wav
+LM,106.818814,-6.229235,319,Menuju Lembaga Ilmu Pengetahuan 1,Menuju Lembaga Ilmu Pengetahuan 1 Lippo.wav
+LM,106.817440,-6.227273,323,Menuju Gatot Subroto LIPI 1,Menuju Gatot Subroto LIPI 1 Lippo.wav
+LM,106.815440,-6.224369,323,Menuju Wisma Danantara,Menuju Wisma Danantara Lippo.wav
+LM,106.813095,-6.220876,323,Menuju Lippo Mall Nusantara,Menuju Lippo Mall Nusantara.wav
+LM,106.814079,-6.220884,53,Tujuan Akhir Lippo Mall Nusantara,Tujuan Akhir Lippo Mall Nusantara.wav
+RT,106.893613,-6.429531,41,Selamat Datang di Layanan Royaltrans,WELCOME.wav
+RT,106.894360,-6.427521,17,Menuju Masjid At-Thohir,Menuju Masjid At-Thohir.wav
+RT,106.892831,-6.422569,356,Menuju Gerbang PGV,Menuju Gerbang PGV.wav
+RT,106.895099,-6.371861,167,Menuju St. LRT Harjamukti,Menuju St. LRT Harjamukti.wav
+RT,106.893416,-6.369598,22,Tujuan Akhir Cibubur,RT CIBUBUR.wav
+RT,106.894144,-6.368327,57,Selamat Datang di Layanan Royaltrans,WELCOME.wav
+RT,106.892992,-6.421989,244,Menuju Gerbang PGV,Menuju Gerbang PGV.wav
+RT,106.894532,-6.427015,185,Menuju Masjid At-Thohir,Menuju Masjid At-Thohir.wav
+RT,106.893911,-6.429153,194,Tujuan Akhir Park and Ride PGV,RT PGV.wav
+RL,106.841702,-6.125221,245,Gondola,Menuju Shelter Gondola.wav
+RL,106.839790,-6.125576,267,Pasar Seni,Menuju Shelter Pasar Seni.wav
+RL,106.833936,-6.129086,284,Gerbang Barat,Menuju Shelter Gerbang Barat.wav
+RL,106.830909,-6.127793,347,Transjakarta,Menuju Shelter Transjakarta.wav
+RL,106.833763,-6.127115,130,Dufan,Menuju Shelter Dufan.wav
+RL,106.836815,-6.128226,37,Ecovention,Menuju Shelter Ecovention.wav
+RL,106.837941,-6.126352,12,Ecomarket,Menuju Shelter Ecomarket.wav
+RL,106.835371,-6.123226,297,Ecopark,Menuju Shelter Ecopark.wav
+RL,106.834285,-6.122882,352,Halilintar,Menuju Shelter Halilintar.wav
+RL,106.830067,-6.122190,77,Marina,Menuju Shelter Marina.wav
+RL,106.834375,-6.121668,174,Pantai Indah,Menuju Shelter Pantai Indah.wav
+RL,106.835360,-6.123077,92,Mercure,Menuju Shelter Mercure.wav
+RL,106.839192,-6.122595,176,Putri Duyung,Menuju Shelter Putri Duyung.wav
+RL,106.840148,-6.123939,104,Monumen,Menuju Shelter Monumen.wav
+RL,106.841711,-6.124478,167,Ocean Dream Samudra,Menuju Shelter Ocean Dream Samudra.wav
+RL,106.842424,-6.126717,83,Sea World,Menuju Shelter Sea World.wav
+RL,106.841751,-6.125296,264,Gondola,Menuju Shelter Gondola.wav
+RL,106.841702,-6.125221,245,Gondola,Menuju Shelter Gondola.wav
+RL,106.840743,-6.124312,15,Monumen,Menuju Shelter Monumen.wav
+RL,106.844092,-6.122300,13,Symphoni of The Sea,Menuju Shelter Symphoni of The Sea.wav
+RL,106.846830,-6.120868,79,Beach Pool,Menuju Shelter Beach Pool.wav
+RL,106.849975,-6.120205,62,Lagoon Utara,Menuju Shelter Lagoon Utara.wav
+RL,106.851303,-6.119619,70,Lagoon,Menuju Shelter Lagoon.wav
+RL,106.854699,-6.119273,65,Bende,Menuju Shelter Bende.wav
+RL,106.855874,-6.117814,34,Ombak Laut,Menuju Shelter Ombak Laut.wav
+RL,106.857394,-6.117487,83,Ancol Beach City,Menuju Shelter Ancol Beach City.wav
+RL,106.859092,-6.116747,29,Jimbaran Resto,Menuju Shelter Jimbaran Resto.wav
+RL,106.856099,-6.118698,209,Bende Selatan,Menuju Shelter Bende Selatan.wav
+RL,106.852756,-6.119234,249,Cafe Hoax,Menuju Shelter Cafe Hoax Selatan.wav
+RL,106.851091,-6.119851,249,Lagoon Selatan,Menuju Shelter Lagoon Selatan.wav
+RL,106.848980,-6.120568,257,Beach Pool Selatan,Menuju Shelter Beach Pool Selatan.wav
+RL,106.844214,-6.122449,189,Gerbang Timur,Menuju Shelter Gerbang Timur.wav
+RL,106.841702,-6.125221,245,Gondola,Menuju Shelter Gondola.wav
+S12,106.686573,-6.306289,147,Selamat Datang di Rute S12,WELCOME.wav
+S12,106.794442,-6.292476,265,Tujuan Akhir St. MRT Fatmawati,S12 FATMAWATI.wav
+S12,106.793140,-6.292520,270,Selamat Datang di Rute S12,WELCOME.wav
+S12,106.785077,-6.292186,283,Menuju RS Siloam,Menuju RS Siloam.wav
+S12,106.777075,-6.287826,317,Menuju Carrefour Lebak Bulus,Menuju Carrefour Lebak Bulus.wav
+S12,106.687417,-6.307751,317,Tujuan Akhir Term. BSD,S12 BSD.wav
+S13,106.617306,-6.256430,15,Selamat Datang di Rute S13,WELCOME.wav
+S13,106.629356,-6.241257,16,Menuju Skybridge Summarecon Serpong,Menuju Skybridge Summarecon Serpong.wav
+S13,106.638222,-6.226363,316,Menuju Warung Mangga 1,Menuju Warung Mangga 1.wav
+S13,106.676268,-6.215099,60,Menuju Rest Area Km 13 Merak Jakarta,Menuju Rest Area Km 13 Merak Jakarta.wav
+S13,106.765646,-6.189806,89,Menuju Tol Kb. Jeruk 2,Menuju Tol Kb. Jeruk 2.wav
+S13,106.799543,-6.177411,56,Tujuan Akhir Tomang,S13 TOMANG.wav
+S13,106.800389,-6.176816,55,Selamat Datang di Rute S13,WELCOME.wav
+S13,106.768203,-6.190194,267,Menuju Tol Kb. Jeruk 1,Menuju Tol Kb. Jeruk 1.wav
+S13,106.684810,-6.213063,253,Menuju Rest Area Km 13 Jakarta Merak,Menuju Rest Area Km 13 Jakarta Merak.wav
+S13,106.637243,-6.225003,139,Menuju Warung Mangga 2,Menuju Warung Mangga 2.wav
+S13,106.629886,-6.240595,212,Menuju Skybridge M-Town,Menuju Skybridge M-Town.wav
+S13,106.616558,-6.258671,17,Tujuan Akhir Scientia Square Park,S13 SUMMARECON SERPONG.wav
+S14,106.617306,-6.256430,15,Selamat Datang di Rute S14,WELCOME.wav
+S14,106.625087,-6.257967,111,Menuju Bellano Serpong,Menuju Bellano Serpong.wav
+S14,106.630391,-6.259834,170,Menuju Omaha Village,Menuju Omaha Village.wav
+S14,106.630839,-6.269235,172,Menuju Sbr. Cluster Catalina,Menuju Sbr. Cluster Catalina.wav
+S14,106.634732,-6.276505,142,Menuju Greenwich Park 2,Menuju Greenwich Park 2.wav
+S14,106.637295,-6.282877,140,Menuju Qbig 3,Menuju Qbig 3.wav
+S14,106.639783,-6.290515,191,Menuju FBL 2,Menuju FBL 2.wav
+S14,106.641882,-6.301474,168,Menuju CBD Barat 2,Menuju CBD Barat 2.wav
+S14,106.775817,-6.289366,271,Tujuan Akhir St. MRT Lebak Bulus,S14 LEBAK BULUS.wav
+S14,106.773593,-6.289328,275,Selamat Datang di Rute S14,WELCOME.wav
+S14,106.641669,-6.303469,14,Menuju Edutown 1,Menuju Edutown 1.wav
+S14,106.639532,-6.292319,357,Menuju Gramedia,Menuju Gramedia.wav
+S14,106.638716,-6.285176,336,Menuju Qbig 1,Menuju Qbig 1.wav
+S14,106.635402,-6.278001,340,Menuju Greenwich Park 1,Menuju Greenwich Park 1.wav
+S14,106.631740,-6.271488,313,Menuju Cluster Catalina,Menuju Cluster Catalina.wav
+S14,106.630564,-6.261747,347,Menuju Sbr. Omaha Village,Menuju Sbr. Omaha Village.wav
+S14,106.625930,-6.258651,300,Menuju Menteng Village,Menuju Menteng Village.wav
+S14,106.616558,-6.258671,17,Tujuan Akhir Scientia Square Park,Tujuan Akhir Scientia Square Park.wav
+S31,106.728584,-6.287005,230,Selamat Datang di Rute S31,WELCOME.wav
+S31,106.725536,-6.280747,127,Menuju Titan Center,Menuju Titan Center.wav
+S31,106.794442,-6.292476,265,Tujuan Akhir St. MRT Fatmawati,S31 FATMAWATI.wav
+S31,106.793140,-6.292520,270,Selamat Datang di Rute S31,WELCOME.wav
+S31,106.791025,-6.292512,265,Menuju Gg. Ampera BMW Astra,Menuju Gg. Ampera BMW Astra.wav
+S31,106.787782,-6.292497,264,Menuju Jln. Kaimun Jaya,Menuju Jln. Kaimun Jaya.wav
+S31,106.785077,-6.292186,283,Menuju RS Siloam,Menuju RS Siloam.wav
+S31,106.777075,-6.287826,317,Menuju Carrefour Lebak Bulus,Menuju Carrefour Lebak Bulus.wav
+S31,106.729108,-6.286535,226,Tujuan Akhir Bintaro Xchange,S31 BINTARO.wav
+SC,107.003175,-6.119035,63,Selamat Datang di Shuttle Segara City,SC Segara City - Tanjung Priok.wav
+SC,107.001836,-6.117614,13,Menuju Segara City,Menuju Segara City.wav
+SC,106.893192,-6.108500,181,Menuju Halte Mambo,Menuju Halte Mambo.wav
+SC,106.892704,-6.110221,272,Halte Mambo,Halte Mambo.wav
+SC,106.888876,-6.110090,272,Menuju Term. Tanjung Priok,Menuju Term. Tanjung Priok.wav
+SC,106.881818,-6.110092,288,Term. Tanjung Priok,Term. Tanjung Priok.wav
+SC,106.882861,-6.109530,103,Selamat Datang di Shuttle Segara City,SC Segara City - Tanjung Priok.wav
+SC,106.888358,-6.109951,92,Menuju Halte Mambo,Menuju Halte Mambo.wav
+SC,106.892181,-6.110074,92,Halte Mambo,Halte Mambo.wav
+SC,106.893034,-6.109618,1,Menuju Segara City,Menuju Segara City.wav
+SC,107.002185,-6.116628,185,Menuju Segara City,Menuju Segara City.wav
+SC,107.002451,-6.119569,129,Tujuan Akhir Marketing Segara City,SC Segara City.wav
+T21,106.657224,-6.207522,150,Selamat Datang di Rute T21,WELCOME.wav
+T21,106.772039,-6.189178,72,Menuju RS Harapan Kita 2,Menuju RS harapan Kita 2.wav
+T21,106.797132,-6.185663,180,Menuju Slipi Kemanggisan 2,Menuju Slipi Kemanggisan 2.wav
+T21,106.797394,-6.192657,179,Tujuan Akhir Petamburan,T21 PETAMBURAN.wav
+T21,106.800208,-6.202211,155,Selamat Datang di Rute T21,WELCOME.wav
+T21,106.797198,-6.195167,353,Menuju Plaza Slipi Jaya,Menuju Plaza Slipi Jaya.wav
+T21,106.796798,-6.187671,351,Menuju RS Harapan Kita 1,Menuju RS Harapan Kita 1.wav
+T21,106.656364,-6.207080,317,Tujuan Akhir Taman Banjar Wijaya,T21 TAMAN BANJAR WIJAYA.wav

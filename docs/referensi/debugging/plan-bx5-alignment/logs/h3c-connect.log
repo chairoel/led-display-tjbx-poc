@@ -1,0 +1,31 @@
+--------- beginning of main
+12-14 14:51:05.896 I/Bx5Debug(15022): ┌─────────────────────────────────────────────────
+12-14 14:51:05.897 I/Bx5Debug(15022): │ BX5 CONNECT
+12-14 14:51:05.897 I/Bx5Debug(15022): │ port=ttysWK2  baud=57600
+12-14 14:51:05.897 I/Bx5Debug(15022): │ screenConfig: 64x16  colorType=1  fontSize=12  scrollSpeed=4  ctrlAddr=3
+12-14 14:51:05.897 I/Bx5Debug(15022): │ TJBX.txt screen match (best guess):
+12-14 14:51:05.897 I/Bx5Debug(15022): │   Screen 1: 128x32 BTID=$100 (Front)
+12-14 14:51:05.897 I/Bx5Debug(15022): │   Screen 2:  96x16 BTID=$000 (Indoor)
+12-14 14:51:05.897 I/Bx5Debug(15022): │   Screen 3:  96x16 BTID=$100 (Side)
+12-14 14:51:05.897 I/Bx5Debug(15022): │   Screen 4:  96x16 BTID=$100 (Side/Rear)
+12-14 14:51:05.897 W/Bx5Debug(15022): │ ⚠ Kemungkinan screen: Panel uji BX-5U1 64x16 (bukan layar bus 96x16 / 128x32)
+12-14 14:51:05.897 I/Bx5Debug(15022): └─────────────────────────────────────────────────
+12-14 14:51:05.897 I/LedSend (15022): Config: 64x16 color=1 addr=3 → Panel uji BX-5U1 64x16 (bukan layar bus 96x16 / 128x32)
+12-14 14:51:05.903 I/LedSend (15022): Connected to ttysWK2 @ 57600
+12-14 14:51:05.904 I/Bx5Debug(15022): Serial port connected OK
+12-14 14:51:05.904 I/LedSend (15022): Unlocking program...
+12-14 14:51:05.905 I/LedSend (15022): TX ProgramLock · seq=10 · 52 B
+12-14 14:51:05.987 I/Bx5Debug(15022):   parsed: ACK+1B
+12-14 14:51:05.987 I/LedSend (15022): RX ProgramLock · ACK+1B · 46 B
+12-14 14:51:06.037 I/LedSend (15022): Pinging controller...
+12-14 14:51:06.038 I/LedSend (15022): TX Ping · seq=10 · 42 B
+12-14 14:51:06.132 I/Bx5RxParse(15022):   PingStatus: type=0x0255 fw='16110305' addr=3 baud=2 64x16 color=1 bright=16 on=1
+12-14 14:51:06.133 I/LedSend (15022): RX Ping · Ping 64x16 fw=16110305 · 77 B
+12-14 14:51:06.133 I/LedSend (15022): Ping OK: BX-5 (type=597)
+12-14 14:51:06.133 I/Bx5Debug(15022): ┌── PING RESULT ──
+12-14 14:51:06.133 I/Bx5Debug(15022): │ controllerType=BX-5 (type=597)
+12-14 14:51:06.133 I/Bx5Debug(15022): │ firmwareVersion=16110305
+12-14 14:51:06.133 I/Bx5Debug(15022): │ screenSize=64x16
+12-14 14:51:06.133 I/Bx5Debug(15022): │ colorType=1  brightness=16
+12-14 14:51:06.133 I/Bx5Debug(15022): │ isOn=true  baudRate=57600
+12-14 14:51:06.134 I/Bx5Debug(15022): └──────────────────

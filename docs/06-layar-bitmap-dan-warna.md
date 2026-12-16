@@ -86,7 +86,7 @@ Tiap page: 4 byte panjang page, lalu header page 13 byte, lalu bitmap.
 
 Header page: `00`, display mode (`1` diam atau `4` jalan ke kiri), `00`, speed, `00 00`, `01`, panjang bitmap 2 byte, `00 00 00 00`, lalu bitmap.
 
-Mode `1` dan `4` diambil dari `Program.cs`. Arti firmware di luar dua nilai itu tidak diverifikasi di panel uji.
+Mode `1` dan `4` diambil dari [Program.cs](https://github.com/chairoel/rebuild-tjbx/blob/master/TJBX/Program.cs) di proyek Windows [rebuild-tjbx](https://github.com/chairoel/rebuild-tjbx). Arti firmware di luar dua nilai itu tidak diverifikasi di panel uji.
 
 ## Warna
 
@@ -98,7 +98,7 @@ Mode `1` dan `4` diambil dari `Program.cs`. Arti firmware di luar dua nilai itu 
 | Merah | `{` | `FF 00 00` |
 | Hijau | `}` | `00 FF 00` |
 
-Color type layar memilih encoder. Panel uji mono memakai type **1**. Layar bus di `TJBX.txt` type **2** (merah-hijau).
+Color type layar memilih encoder. Panel uji mono memakai type **1**. Layar bus di [TJBX.txt](referensi/konfigurasi/TJBX.txt) type **2** (merah-hijau).
 
 Ambang kanal 127. Untuk type 1 dan 2, bit **dibalik** relatif terhadap “kanal terang”: bit 1 bila kanal **gelap**. Latar hitam jadi bit 1, piksel teks jadi bit 0. MSB adalah piksel paling kiri. Area yang `targetX` tidak kelipatan 8 digeser `targetX % 8` piksel supaya kolom sejajar batas byte; piksel padding (nilai 0) ikut aturan bit gelap.
 
@@ -125,4 +125,4 @@ Tidak dibalik. Dua byte per piksel, little-endian: `RRRRR GGGGGG BBBBB` dengan R
 
 ## Yang tidak ikut dari XML
 
-`TJBX.txt` menyimpan `DeviceType` Base64 per screen (`UgU=` = `52 05`). Header kirim PoC memakai `55 02` untuk semua alamat, karena panel yang menjawab adalah BX-5U1. Width, height, font, dan speed XML adalah nilai awal kartu 1, 2, dan 4. Setelah Ping, width, height, dan color type boleh terganti. Font tidak disamakan ke 12 px.
+[TJBX.txt](referensi/konfigurasi/TJBX.txt) menyimpan `DeviceType` Base64 per screen (`UgU=` = `52 05`). Header kirim PoC memakai `55 02` untuk semua alamat, karena panel yang menjawab adalah BX-5U1. Width, height, font, dan speed XML adalah nilai awal kartu 1, 2, dan 4. Setelah Ping, width, height, dan color type boleh terganti. Font tidak disamakan ke 12 px.

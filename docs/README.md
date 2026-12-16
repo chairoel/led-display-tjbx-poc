@@ -1,6 +1,6 @@
 # Pengetahuan LED Display PoC
 
-Dokumen ini menjelaskan aplikasi `led-display-poc` sebagaimana kode yang berjalan, termasuk uji panel BX-5U1 pada 14 Desember 2026. Draf November di `plan-poc-tjbx/` dan `decompile-result/04-bx-protocol.md` masih memuat CRC MODBUS, header pendek, dan ID perintah yang panel tolak. Jangan dipakai untuk byte di kabel.
+Dokumen ini menjelaskan aplikasi `led-display-poc` sebagaimana kode yang berjalan, termasuk uji panel BX-5U1 pada 14 Desember 2026. Draf November di [plan-poc-tjbx](referensi/plan-poc-tjbx/) dan [decompile-result/04-bx-protocol.md](referensi/decompile-result/04-bx-protocol.md) masih memuat CRC MODBUS, header pendek, dan ID perintah yang panel tolak. Jangan dipakai untuk byte di kabel.
 
 Jika dokumen dan kode berbeda, **kode yang berlaku**.
 
@@ -29,3 +29,7 @@ Controller **BX-5U1**, alamat **3**, device type **`55 02`**, layar **64×16** m
 ## Log
 
 Tag Logcat `LedSend` untuk TX/RX serial. `Bx5Debug` untuk langkah adapter. `Bx5RxParse` untuk isi jawaban. Tab **Log** di aplikasi menampilkan arah yang sama.
+
+## Salinan dari luar repo
+
+Konfigurasi layar, sumber C# TJBX, catatan uji 14 Desember, dan draf November ada di [referensi](referensi/README.md). Repo ini tidak bergantung pada folder induk Liliput.

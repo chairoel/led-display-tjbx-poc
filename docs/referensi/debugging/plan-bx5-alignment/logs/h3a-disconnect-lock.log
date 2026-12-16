@@ -1,0 +1,8 @@
+--------- beginning of main
+12-14 14:45:49.534 I/Bx5Debug(15022): DISCONNECT — saving program to flash...
+12-14 14:45:49.534 I/LedSend (15022): Saving program to flash...
+12-14 14:45:49.535 I/LedSend (15022): TX ProgramLock · seq=10 · 52 B
+12-14 14:45:49.586 I/Bx5Debug(15022):   parsed: ACK+1B
+12-14 14:45:49.586 I/LedSend (15022): RX ProgramLock · ACK+1B · 46 B
+12-14 14:45:49.588 I/LedSend (15022): Disconnected
+12-14 14:45:49.588 I/Bx5Debug(15022): DISCONNECT — done

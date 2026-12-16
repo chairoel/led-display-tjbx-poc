@@ -17,7 +17,7 @@ flowchart LR
     end
 ```
 
-`TJBX.txt` di root repo adalah konfigurasi daemon WinCE itu: port masuk `COM5`, port keluar `VSP1`, empat screen.
+[TJBX.txt](referensi/konfigurasi/TJBX.txt) adalah konfigurasi daemon WinCE itu: port masuk `COM5`, port keluar `VSP1`, empat screen.
 
 PoC tidak menjalankan GPS, audio, atau MQTT. Pengguna mengisi teks di tab **Send Text**, memilih adapter di tab **Config**, lalu menekan kirim. Adapter Simple Text meniru jalur OBU. Adapter BX-5 meniru pekerjaan `TJBX.exe` ke controller, tanpa proses WinCE di tengah.
 
@@ -69,13 +69,13 @@ Alamat RS-485 sama dengan `id` screen. BTID memilih bagian teks mana yang dituli
 |---|---|---|---|
 | 1 | 128×32 | `$200` | Front/Rear |
 | 2 | 96×16 | `$000` | Indoor |
-| 3 | 64×16 mono, alamat 3 | `$100` | Side. Ini panel uji, bukan 96×16 di `TJBX.txt` |
+| 3 | 64×16 mono, alamat 3 | `$100` | Side. Ini panel uji, bukan 96×16 di [TJBX.txt](referensi/konfigurasi/TJBX.txt) |
 | 4 | 96×16 | `$100` | Side |
 
-`TJBX.txt` sempat menulis `$100` untuk screen 1. Layar lebar 128 memakai `$200`. File XML di root sudah dikoreksi. Rencana November masih menyalin nilai lama.
+[TJBX.txt](referensi/konfigurasi/TJBX.txt) sempat menulis `$100` untuk screen 1. Layar lebar 128 memakai `$200`. File XML itu sudah dikoreksi. Rencana November di [plan-poc-tjbx](referensi/plan-poc-tjbx/) masih menyalin nilai lama.
 
 CONNECT pada adapter BX-5 men-Ping keempat screen. Yang menjawab disimpan dan dipakai saat kirim. Width, height, dan color type boleh tertimpa dari jawaban Ping bila angkanya ada di daftar UI. Font, kecepatan, alamat, dan BTID tetap dari isian.
 
 ## Yang belum dibuat
 
-Mode bridge (dengar RTPort 2400 lalu teruskan ke BTPort 57600), service foreground, dan simpan config ke JSON masih rencana di `plan-poc-tjbx/phase-6` dan `phase-7`. Kirim ke beberapa panel dalam satu bus hanya terjadi bila lebih dari satu screen menjawab Ping pada koneksi yang sama. Uji hardware 14 Desember hanya punya satu panel, di alamat 3.
+Mode bridge (dengar RTPort 2400 lalu teruskan ke BTPort 57600), service foreground, dan simpan config ke JSON masih rencana di [phase-6](referensi/plan-poc-tjbx/phase-6-bridge-mode.md) dan [phase-7](referensi/plan-poc-tjbx/phase-7-config-advanced.md). Kirim ke beberapa panel dalam satu bus hanya terjadi bila lebih dari satu screen menjawab Ping pada koneksi yang sama. Uji hardware 14 Desember hanya punya satu panel, di alamat 3.

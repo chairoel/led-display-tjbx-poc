@@ -1,0 +1,13 @@
+--------- beginning of main
+12-14 14:39:55.779 I/LedSend (15022): TX SwitchScreen · seq=10 · 43 B
+12-14 14:39:55.812 I/Bx5Debug(15022):   parsed: ACK+1B
+12-14 14:39:55.812 I/LedSend (15022): RX SwitchScreen · ACK+1B · 46 B
+12-14 14:40:02.177 I/LedSend (15022): TX SwitchScreen · seq=10 · 43 B
+12-14 14:40:02.208 I/Bx5Debug(15022):   parsed: ACK+1B
+12-14 14:40:02.208 I/LedSend (15022): RX SwitchScreen · ACK+1B · 46 B
+12-14 14:40:08.548 I/LedSend (15022): TX SwitchScreen · seq=10 · 43 B
+12-14 14:40:08.587 I/Bx5Debug(15022):   parsed: ACK+1B
+12-14 14:40:08.587 I/LedSend (15022): RX SwitchScreen · ACK+1B · 46 B
+12-14 14:40:14.968 I/LedSend (15022): TX SwitchScreen · seq=10 · 43 B
+12-14 14:40:15.002 I/Bx5Debug(15022):   parsed: ACK+1B
+12-14 14:40:15.002 I/LedSend (15022): RX SwitchScreen · ACK+1B · 46 B

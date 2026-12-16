@@ -1,0 +1,75 @@
+--------- beginning of main
+12-14 14:39:18.259 I/LedSend (15022): Mulai kirim · ONBON BX-5 Protocol (binary) · ttysWK2 @ 57600
+12-14 14:39:18.260 I/Bx5Debug(15022): ┌─────────────────────────────────────────────────
+12-14 14:39:18.260 I/Bx5Debug(15022): │ SEND TEXT — START
+12-14 14:39:18.260 I/Bx5Debug(15022): │ Indoor  enabled=true  static="TJ| Menuju Depo"  dynamic=""  color=YELLOW
+12-14 14:39:18.260 I/Bx5Debug(15022): │ Side    enabled=false  static="TJ"  dynamic=""  color=YELLOW
+12-14 14:39:18.260 I/Bx5Debug(15022): │ Front   enabled=false  static=""  dynamic=""  color=YELLOW
+12-14 14:39:18.260 I/Bx5Debug(15022): │ Screen: 64x16  colorType=1  fontSize=12  addr=3
+12-14 14:39:18.260 I/Bx5Debug(15022): └─────────────────────────────────────────────────
+12-14 14:39:18.260 I/LedSend (15022): Generating program file...
+12-14 14:39:18.261 I/Bx5Debug(15022): TextCaptionAreas generated: 1 area(s)
+12-14 14:39:18.264 I/Bx5Debug(15022): ┌── PROGRAM FILE ──
+12-14 14:39:18.264 I/Bx5Debug(15022): │ fileName=P000
+12-14 14:39:18.264 I/Bx5Debug(15022): │ dataSize=333 bytes
+12-14 14:39:18.264 I/Bx5Debug(15022): │ bitmapSize=128x16
+12-14 14:39:18.265 I/Bx5Debug(15022): │ first 64 bytes: 00 50 30 30 30 00 00 01 00 00 FF FF FF 04 03 99 20 12 31 00 00 00 01 2E 01 00 00 00 00 00 00 00 40 00 10 00 00 02 00 8D 00 00 00 00 04 00 04 00 00 01 80 00 00 00 00 00 FF FF FF FF FF FF FF FF
+12-14 14:39:18.265 I/Bx5Debug(15022): └──────────────────
+12-14 14:39:18.265 I/LedSend (15022): Program file: P000 (333 B)  bitmap=128x16
+12-14 14:39:18.265 I/Bx5Debug(15022): Starting transfer flow: SFT → RDB → GMV → SWF → WFB → EFT
+12-14 14:39:18.265 I/Bx5Debug(15022): ╔═══════════════════════════════════════════════
+12-14 14:39:18.265 I/Bx5Debug(15022): ║ TRANSFER PROGRAM FILE
+12-14 14:39:18.265 I/Bx5Debug(15022): ║ file=P000  size=333 B  blockSize=512
+12-14 14:39:18.265 I/Bx5Debug(15022): ║ blocks needed: 1
+12-14 14:39:18.265 I/Bx5Debug(15022): ╚═══════════════════════════════════════════════
+12-14 14:39:18.266 I/Bx5Debug(15022): ▶ Step 1/6: SFT (StartFileTransf)
+12-14 14:39:18.266 I/LedSend (15022): SFT: StartFileTransf
+12-14 14:39:18.267 I/LedSend (15022): TX SFT · seq=10 · 42 B
+12-14 14:39:18.311 I/Bx5Debug(15022):   parsed: ACK+1B
+12-14 14:39:18.311 I/LedSend (15022): RX SFT · ACK+1B · 46 B
+12-14 14:39:18.311 I/Bx5Debug(15022): ✓ SFT OK
+12-14 14:39:18.361 I/Bx5Debug(15022): ▶ Step 2/6: SRD (StartReadDir) fileType=PROGRAM dirSize=5
+12-14 14:39:18.361 I/LedSend (15022): SRD: StartReadDir
+12-14 14:39:18.363 I/LedSend (15022): TX SRD · seq=10 · 44 B
+12-14 14:39:18.391 I/Bx5RxParse(15022):   DirSize: dirNum=1
+12-14 14:39:18.391 I/Bx5Debug(15022):   parsed: Dir 1 files
+12-14 14:39:18.392 I/LedSend (15022): RX SRD · Dir 1 files · 48 B
+12-14 14:39:18.392 I/Bx5Debug(15022): ✓ SRD OK: Dir 1 files
+12-14 14:39:18.443 I/Bx5Debug(15022): ▶ Step 2b: RDB (ReadDirBlock) dirOffset=0
+12-14 14:39:18.443 I/LedSend (15022): RDB: ReadDirBlock offset=0
+12-14 14:39:18.444 I/LedSend (15022): TX RDB · seq=10 · 44 B
+12-14 14:39:18.490 I/Bx5RxParse(15022):   DirBlock: last=true dirOff=0 files=1
+12-14 14:39:18.491 I/Bx5Debug(15022):   parsed: Dir 1 files
+12-14 14:39:18.491 I/LedSend (15022): RX RDB · Dir 1 files · 64 B
+12-14 14:39:18.541 I/Bx5Debug(15022): ✓ RDB OK: files=[P000 (type=0 len=333)] last=true
+12-14 14:39:18.541 I/Bx5Debug(15022): ▶ Step 3/6: GMV (GetMemVolume)
+12-14 14:39:18.542 I/LedSend (15022): GMV: GetMemVolume
+12-14 14:39:18.545 I/LedSend (15022): TX GMV · seq=10 · 42 B
+12-14 14:39:18.591 I/Bx5RxParse(15022):   MemVolume: total=1482752 avail=1478656
+12-14 14:39:18.591 I/Bx5Debug(15022):   parsed: Mem 1478656/1482752
+12-14 14:39:18.591 I/LedSend (15022): RX GMV · Mem 1478656/1482752 · 54 B
+12-14 14:39:18.592 I/Bx5Debug(15022): ✓ GMV OK: total=1482752 B  available=1478656 B  needed=333 B
+12-14 14:39:18.592 I/LedSend (15022): GMV: avail=1478656 B, need=333 B
+12-14 14:39:18.642 I/Bx5Debug(15022): ▶ Step 4/6: SWF (StartWriteFile) file=P000 len=333 crc=B0D370B4
+12-14 14:39:18.643 I/LedSend (15022): SWF: StartWriteFile file=P000 len=333
+12-14 14:39:18.647 I/LedSend (15022): TX SWF · seq=10 · 56 B
+12-14 14:39:19.237 I/Bx5Debug(15022):   parsed: ACK+1B
+12-14 14:39:19.238 I/LedSend (15022): RX SWF · ACK+1B · 46 B
+12-14 14:39:19.238 I/Bx5Debug(15022): ✓ SWF OK
+12-14 14:39:19.289 I/Bx5Debug(15022): ▶ Step 5/6: WFB (WriteFileBlock) — sending 333 bytes in 512B blocks
+12-14 14:39:19.291 I/LedSend (15022): WFB: block 1/1 offset=0 size=333
+12-14 14:39:19.309 I/LedSend (15022): TX WFB · seq=10 · 386 B
+12-14 14:39:20.075 I/Bx5Debug(15022):   parsed: ACK+1B
+12-14 14:39:20.075 I/LedSend (15022): RX WFB · ACK+1B · 46 B
+12-14 14:39:20.125 I/Bx5Debug(15022): ✓ WFB complete: 1 blocks written, 333 bytes total
+12-14 14:39:20.125 I/Bx5Debug(15022): ▶ Step 6/6: EFT (EndFileTransf)
+12-14 14:39:20.126 I/LedSend (15022): EFT: EndFileTransf
+12-14 14:39:20.128 I/LedSend (15022): TX EFT · seq=10 · 42 B
+12-14 14:39:20.179 I/Bx5Debug(15022):   parsed: ACK+1B
+12-14 14:39:20.179 I/LedSend (15022): RX EFT · ACK+1B · 46 B
+12-14 14:39:20.179 I/Bx5Debug(15022): ✓ EFT OK
+12-14 14:39:20.179 I/Bx5Debug(15022): ═══ TRANSFER COMPLETE in 1914ms ═══
+12-14 14:39:20.179 I/LedSend (15022): Transfer complete: P000 (333 B) in 1914ms
+12-14 14:39:20.180 I/LedSend (15022): Write program success! file=P000 333 B
+12-14 14:39:20.180 I/Bx5Debug(15022): ✅ SEND TEXT — COMPLETE
+12-14 14:39:20.180 I/LedSend (15022): Kirim selesai (1920ms)

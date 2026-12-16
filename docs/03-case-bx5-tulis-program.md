@@ -67,7 +67,7 @@ Contoh preset 1K saat hanya screen 3 (`$100`) yang online:
 
 ## Satu area atau dua area
 
-`Bx5TextSegments` mengikuti `Program.cs` TJBX.
+`Bx5TextSegments` mengikuti [Program.cs](https://github.com/chairoel/rebuild-tjbx/blob/master/TJBX/Program.cs) di [rebuild-tjbx](https://github.com/chairoel/rebuild-tjbx).
 
 | Isi bagian | Hasil |
 |---|---|
