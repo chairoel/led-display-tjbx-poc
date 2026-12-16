@@ -131,7 +131,10 @@ internal class BxTextCaptionArea private constructor(
                 require(pixels.size == width * height) {
                     "Page $i has ${pixels.size} pixels, expected ${width * height}"
                 }
-                val bitmap = Bx5ColorEncoder.encode(pixels, width, height, colorType, targetX = i * width)
+                // Screen column of this page. The encoder shifts by that column mod 8
+                // so the bits land on the panel's byte grid. An area that starts
+                // mid-byte, such as one column after a `|` bar, stays readable.
+                val bitmap = Bx5ColorEncoder.encode(pixels, width, height, colorType, targetX = x + i * width)
 
                 val page = FrameBuilder()
                 page.appendByte(0)

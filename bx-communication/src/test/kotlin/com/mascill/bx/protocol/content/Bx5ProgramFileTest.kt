@@ -123,6 +123,18 @@ class Bx5ProgramFileTest {
     }
 
     @Test
+    fun `area bitmap shifts by the area x so a mid-byte area stays aligned`() {
+        // x=3, 8 piksel ON. Sama dengan encode targetX=3: 11100000 00011111
+        val area = BxTextCaptionArea.fromPages(
+            x = 3, y = 0, width = 8, height = 1, colorType = 1,
+            pages = listOf(IntArray(8) { on }),
+            displayMode = 4, speed = 1,
+        )
+        val bitmap = area.data.copyOfRange(12 + 4 + 13, area.data.size)
+        assertArrayEquals(bytes(0xE0, 0x1F), bitmap)
+    }
+
+    @Test
     fun `area - each page is aligned to its own targetX`() {
         // width 4 → page 1 berada di x=4 → digeser 4 piksel
         val area = BxTextCaptionArea.fromPages(

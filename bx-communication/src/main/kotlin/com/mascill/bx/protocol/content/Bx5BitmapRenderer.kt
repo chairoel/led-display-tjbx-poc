@@ -8,6 +8,7 @@ import android.graphics.Typeface
 import android.text.TextPaint
 import com.mascill.bx.protocol.ARGB_OPAQUE_BLACK
 import kotlin.math.ceil
+import kotlin.math.round
 
 /**
  * Bitmap renderer for BX-5 LED display.
@@ -48,6 +49,9 @@ internal object Bx5BitmapRenderer {
      * - the background is black and the glyphs use [textColor]. The encoder treats a dark pixel as bit 1
      * - the page count is `ceil(text width / width)`, and at least 1
      * - text is drawn at x = 0 and centered vertically: `y + (height - lineHeight) / 2`
+     * - each `|` is a [PipeBar.LIT_WIDTH]-column bar as tall as the `|` glyph at
+     *   [fontSize], then [PipeBar.GAP_WIDTH] column left black (LED off). The
+     *   caption starts at column 0.
      *
      * @param y extra vertical offset added before centering
      * @param fontName typeface name. A missing font falls back to the platform default.
@@ -70,7 +74,7 @@ internal object Bx5BitmapRenderer {
             this.color = textColor or ARGB_OPAQUE_BLACK
         }
 
-        val textWidth = paint.measureText(cleaned).toInt()
+        val textWidth = captionWidth(cleaned, paint)
         val pageCount = maxOf(1, ceil(textWidth.toDouble() / width).toInt())
 
         val full = Bitmap.createBitmap(width * pageCount, height, Bitmap.Config.ARGB_8888)
@@ -80,7 +84,25 @@ internal object Bx5BitmapRenderer {
         val metrics = paint.fontMetrics
         val lineHeight = (metrics.descent - metrics.ascent).toInt()
         val top = y + (height - lineHeight) / 2
-        canvas.drawText(cleaned, 0f, top - metrics.ascent, paint)
+        val baseline = top - metrics.ascent
+        if (PipeBar.contains(cleaned)) {
+            var cursor = 0
+            val parts = PipeBar.pieces(cleaned)
+            for (i in parts.indices) {
+                val part = parts[i]
+                if (part.isNotEmpty()) {
+                    canvas.drawText(part, cursor.toFloat(), baseline, paint)
+                    cursor += glyphAdvance(paint, part)
+                }
+                if (i < parts.lastIndex) {
+                    val (barTop, barBottom) = pipeSpan(paint, baseline, full.height)
+                    fillBar(full, cursor, barTop, barBottom, paint.color)
+                    cursor += PipeBar.ADVANCE
+                }
+            }
+        } else {
+            canvas.drawText(cleaned, 0f, baseline, paint)
+        }
 
         // Copy each slice into a new bitmap. createBitmap(src, ...) can return that same src.
         val pages = List(pageCount) { i ->
@@ -202,7 +224,65 @@ internal object Bx5BitmapRenderer {
             this.typeface = Typeface.create(fontName, Typeface.NORMAL)
             this.isAntiAlias = false
         }
-        return paint.measureText(cleaned).toInt()
+        return captionWidth(cleaned, paint)
+    }
+
+    /**
+     * Width of [text] using the same rules as [renderCaptionPages].
+     *
+     * A string with no `|` keeps a single [TextPaint.measureText] truncated to
+     * an int. A `|` is [PipeBar.ADVANCE] columns, and each slice is rounded up
+     * so the bar does not cover the last column of the preceding glyph.
+     */
+    private fun captionWidth(text: String, paint: TextPaint): Int =
+        if (PipeBar.contains(text)) PipeBar.measure(text) { glyphAdvance(paint, it) }
+        else paint.measureText(text).toInt()
+
+    /** Glyph measured to size the `|` bar. Its ink follows the caption font size. */
+    private const val PIPE_GLYPH = "|"
+
+    /** Advance of one pipe-free slice, rounded up to a whole column. */
+    private fun glyphAdvance(paint: TextPaint, text: String): Int =
+        ceil(paint.measureText(text).toDouble()).toInt()
+
+    /**
+     * Rows the `|` glyph would light at [baseline], in bitmap coordinates.
+     *
+     * The end is exclusive. An empty glyph box falls back to the font line box,
+     * which still follows [TextPaint.textSize] and not the panel height.
+     */
+    private fun pipeSpan(paint: TextPaint, baseline: Float, areaHeight: Int): Pair<Int, Int> {
+        val bounds = Rect()
+        paint.getTextBounds(PIPE_GLYPH, 0, PIPE_GLYPH.length, bounds)
+        val top: Int
+        val bottom: Int
+        if (bounds.height() > 0) {
+            top = round(baseline + bounds.top).toInt()
+            bottom = round(baseline + bounds.bottom).toInt()
+        } else {
+            val lineHeight = (paint.fontMetrics.descent - paint.fontMetrics.ascent).toInt().coerceAtLeast(1)
+            top = round(baseline + paint.fontMetrics.ascent).toInt()
+            bottom = top + lineHeight
+        }
+        val start = top.coerceIn(0, areaHeight)
+        val end = bottom.coerceIn(start, areaHeight)
+        return start to end
+    }
+
+    /**
+     * Paint [PipeBar.LIT_WIDTH] columns at [x], from [top] until [bottom].
+     *
+     * The following [PipeBar.GAP_WIDTH] column is left black, which the encoder
+     * sends as an LED off.
+     */
+    private fun fillBar(bitmap: Bitmap, x: Int, top: Int, bottom: Int, color: Int) {
+        val last = (x + PipeBar.LIT_WIDTH).coerceAtMost(bitmap.width)
+        for (col in x until last) {
+            if (col < 0) continue
+            for (row in top until bottom) {
+                bitmap.setPixel(col, row, color)
+            }
+        }
     }
 
     /**

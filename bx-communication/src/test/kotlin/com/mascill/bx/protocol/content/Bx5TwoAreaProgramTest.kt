@@ -61,6 +61,12 @@ class Bx5TwoAreaProgramTest {
     }
 
     @Test
+    fun `pipe caption keeps a one-column gap before the scrolling area`() {
+        val l = Bx5ProgramFile.layoutAreas(listOf(19, 100), 64, exactFirstWidth = true)
+        assertEquals(listOf(Bx5ProgramFile.AreaLayout(0, 19), Bx5ProgramFile.AreaLayout(19, 45)), l)
+    }
+
+    @Test
     fun `layout two texts rounds static width up to multiple of 8`() {
         // "1K|" ≈ 22 px → 24
         val l = Bx5ProgramFile.layoutAreas(listOf(22, 100), 64)

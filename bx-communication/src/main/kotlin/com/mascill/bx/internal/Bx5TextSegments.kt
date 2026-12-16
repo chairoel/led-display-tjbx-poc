@@ -4,6 +4,7 @@ import com.mascill.bx.model.SectionPayload
 import com.mascill.bx.protocol.DISPLAY_MODE_SCROLL_LEFT
 import com.mascill.bx.protocol.DISPLAY_MODE_STATIC
 import com.mascill.bx.protocol.content.Bx5ProgramFile
+import com.mascill.bx.protocol.content.PipeBar
 import com.mascill.bx.protocol.content.TextCaptionArea
 
 /**
@@ -22,6 +23,11 @@ import com.mascill.bx.protocol.content.TextCaptionArea
  *
  * TJBX sniff (14 Dec 2026): `1K|` static (mode 1, x=0, width 32) and
  * `Cibubur - Blok M` scrolling (mode 4, x=32, width 32) on a 64×16 panel.
+ *
+ * A `|` in the static text is a bar 2 columns wide and as tall as the font glyph, then
+ * one off column. The block starts at column 0 and the scrolling area starts on the
+ * next column. Its bitmap is shifted to that screen column so the running text
+ * stays aligned.
  *
  * The app preset ([com.mascill.bx.BtidSections]) already chose which section this is.
  * This object only lays out areas from the section it is given.
@@ -75,6 +81,7 @@ internal object Bx5TextSegments {
                     Bx5ProgramFile.layoutAreas(
                         listOf(measureTextWidth(staticText, fontSize), measureTextWidth(dynamicText, fontSize)),
                         screenWidth,
+                        exactFirstWidth = PipeBar.contains(staticText),
                     )
                 }.isSuccess
                 if (fits) {
