@@ -17,7 +17,7 @@ package com.mascill.bx.protocol.bx5
  * - XorOut: 0x0000
  * - Check "123456789" → 0xBB3D
  */
-object Bx5Checksum {
+internal object Bx5Checksum {
 
     // CRC-16 lookup table (256 entries, dari Checksum.cs TABLES)
     // Polynomial 0x8005 reflected — identik untuk ARC dan MODBUS

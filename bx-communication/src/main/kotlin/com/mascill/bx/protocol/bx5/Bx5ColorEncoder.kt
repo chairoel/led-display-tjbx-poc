@@ -24,7 +24,7 @@ import android.graphics.Bitmap
  * padding (kiri dan kanan) bernilai piksel 0 (transparan) → bit 1 pada Mono/RG.
  */
 @Suppress("MagicNumber")
-object Bx5ColorEncoder {
+internal object Bx5ColorEncoder {
 
     /** Color type values */
     const val COLOR_TYPE_MONO = 1

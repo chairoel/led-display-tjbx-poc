@@ -20,7 +20,7 @@ package com.mascill.bx.protocol.bx5
  * - 0xA1 (161): OFS commands — File operations
  */
 @Suppress("MagicNumber")
-object Bx5Commands {
+internal object Bx5Commands {
 
     // -------------------------------------------------------------------------
     // Command Groups — ported from AbstractLedReq.cs / AbstractOfsReq.cs
@@ -309,7 +309,7 @@ object Bx5Commands {
  * File types on ONBON controller.
  */
 @Suppress("MagicNumber")
-enum class FileType(val value: Byte) {
+internal enum class FileType(val value: Byte) {
     PROGRAM(0x00),
     CONTROL_CONFIG(0x01),
     SCAN_CONFIG(0x02),

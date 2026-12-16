@@ -19,7 +19,7 @@ import com.mascill.bx.protocol.bx5.TextCaptionArea
  * Bagian mana yang dipakai sudah dipilih preset di app ([com.mascill.bx.model.BtidSections]).
  * Fungsi ini hanya menyusun area dari bagian yang diberikan.
  */
-object Bx5TextSegments {
+internal object Bx5TextSegments {
 
     /**
      * @param measureTextWidth lebar teks dalam piksel; dipakai memeriksa apakah area statis muat

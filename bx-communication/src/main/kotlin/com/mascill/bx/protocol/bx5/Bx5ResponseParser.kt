@@ -34,7 +34,7 @@ package com.mascill.bx.protocol.bx5
  * Port from: https://github.com/chairoel/rebuild-tjbx/tree/master/TJBX/Commands
  */
 @Suppress("MagicNumber")
-object Bx5ResponseParser {
+internal object Bx5ResponseParser {
 
     private const val TAG = "Bx5RxParse"
 
@@ -528,7 +528,7 @@ object Bx5ResponseParser {
 /**
  * File info entry from directory listing.
  */
-data class DirFileInfo(
+internal data class DirFileInfo(
     val fileName: String,
     val fileType: Int,
     val fileLen: Int,
@@ -553,7 +553,7 @@ data class DirFileInfo(
 /**
  * Sealed class for parsed BX-5 responses.
  */
-sealed class ParsedResponse {
+internal sealed class ParsedResponse {
     /** Simple ACK (success, no data) */
     data object Ack : ParsedResponse()
 
@@ -633,7 +633,7 @@ sealed class ParsedResponse {
  * Error code 0 = NO error (success), not in this enum.
  */
 @Suppress("MagicNumber")
-enum class ErrorType(val code: Int, val description: String) {
+internal enum class ErrorType(val code: Int, val description: String) {
     OUT_OF_GROUP(1, "Command group out of range"),
     NO_CMD(2, "Unknown command"),
     BUSY(3, "Controller busy"),

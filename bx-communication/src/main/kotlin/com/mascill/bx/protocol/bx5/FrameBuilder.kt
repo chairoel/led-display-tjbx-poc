@@ -8,7 +8,7 @@ package com.mascill.bx.protocol.bx5
  * Provides a simple API for appending bytes, integers (little-endian),
  * and fixed-length strings to a growing byte buffer.
  */
-class FrameBuilder {
+internal class FrameBuilder {
     private val _buffer = mutableListOf<Byte>()
 
     /** Current buffer as ByteArray. */

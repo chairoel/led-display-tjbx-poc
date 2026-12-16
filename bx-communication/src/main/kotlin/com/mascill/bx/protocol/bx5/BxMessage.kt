@@ -24,7 +24,7 @@ package com.mascill.bx.protocol.bx5
  * [A5×8] [escaped(Header27 + Body)] [5A 5A]
  * ```
  */
-class BxMessage(
+internal class BxMessage(
     private val msgHeader: Bx5MessageHeader,
     val body: ByteArray,
 ) {

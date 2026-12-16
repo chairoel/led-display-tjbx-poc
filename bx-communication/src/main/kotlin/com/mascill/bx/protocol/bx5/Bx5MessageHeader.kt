@@ -25,7 +25,7 @@ package com.mascill.bx.protocol.bx5
  *                              Total: 22 byte
  */
 @Suppress("MagicNumber")
-data class Bx5MessageHeader(
+internal data class Bx5MessageHeader(
     val dstAddr: ByteArray = byteArrayOf(0xFE.toByte(), 0xFF.toByte()),
     val srcAddr: ByteArray = byteArrayOf(0x00, 0x00),
     val protocolVer: Int = 5,

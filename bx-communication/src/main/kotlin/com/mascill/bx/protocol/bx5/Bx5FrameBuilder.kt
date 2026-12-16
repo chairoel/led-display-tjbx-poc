@@ -23,7 +23,7 @@ import android.util.Log
  *   26      1     XOR of bytes 0..25
  *   27+     N     Body (command data)
  */
-class Bx5FrameBuilder(
+internal class Bx5FrameBuilder(
     private val baseHeader: Bx5MessageHeader,
 ) {
     /**

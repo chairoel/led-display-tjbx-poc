@@ -33,7 +33,7 @@ import android.graphics.Bitmap
  *
  * Teks lebih lebar dari area dipotong menjadi beberapa page selebar area.
  */
-class BxTextCaptionArea private constructor(
+internal class BxTextCaptionArea private constructor(
     /** Byte area siap dimasukkan ke program file. */
     val data: ByteArray,
     /** Jumlah page hasil potongan teks. */

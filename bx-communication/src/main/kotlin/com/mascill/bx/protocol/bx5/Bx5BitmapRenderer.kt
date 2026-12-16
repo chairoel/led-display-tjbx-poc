@@ -18,7 +18,7 @@ import android.text.TextPaint
  * - Background BLACK (LED off)
  * - Text color from TextColor enum
  */
-object Bx5BitmapRenderer {
+internal object Bx5BitmapRenderer {
 
     /** TJBX memakai Tahoma; Android tidak menyertakannya sehingga jatuh ke font default. */
     const val DEFAULT_CAPTION_FONT = "Tahoma"

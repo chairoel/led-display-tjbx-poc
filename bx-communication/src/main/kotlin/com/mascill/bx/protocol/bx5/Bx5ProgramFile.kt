@@ -35,7 +35,7 @@ import android.util.Log
  * Catatan: isi byte header tidak diberi nama di sumber C#; dipertahankan persis.
  */
 @Suppress("MagicNumber")
-object Bx5ProgramFile {
+internal object Bx5ProgramFile {
 
     private const val TAG = "Bx5ProgFile"
 
@@ -267,7 +267,7 @@ object Bx5ProgramFile {
 /**
  * Configuration for a text caption area.
  */
-data class TextCaptionArea(
+internal data class TextCaptionArea(
     val text: String,
     val textColor: Int = 0xFFFFFF00.toInt(),  // Default yellow
     val fontSize: Int = 12,
@@ -278,7 +278,7 @@ data class TextCaptionArea(
 /**
  * Generated program file data.
  */
-data class ProgramFileData(
+internal data class ProgramFileData(
     val fileName: String,
     val data: ByteArray,
     val bitmapWidth: Int,

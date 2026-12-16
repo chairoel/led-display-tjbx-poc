@@ -26,7 +26,7 @@ import java.nio.ByteOrder
  *   4. 5B 01 → 0x5B
  */
 @Suppress("MagicNumber")
-object Bx5ByteUtils {
+internal object Bx5ByteUtils {
 
     /**
      * Escape special bytes in payload before wrapping and sending.
