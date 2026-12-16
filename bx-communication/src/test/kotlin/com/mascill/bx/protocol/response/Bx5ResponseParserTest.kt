@@ -1,5 +1,6 @@
 package com.mascill.bx.protocol.response
 
+import com.mascill.bx.protocol.command.FileType
 import com.mascill.bx.protocol.frame.Bx5Checksum
 import com.mascill.bx.protocol.frame.Bx5MessageHeader
 import com.mascill.bx.protocol.frame.BxMessage
@@ -307,7 +308,7 @@ class Bx5ResponseParserTest {
         assertEquals(1, block.files.size)
         assertEquals("P000", block.files[0].fileName)
         assertEquals(128, block.files[0].fileLen)
-        assertEquals(0, block.files[0].fileType)
+        assertEquals(FileType.PROGRAM, block.files[0].fileType)
 
         // Backward-compatible properties
         assertEquals(listOf("P000"), block.fileNames)

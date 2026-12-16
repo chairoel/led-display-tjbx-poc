@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.Typeface
 import android.text.TextPaint
+import com.mascill.bx.protocol.ARGB_OPAQUE_BLACK
 import kotlin.math.ceil
 
 /**
@@ -23,6 +24,12 @@ internal object Bx5BitmapRenderer {
 
     /** TJBX memakai Tahoma; Android tidak menyertakannya sehingga jatuh ke font default. */
     const val DEFAULT_CAPTION_FONT = "Tahoma"
+
+    /** Font untuk render teks biasa (non-caption). */
+    private const val DEFAULT_TEXT_FONT = "sans-serif"
+
+    /** Margin kiri teks pada [renderText], dalam piksel. Bitmap diperlebar dua kali margin ini. */
+    private const val TEXT_PADDING_PX = 2
 
     /**
      * Render teks untuk satu area, dipotong menjadi page selebar [width].
@@ -49,7 +56,7 @@ internal object Bx5BitmapRenderer {
             this.textSize = fontSize
             this.typeface = Typeface.create(fontName, Typeface.NORMAL)
             this.isAntiAlias = false
-            this.color = textColor or 0xFF000000.toInt()
+            this.color = textColor or ARGB_OPAQUE_BLACK
         }
 
         val textWidth = paint.measureText(cleaned).toInt()
@@ -91,7 +98,7 @@ internal object Bx5BitmapRenderer {
         height: Int,
         fontSize: Float,
         textColor: Int,
-        fontName: String = "sans-serif",
+        fontName: String = DEFAULT_TEXT_FONT,
     ): Bitmap {
         // Create paint for text rendering
         val paint = TextPaint().apply {
@@ -105,7 +112,7 @@ internal object Bx5BitmapRenderer {
         val textWidth = paint.measureText(text).toInt()
 
         // Bitmap width: at least screen width, or text width if longer (for scrolling)
-        val bitmapWidth = maxOf(textWidth + 4, width)  // +4 for padding
+        val bitmapWidth = maxOf(textWidth + 2 * TEXT_PADDING_PX, width)  // padding kiri + kanan
 
         // Create bitmap with black background
         val bitmap = Bitmap.createBitmap(bitmapWidth, height, Bitmap.Config.ARGB_8888)
@@ -116,7 +123,7 @@ internal object Bx5BitmapRenderer {
         val yPos = (height / 2f) - ((paint.descent() + paint.ascent()) / 2f)
 
         // Draw text
-        canvas.drawText(text, 2f, yPos, paint)  // 2px left padding
+        canvas.drawText(text, TEXT_PADDING_PX.toFloat(), yPos, paint)  // padding kiri
 
         return bitmap
     }
@@ -131,7 +138,7 @@ internal object Bx5BitmapRenderer {
         height: Int,
         fontSize: Float,
         textColor: Int,
-        fontName: String = "sans-serif",
+        fontName: String = DEFAULT_TEXT_FONT,
     ): Bitmap {
         val paint = TextPaint().apply {
             this.textSize = fontSize
@@ -190,7 +197,7 @@ internal object Bx5BitmapRenderer {
     fun measureTextWidth(
         text: String,
         fontSize: Float,
-        fontName: String = "sans-serif",
+        fontName: String = DEFAULT_TEXT_FONT,
     ): Int {
         val paint = TextPaint().apply {
             this.textSize = fontSize

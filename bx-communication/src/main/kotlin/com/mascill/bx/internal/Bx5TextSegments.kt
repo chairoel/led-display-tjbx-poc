@@ -1,6 +1,8 @@
 package com.mascill.bx.internal
 
 import com.mascill.bx.model.SectionPayload
+import com.mascill.bx.protocol.DISPLAY_MODE_SCROLL_LEFT
+import com.mascill.bx.protocol.DISPLAY_MODE_STATIC
 import com.mascill.bx.protocol.content.Bx5ProgramFile
 import com.mascill.bx.protocol.content.TextCaptionArea
 
@@ -43,7 +45,7 @@ internal object Bx5TextSegments {
             textColor = color,
             fontSize = fontSize,
             scrollSpeed = scrollSpeed,
-            displayMode = Bx5ProgramFile.DISPLAY_MODE_SCROLL_LEFT,
+            displayMode = DISPLAY_MODE_SCROLL_LEFT,
         )
 
         return when {
@@ -53,7 +55,7 @@ internal object Bx5TextSegments {
                     textColor = staticColor!!,
                     fontSize = fontSize,
                     scrollSpeed = scrollSpeed,
-                    displayMode = Bx5ProgramFile.DISPLAY_MODE_STATIC,
+                    displayMode = DISPLAY_MODE_STATIC,
                 )
                 val dynamicArea = scrolling(dynamicText, dynamicColor!!)
                 val fits = runCatching {

@@ -1,10 +1,13 @@
 package com.mascill.bx.protocol.response
 
+import com.mascill.bx.protocol.BYTE_MASK
+
 /**
  * ONBON error types.
  *
  * Values aligned with C# `Response.ErrorTypes` enum.
  * Error code 0 = NO error (success), not in this enum.
+ * Tabel kode protokol: tiap entri adalah nama untuk satu kode galat.
  */
 @Suppress("MagicNumber")
 internal enum class ErrorType(val code: Int, val description: String) {
@@ -48,7 +51,7 @@ internal enum class ErrorType(val code: Int, val description: String) {
         }
 
         /** Legacy: look up by raw byte value. */
-        @Deprecated("Use fromCode(Int)", ReplaceWith("fromCode(value.toInt() and 0xFF)"))
-        fun fromByte(value: Byte): ErrorType = fromCode(value.toInt() and 0xFF)
+        @Deprecated("Use fromCode(Int)", ReplaceWith("fromCode(value.toInt() and BYTE_MASK)", "com.mascill.bx.protocol.BYTE_MASK"))
+        fun fromByte(value: Byte): ErrorType = fromCode(value.toInt() and BYTE_MASK)
     }
 }

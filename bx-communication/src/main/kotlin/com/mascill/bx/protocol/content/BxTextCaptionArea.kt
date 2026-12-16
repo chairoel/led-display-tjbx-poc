@@ -1,6 +1,9 @@
 package com.mascill.bx.protocol.content
 
 import android.graphics.Bitmap
+import com.mascill.bx.protocol.SIZE_BYTE
+import com.mascill.bx.protocol.SIZE_INT16
+import com.mascill.bx.protocol.SIZE_INT32
 import com.mascill.bx.protocol.frame.FrameBuilder
 
 /**
@@ -44,6 +47,12 @@ internal class BxTextCaptionArea private constructor(
     companion object {
         /** Panjang header satu page (tanpa bitmap). */
         const val PAGE_HEADER_SIZE = 13
+
+        /** Field yang selalu bernilai 0 di akhir page header (offset 9, 4 byte). */
+        private const val PAGE_HEADER_RESERVED_SIZE = 4
+
+        /** Byte tetap 0x01 di offset 6 page header. */
+        private const val PAGE_HEADER_FIXED_FLAG = 1
 
         /**
          * Render [text] lalu bangun area (setara konstruktor C#).
@@ -93,12 +102,12 @@ internal class BxTextCaptionArea private constructor(
         ): BxTextCaptionArea {
             val fb = FrameBuilder()
             fb.appendByte(0)
-            fb.appendInt(x, 2)
-            fb.appendInt(y, 2)
-            fb.appendInt(width, 2)
-            fb.appendInt(height, 2)
+            fb.appendInt(x, SIZE_INT16)
+            fb.appendInt(y, SIZE_INT16)
+            fb.appendInt(width, SIZE_INT16)
+            fb.appendInt(height, SIZE_INT16)
             fb.appendByte(0)
-            fb.appendInt(pages.size, 2)
+            fb.appendInt(pages.size, SIZE_INT16)
 
             pages.forEachIndexed { i, pixels ->
                 require(pixels.size == width * height) {
@@ -108,16 +117,16 @@ internal class BxTextCaptionArea private constructor(
 
                 val page = FrameBuilder()
                 page.appendByte(0)
-                page.appendInt(displayMode, 1)
-                page.appendInt(0, 1)
-                page.appendInt(speed, 1)
-                page.appendInt(0, 2)
-                page.appendInt(1, 1)
-                page.appendInt(bitmap.size, 2)
-                page.appendBytes(ByteArray(4))
+                page.appendInt(displayMode, SIZE_BYTE)
+                page.appendInt(0, SIZE_BYTE)
+                page.appendInt(speed, SIZE_BYTE)
+                page.appendInt(0, SIZE_INT16)
+                page.appendInt(PAGE_HEADER_FIXED_FLAG, SIZE_BYTE)
+                page.appendInt(bitmap.size, SIZE_INT16)
+                page.appendBytes(ByteArray(PAGE_HEADER_RESERVED_SIZE))
                 page.appendBytes(bitmap)
 
-                fb.appendInt(page.size, 4)
+                fb.appendInt(page.size, SIZE_INT32)
                 fb.appendBytes(page.buffer)
             }
             return BxTextCaptionArea(fb.buffer, pages.size)

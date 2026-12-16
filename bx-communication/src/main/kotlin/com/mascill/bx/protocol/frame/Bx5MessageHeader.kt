@@ -1,5 +1,9 @@
 package com.mascill.bx.protocol.frame
 
+import com.mascill.bx.protocol.BITS_PER_BYTE
+import com.mascill.bx.protocol.BYTE_MASK
+import com.mascill.bx.protocol.HASH_PRIME
+
 /**
  * BX-5 Protocol Message Header (22 bytes).
  *
@@ -24,21 +28,20 @@ package com.mascill.bx.protocol.frame
  * 16-21   6     Secret
  *                              Total: 22 byte
  */
-@Suppress("MagicNumber")
 internal data class Bx5MessageHeader(
-    val dstAddr: ByteArray = byteArrayOf(0xFE.toByte(), 0xFF.toByte()),
-    val srcAddr: ByteArray = byteArrayOf(0x00, 0x00),
-    val protocolVer: Int = 5,
-    val protocolType: Int = 0,
+    val dstAddr: ByteArray = Bx5ByteUtils.toShortLE(DEFAULT_DST_ADDRESS),
+    val srcAddr: ByteArray = Bx5ByteUtils.toShortLE(DEFAULT_SRC_ADDRESS),
+    val protocolVer: Int = PROTOCOL_VERSION,
+    val protocolType: Int = DEFAULT_PROTOCOL_TYPE,
     val deviceType: ByteArray = DEVICE_TYPE_BX_U2,
-    val phyType: Int = 0,
+    val phyType: Int = PHY_RS232,
     val frmRsved1: Byte = 0x00,
-    val msgSeq: Int = 10,
+    val msgSeq: Int = DEFAULT_MSG_SEQ,
     val frmRsved2: Byte = 0x00,
-    val frameLenMax: Int = 400,
-    val encryptionType: Int = 150,
-    val randomNumber: Int = ((System.currentTimeMillis() % 127) + 1).toInt(),
-    val secret: ByteArray = ByteArray(6),
+    val frameLenMax: Int = DEFAULT_FRAME_LEN_MAX,
+    val encryptionType: Int = DEFAULT_ENCRYPTION_TYPE,
+    val randomNumber: Int = ((System.currentTimeMillis() % RANDOM_NUMBER_MODULO) + 1).toInt(),
+    val secret: ByteArray = ByteArray(SECRET_SIZE),
 ) {
     /**
      * Serialize header to 22-byte array.
@@ -52,24 +55,24 @@ internal data class Bx5MessageHeader(
         buffer.add(srcAddr.getOrElse(0) { 0 })         // 2
         buffer.add(srcAddr.getOrElse(1) { 0 })         // 3
 
-        buffer.add((protocolVer and 0xFF).toByte())     // 4
-        buffer.add((protocolType and 0xFF).toByte())    // 5
+        buffer.add((protocolVer and BYTE_MASK).toByte())     // 4
+        buffer.add((protocolType and BYTE_MASK).toByte())    // 5
 
         buffer.add(deviceType.getOrElse(0) { 0 })      // 6
         buffer.add(deviceType.getOrElse(1) { 0 })      // 7
 
-        buffer.add((phyType and 0xFF).toByte())         // 8
+        buffer.add((phyType and BYTE_MASK).toByte())         // 8
         buffer.add(frmRsved1)                           // 9
 
-        buffer.add((msgSeq and 0xFF).toByte())          // 10
-        buffer.add((msgSeq shr 8 and 0xFF).toByte())   // 11
+        buffer.add((msgSeq and BYTE_MASK).toByte())          // 10
+        buffer.add((msgSeq shr BITS_PER_BYTE and BYTE_MASK).toByte())   // 11
 
         buffer.add(frmRsved2)                           // 12
-        buffer.add((frameLenMax and 0xFF).toByte())     // 13 (1 byte!)
-        buffer.add((encryptionType and 0xFF).toByte())  // 14 (150 → 0x96)
-        buffer.add((randomNumber and 0xFF).toByte())    // 15
+        buffer.add((frameLenMax and BYTE_MASK).toByte())     // 13 (1 byte!)
+        buffer.add((encryptionType and BYTE_MASK).toByte())  // 14 (150 → 0x96)
+        buffer.add((randomNumber and BYTE_MASK).toByte())    // 15
 
-        for (i in 0 until 6) {                          // 16-21
+        for (i in 0 until SECRET_SIZE) {                // 16-21
             buffer.add(secret.getOrElse(i) { 0 })
         }
 
@@ -88,8 +91,8 @@ internal data class Bx5MessageHeader(
 
     override fun hashCode(): Int {
         var result = dstAddr.contentHashCode()
-        result = 31 * result + srcAddr.contentHashCode()
-        result = 31 * result + msgSeq
+        result = HASH_PRIME * result + srcAddr.contentHashCode()
+        result = HASH_PRIME * result + msgSeq
         return result
     }
 
@@ -99,6 +102,32 @@ internal data class Bx5MessageHeader(
 
         // Physical layer types
         const val PHY_RS232 = 0x00
+
+        /** Alamat tujuan bawaan (bytes `FE FF`, LE). Dari BxMessageHeader.cs. */
+        private const val DEFAULT_DST_ADDRESS = 0xFFFE
+
+        /** Alamat asal bawaan. */
+        private const val DEFAULT_SRC_ADDRESS = 0x0000
+
+        /** ProtocolVer pada header: BX-5. */
+        private const val PROTOCOL_VERSION = 5
+
+        private const val DEFAULT_PROTOCOL_TYPE = 0
+
+        /** MsgSeq tetap 10 menurut spesifikasi protokol. */
+        private const val DEFAULT_MSG_SEQ = 10
+
+        /** FrameLenMax bawaan. Hanya byte rendahnya yang ditulis ke header. */
+        private const val DEFAULT_FRAME_LEN_MAX = 400
+
+        /** EncryptionType bawaan (0x96). */
+        private const val DEFAULT_ENCRYPTION_TYPE = 150
+
+        /** RandomNumber = (waktu ms mod 127) + 1, jadi 1..127. */
+        private const val RANDOM_NUMBER_MODULO = 127L
+
+        /** Ukuran field Secret. */
+        private const val SECRET_SIZE = 6
 
         // Device types (from config DeviceType Base64)
         // UgU= → 0x52, 0x05 → BX-5 R5 series
@@ -115,10 +144,7 @@ internal data class Bx5MessageHeader(
             deviceType: ByteArray = DEVICE_TYPE_BX_U2,
         ): Bx5MessageHeader {
             return Bx5MessageHeader(
-                dstAddr = byteArrayOf(
-                    (controllerAddress and 0xFF).toByte(),
-                    (controllerAddress shr 8 and 0xFF).toByte(),
-                ),
+                dstAddr = Bx5ByteUtils.toShortLE(controllerAddress),
                 deviceType = deviceType,
             )
         }

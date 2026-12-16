@@ -1,12 +1,21 @@
 package com.mascill.bx.model
 
+import com.mascill.bx.protocol.COLOR_TYPE_MONO
+import com.mascill.bx.protocol.COLOR_TYPE_RG
+import com.mascill.bx.protocol.COLOR_TYPE_RGB565
+import com.mascill.bx.protocol.DEFAULT_CONTROLLER_ADDRESS
+import com.mascill.bx.protocol.DEFAULT_SCROLL_SPEED
+
 data class Bx5ScreenConfig(
-    val width: Int = 64,
-    val height: Int = 16,
-    val fontSize: Int = 14,
-    val colorType: Int = 1,           // 1=Mono, 2=RG, 3=RGB565. Panel uji BX-5U1 = mono
-    val controllerAddress: Int = 3,   // Panel uji BX-5U1 menjawab di screen 3
-    val scrollSpeed: Int = 4,         // 1-8
+    val width: Int = DEFAULT_WIDTH,
+    val height: Int = DEFAULT_HEIGHT,
+    val fontSize: Int = DEFAULT_FONT_SIZE,
+    /** 1=Mono, 2=RG, 3=RGB565. Panel uji BX-5U1 = mono. */
+    val colorType: Int = COLOR_TYPE_MONO,
+    /** Panel uji BX-5U1 menjawab di screen 3. */
+    val controllerAddress: Int = DEFAULT_CONTROLLER_ADDRESS,
+    /** Rentang [SCROLL_SPEED]. */
+    val scrollSpeed: Int = DEFAULT_SCROLL_SPEED,
     /** Diisi pengguna. Hanya `$000`, `$100`, dan `$200` yang memilih bagian teks. */
     val btid: String = DisplayTarget.SIDE.prefix,
     /** Hasil Ping terakhir untuk screen ini. Kosong berarti belum di-Ping. */
@@ -47,15 +56,32 @@ data class Bx5ScreenConfig(
 
     /** Batas nilai yang diterima kartu "BX-5 Screen Config". Di luar ini nilai ditolak di UI. */
     companion object Limits {
+        /** Ukuran panel selalu kelipatan 16 piksel. */
+        private const val SIZE_STEP = 16
+        private const val MAX_WIDTH = 512
+        private const val MAX_HEIGHT = 64
+
+        /** Ukuran panel uji BX-5U1 (64×16). */
+        private const val DEFAULT_WIDTH = 64
+        private const val DEFAULT_HEIGHT = 16
+        private const val DEFAULT_FONT_SIZE = 14
+
+        private const val MIN_FONT_SIZE = 8
+        private const val MAX_FONT_SIZE = 32
+        private const val MIN_CONTROLLER_ADDRESS = 1
+        private const val MAX_CONTROLLER_ADDRESS = 65534
+        private const val MIN_SCROLL_SPEED = 1
+        private const val MAX_SCROLL_SPEED = 8
+
         /** Kelipatan 16: 16, 32, …, 512. */
-        val WIDTHS = (16..512 step 16).toList()
+        val WIDTHS = (SIZE_STEP..MAX_WIDTH step SIZE_STEP).toList()
 
         /** Kelipatan 16: 16, 32, 48, 64. */
-        val HEIGHTS = (16..64 step 16).toList()
-        val FONT_SIZE = 8..32
-        val CONTROLLER_ADDRESS = 1..65534
-        val SCROLL_SPEED = 1..8
-        val COLOR_TYPES = listOf(1, 2, 3)
+        val HEIGHTS = (SIZE_STEP..MAX_HEIGHT step SIZE_STEP).toList()
+        val FONT_SIZE = MIN_FONT_SIZE..MAX_FONT_SIZE
+        val CONTROLLER_ADDRESS = MIN_CONTROLLER_ADDRESS..MAX_CONTROLLER_ADDRESS
+        val SCROLL_SPEED = MIN_SCROLL_SPEED..MAX_SCROLL_SPEED
+        val COLOR_TYPES = listOf(COLOR_TYPE_MONO, COLOR_TYPE_RG, COLOR_TYPE_RGB565)
 
         /** `$000` indoor, `$100` side, `$200` front/rear. */
         val KNOWN_BTIDS = DisplayTarget.entries.map { it.prefix }

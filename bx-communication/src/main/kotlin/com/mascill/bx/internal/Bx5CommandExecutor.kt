@@ -10,13 +10,13 @@ import com.mascill.bx.protocol.response.Bx5ResponseParser
 import com.mascill.bx.protocol.response.ErrorType
 import com.mascill.bx.protocol.response.ParsedResponse
 
-private const val TAG = "Bx5Debug"
+private const val TAG = BX5_DEBUG_TAG
 
-/** Jeda antar perintah (ms). */
-internal const val INTER_COMMAND_DELAY_MS = 50L
+/** Jumlah byte frame / jawaban mentah yang ikut dicatat di log. */
+private const val LOG_PREVIEW_BYTES = 80
 
-/** Batas tunggu jawaban satu perintah (ms). */
-internal const val DEFAULT_COMMAND_TIMEOUT_MS = 3_000L
+/** Jumlah byte jawaban ter-unescape yang ikut dicatat di log. */
+private const val LOG_UNESCAPED_PREVIEW_BYTES = 60
 
 /**
  * Mengirim satu perintah BX-5 lewat [BxTransport], lalu mem-parse jawabannya.
@@ -39,8 +39,8 @@ internal class Bx5CommandExecutor(
         Log.d(TAG, "── exchange() ──")
         Log.d(TAG, "  cmd=$name  seq=$seq")
         Log.d(TAG, "  cmdBody (${commandBody.size} B): ${commandBody.joinToString(" ") { "%02X".format(it) }}")
-        Log.d(TAG, "  frame   (${frame.size} B): ${frame.take(80).joinToString(" ") { "%02X".format(it) }}" +
-            if (frame.size > 80) " …(${frame.size - 80} more)" else "")
+        Log.d(TAG, "  frame   (${frame.size} B): ${frame.take(LOG_PREVIEW_BYTES).joinToString(" ") { "%02X".format(it) }}" +
+            if (frame.size > LOG_PREVIEW_BYTES) " …(${frame.size - LOG_PREVIEW_BYTES} more)" else "")
         emitStatus("TX $name · seq=$seq · ${frame.size} B")
 
         val startMs = System.currentTimeMillis()
@@ -55,8 +55,8 @@ internal class Bx5CommandExecutor(
         result.fold(
             onSuccess = { data ->
                 Log.d(TAG, "  RX OK (${data.size} B) in ${elapsedMs}ms: " +
-                    data.take(80).joinToString(" ") { "%02X".format(it) } +
-                    if (data.size > 80) " …" else "")
+                    data.take(LOG_PREVIEW_BYTES).joinToString(" ") { "%02X".format(it) } +
+                    if (data.size > LOG_PREVIEW_BYTES) " …" else "")
             },
             onFailure = { e ->
                 Log.w(TAG, "  RX FAIL in ${elapsedMs}ms: ${e.message}")
@@ -92,8 +92,8 @@ internal class Bx5CommandExecutor(
                     val stripped = Bx5ResponseParser.stripWrapper(data)
                     val unescaped = Bx5ByteUtils.unescape(stripped)
                     Log.d(TAG, "  unescaped (${unescaped.size} B): " +
-                        unescaped.take(60).joinToString(" ") { "%02X".format(it) } +
-                        if (unescaped.size > 60) " …" else "")
+                        unescaped.take(LOG_UNESCAPED_PREVIEW_BYTES).joinToString(" ") { "%02X".format(it) } +
+                        if (unescaped.size > LOG_UNESCAPED_PREVIEW_BYTES) " …" else "")
                     val parsed = Bx5ResponseParser.parseResponse(unescaped)
                     Log.i(TAG, "  parsed: ${describe(parsed)}")
                     emitStatus("RX $name · ${describe(parsed)} · ${data.size} B")

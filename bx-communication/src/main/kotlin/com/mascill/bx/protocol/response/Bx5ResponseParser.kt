@@ -1,7 +1,26 @@
 package com.mascill.bx.protocol.response
 
+import com.mascill.bx.protocol.BYTE_MASK
+import com.mascill.bx.protocol.CMD_GET_MEM_VOLUME
+import com.mascill.bx.protocol.CMD_GROUP_LED
+import com.mascill.bx.protocol.CMD_GROUP_OFS
+import com.mascill.bx.protocol.CMD_PING
+import com.mascill.bx.protocol.CMD_READ_DIR_BLOCK
+import com.mascill.bx.protocol.CMD_START_READ_DIR
+import com.mascill.bx.protocol.CRC32_SIZE
+import com.mascill.bx.protocol.FILE_NAME_SIZE
+import com.mascill.bx.protocol.FLAG_SET
+import com.mascill.bx.protocol.PREAMBLE_BYTE
+import com.mascill.bx.protocol.SIZE_BYTE
+import com.mascill.bx.protocol.SIZE_INT16
+import com.mascill.bx.protocol.SIZE_INT32
+import com.mascill.bx.protocol.TRAILER_BYTE
+import com.mascill.bx.protocol.TRAILER_LENGTH
 import com.mascill.bx.protocol.frame.Bx5ByteUtils
 import com.mascill.bx.protocol.frame.Bx5Checksum
+import com.mascill.bx.protocol.frame.Bx5MessageHeader
+import com.mascill.bx.protocol.command.FileType
+import com.mascill.bx.protocol.frame.BxMessage
 
 /**
  * BX-5 Protocol Response Parser.
@@ -36,21 +55,17 @@ import com.mascill.bx.protocol.frame.Bx5Checksum
  *
  * Port from: https://github.com/chairoel/rebuild-tjbx/tree/master/TJBX/Commands
  */
-@Suppress("MagicNumber")
 internal object Bx5ResponseParser {
 
     private const val TAG = "Bx5RxParse"
 
     // ── Envelope sizes ──
-    private const val MSG_HEADER_SIZE = 22
-    private const val ENVELOPE_OVERHEAD = 5 // BodyLen(2) + CRC(2) + XOR(1)
-    private const val FULL_HEADER_SIZE = MSG_HEADER_SIZE + ENVELOPE_OVERHEAD // 27
+    private const val MSG_HEADER_SIZE = Bx5MessageHeader.HEADER_SIZE
+    private const val FULL_HEADER_SIZE = BxMessage.FULL_HEADER_SIZE // 27
 
-    // ── Body prefix ──
-    private const val BODY_PREFIX_SIZE = 9
-
-    /** C# `Deserialize` skips 36 bytes: 27 header + 9 body prefix. */
-    private const val DATA_OFFSET = FULL_HEADER_SIZE + BODY_PREFIX_SIZE // 36
+    /** Offset BodyLen di envelope; CRC-16 body menyusul di [CRC_OFFSET]. */
+    private const val BODY_LEN_OFFSET = MSG_HEADER_SIZE
+    private const val CRC_OFFSET = BODY_LEN_OFFSET + BxMessage.BODY_LENGTH_SIZE
 
     /** Minimum message: header(27) + at least some body. */
     private const val MIN_RESPONSE_SIZE = FULL_HEADER_SIZE + 1 // 28
@@ -64,13 +79,48 @@ internal object Bx5ResponseParser {
     /** Hardware WFB NACK (14 Des 2026): `00 A0 01 03 00 08 00 00 00` → error 0x0008 FILE_DOWNLOAD. */
     private const val BP_ERROR = 5
 
-    // ── Command constants ──
-    private const val CMD_GROUP_LED = 0xA2
-    private const val CMD_GROUP_OFS = 0xA1
-    private const val CMD_PING = 0x00
-    private const val CMD_GET_MEM_VOLUME = 0x12
-    private const val CMD_START_READ_DIR = 0x06
-    private const val CMD_READ_DIR_BLOCK = 0x07
+    // ── Body prefix ──
+    // Flag(1) + CmdGroup(1) + Cmd(1) + Status(2) + Error(2) + DataLen(2)
+    private const val BODY_PREFIX_SIZE = BP_ERROR + SIZE_INT16 + SIZE_INT16
+
+    /** C# `Deserialize` skips 36 bytes: 27 header + 9 body prefix. */
+    private const val DATA_OFFSET = FULL_HEADER_SIZE + BODY_PREFIX_SIZE // 36
+
+    /** Body yang lebih pendek dari ini tidak punya prefix lengkap, dianggap ACK sederhana. */
+    private const val MIN_BODY_WITH_STATUS = BP_STATUS + 1
+
+    /** Bit 0 pada Status = NACK. */
+    private const val STATUS_NACK_BIT = 0x01
+
+    /** Controller menjawab dengan Cmd permintaan yang bit 7-nya menyala (0x00 → 0x80). */
+    private const val CMD_ECHO_MASK = 0x7F
+
+    // ── Ping response ──
+    private const val FIRMWARE_VERSION_SIZE = 8
+
+    // ── Dir block response ──
+    // LastBlockFlag(1) + DirOffset(2) + FileNum(2)
+    private const val DIR_BLOCK_HEADER_SIZE = SIZE_BYTE + SIZE_INT16 + SIZE_INT16
+
+    /** FileName(4) + FileType(1) + FileLen(4) + CRC(4) */
+    private const val DIR_FILE_INFO_SIZE = FILE_NAME_SIZE + SIZE_BYTE + SIZE_INT32 + CRC32_SIZE
+
+    // ── MemVolume response: Total(4) + Available(4) ──
+    private const val MEM_VOLUME_SIZE = SIZE_INT32 + SIZE_INT32
+
+    // ── Frame wrapper ──
+    /** Minimal dua A5 berturut-turut dianggap awal frame / format baru. */
+    private const val MIN_PREAMBLE_COUNT = 2
+
+    /** Format lama: SOF(1) + DataLen(2) sebelum payload. */
+    private const val LEGACY_HEADER_SIZE = 3
+
+    /** Radix heksadesimal untuk pesan galat. */
+    private const val HEX_RADIX = 16
+
+    // ── Log ──
+    private const val LOG_BODY_PREVIEW_BYTES = 20
+    private const val LOG_DATA_PREVIEW_BYTES = 30
 
     /**
      * True bila buffer sudah berisi awal frame (minimal dua A5 berturut-turut).
@@ -78,7 +128,7 @@ internal object Bx5ResponseParser {
      */
     fun hasFrameStart(data: ByteArray): Boolean {
         for (i in 0 until data.size - 1) {
-            if (data[i] == 0xA5.toByte() && data[i + 1] == 0xA5.toByte()) return true
+            if (data[i] == PREAMBLE_BYTE && data[i + 1] == PREAMBLE_BYTE) return true
         }
         return false
     }
@@ -93,7 +143,7 @@ internal object Bx5ResponseParser {
         val unescaped = Bx5ByteUtils.unescape(payload)
         if (unescaped.size < MIN_RESPONSE_SIZE) return false
 
-        val bodyLen = readInt16LE(unescaped, MSG_HEADER_SIZE)
+        val bodyLen = readInt16LE(unescaped, BODY_LEN_OFFSET)
         val expectedSize = FULL_HEADER_SIZE + bodyLen
         val complete = unescaped.size >= expectedSize
 
@@ -134,11 +184,11 @@ internal object Bx5ResponseParser {
         val body = rawData.copyOfRange(FULL_HEADER_SIZE, rawData.size)
         android.util.Log.d(
             TAG, "  body (${body.size}B): " +
-                body.take(20).joinToString(" ") { "%02X".format(it) } +
-                if (body.size > 20) " …" else "",
+                body.take(LOG_BODY_PREVIEW_BYTES).joinToString(" ") { "%02X".format(it) } +
+                if (body.size > LOG_BODY_PREVIEW_BYTES) " …" else "",
         )
 
-        if (body.size < 4) {
+        if (body.size < MIN_BODY_WITH_STATUS) {
             android.util.Log.d(TAG, "  → body too short for prefix, treating as simple ACK")
             return ParsedResponse.Ack
         }
@@ -146,20 +196,20 @@ internal object Bx5ResponseParser {
         // ── Parse body prefix ──
         // Hardware Ping (14 Des 2026): 00 A2 80 02 00 00 00 1F 00, then ReturnPingStatus.
         // Cmd is echoed with bit 7 set (0x00 → 0x80). Status 0x02 means online, not NO_CMD.
-        val cmdGroup = body[BP_CMD_GROUP].toInt() and 0xFF
-        val rawCmd = body[BP_CMD].toInt() and 0xFF
-        val cmd = rawCmd and 0x7F
-        val status = body[BP_STATUS].toInt() and 0xFF
+        val cmdGroup = body[BP_CMD_GROUP].toInt() and BYTE_MASK
+        val rawCmd = body[BP_CMD].toInt() and BYTE_MASK
+        val cmd = rawCmd and CMD_ECHO_MASK
+        val status = body[BP_STATUS].toInt() and BYTE_MASK
 
         android.util.Log.d(
             TAG, "  prefix: flag=0x%02X cmdGroup=0x%02X cmd=0x%02X (raw=0x%02X) status=0x%02X".format(
-                body[BP_RTN_REQ].toInt() and 0xFF, cmdGroup, cmd, rawCmd, status,
+                body[BP_RTN_REQ].toInt() and BYTE_MASK, cmdGroup, cmd, rawCmd, status,
             ),
         )
 
         // ── NACK detection: only bit 0, matching C# Response.IsNack() ──
-        if ((status and 0x01) != 0) {
-            val errorCode = if (body.size >= BP_ERROR + 2) readInt16LE(body, BP_ERROR) else 0
+        if ((status and STATUS_NACK_BIT) != 0) {
+            val errorCode = if (body.size >= BP_ERROR + SIZE_INT16) readInt16LE(body, BP_ERROR) else 0
             val errorType = ErrorType.fromCode(errorCode)
             android.util.Log.w(
                 TAG,
@@ -177,8 +227,8 @@ internal object Bx5ResponseParser {
 
         android.util.Log.d(
             TAG, "  data (${data.size}B): " +
-                data.take(30).joinToString(" ") { "%02X".format(it) } +
-                if (data.size > 30) " …" else "",
+                data.take(LOG_DATA_PREVIEW_BYTES).joinToString(" ") { "%02X".format(it) } +
+                if (data.size > LOG_DATA_PREVIEW_BYTES) " …" else "",
         )
 
         // ── Dispatch based on CmdGroup + Cmd ──
@@ -213,8 +263,8 @@ internal object Bx5ResponseParser {
             android.util.Log.e(TAG, "  → parse exception: ${e.message}", e)
             ParsedResponse.Error(
                 errorType = "PARSE_EXCEPTION",
-                message = "Failed to parse response (group=0x${cmdGroup.toString(16)}" +
-                    " cmd=0x${cmd.toString(16)}): ${e.message}",
+                message = "Failed to parse response (group=0x${cmdGroup.toString(HEX_RADIX)}" +
+                    " cmd=0x${cmd.toString(HEX_RADIX)}): ${e.message}",
             )
         }
     }
@@ -267,23 +317,23 @@ internal object Bx5ResponseParser {
 
         var offset = 0
 
-        val controllerType = readSafe16LE(data, offset).also { offset += 2 }
+        val controllerType = readSafe16LE(data, offset).also { offset += SIZE_INT16 }
 
-        val firmwareVersion = if (offset + 8 <= data.size) {
-            String(data, offset, 8, Charsets.US_ASCII).trim('\u0000', ' ')
-                .also { offset += 8 }
+        val firmwareVersion = if (offset + FIRMWARE_VERSION_SIZE <= data.size) {
+            String(data, offset, FIRMWARE_VERSION_SIZE, Charsets.US_ASCII).trim('\u0000', ' ')
+                .also { offset += FIRMWARE_VERSION_SIZE }
         } else {
             ""
         }
 
-        val screenParaStatus = readSafeByte(data, offset).also { offset += 1 }
-        val address = readSafe16LE(data, offset).also { offset += 2 }
-        val baudrate = readSafeByte(data, offset).also { offset += 1 }
-        val screenWidth = readSafe16LE(data, offset).also { offset += 2 }
-        val screenHeight = readSafe16LE(data, offset).also { offset += 2 }
-        val color = readSafeByte(data, offset).also { offset += 1 }
-        val brightness = readSafeByte(data, offset).also { offset += 1 }
-        val onOffStatus = readSafeByte(data, offset).also { offset += 1 }
+        val screenParaStatus = readSafeByte(data, offset).also { offset += SIZE_BYTE }
+        val address = readSafe16LE(data, offset).also { offset += SIZE_INT16 }
+        val baudrate = readSafeByte(data, offset).also { offset += SIZE_BYTE }
+        val screenWidth = readSafe16LE(data, offset).also { offset += SIZE_INT16 }
+        val screenHeight = readSafe16LE(data, offset).also { offset += SIZE_INT16 }
+        val color = readSafeByte(data, offset).also { offset += SIZE_BYTE }
+        val brightness = readSafeByte(data, offset).also { offset += SIZE_BYTE }
+        val onOffStatus = readSafeByte(data, offset).also { offset += SIZE_BYTE }
 
         android.util.Log.i(
             TAG,
@@ -303,7 +353,7 @@ internal object Bx5ResponseParser {
             screenHeight = screenHeight,
             colorType = color,
             brightness = brightness,
-            isOn = onOffStatus == 0x01,
+            isOn = onOffStatus == FLAG_SET,
         )
     }
 
@@ -321,13 +371,13 @@ internal object Bx5ResponseParser {
      * ```
      */
     private fun parseMemVolume(data: ByteArray): ParsedResponse {
-        if (data.size < 8) {
-            android.util.Log.w(TAG, "  MemVolume data too short: ${data.size}B < 8")
+        if (data.size < MEM_VOLUME_SIZE) {
+            android.util.Log.w(TAG, "  MemVolume data too short: ${data.size}B < $MEM_VOLUME_SIZE")
             return ParsedResponse.Error("MEM_VOLUME_PARSE", "MemVolume data too short: ${data.size}")
         }
 
         val totalBytes = readInt32LE(data, 0)
-        val availableBytes = readInt32LE(data, 4)
+        val availableBytes = readInt32LE(data, SIZE_INT32)
 
         android.util.Log.i(TAG, "  MemVolume: total=$totalBytes avail=$availableBytes")
 
@@ -350,7 +400,7 @@ internal object Bx5ResponseParser {
      * ```
      */
     private fun parseDirSize(data: ByteArray): ParsedResponse {
-        val dirNum = if (data.size >= 2) readInt16LE(data, 0) else 0
+        val dirNum = if (data.size >= SIZE_INT16) readInt16LE(data, 0) else 0
         android.util.Log.i(TAG, "  DirSize: dirNum=$dirNum")
         return ParsedResponse.DirSize(dirNum = dirNum)
     }
@@ -371,7 +421,7 @@ internal object Bx5ResponseParser {
      * ```
      */
     private fun parseDirBlock(data: ByteArray): ParsedResponse {
-        if (data.size < 5) {
+        if (data.size < DIR_BLOCK_HEADER_SIZE) {
             return ParsedResponse.DirBlock(
                 lastBlock = true,
                 dirOffset = 0,
@@ -380,29 +430,29 @@ internal object Bx5ResponseParser {
         }
 
         var offset = 0
-        val lastBlockFlag = data[offset].toInt() and 0xFF
-        offset += 1
+        val lastBlockFlag = data[offset].toInt() and BYTE_MASK
+        offset += SIZE_BYTE
         val dirOffset = readInt16LE(data, offset)
-        offset += 2
-        offset += 2 // skip 2 bytes (FileNum field in C#)
+        offset += SIZE_INT16
+        offset += SIZE_INT16 // skip 2 bytes (FileNum field in C#)
 
         val files = mutableListOf<DirFileInfo>()
-        while (offset + 13 <= data.size) {
-            val fileName = String(data, offset, 4, Charsets.US_ASCII).trim('\u0000')
-            offset += 4
-            val fileType = data[offset].toInt() and 0xFF
-            offset += 1
+        while (offset + DIR_FILE_INFO_SIZE <= data.size) {
+            val fileName = String(data, offset, FILE_NAME_SIZE, Charsets.US_ASCII).trim('\u0000')
+            offset += FILE_NAME_SIZE
+            val fileType = FileType.fromCode(data[offset].toInt() and BYTE_MASK)
+            offset += SIZE_BYTE
             val fileLen = readInt32LE(data, offset)
-            offset += 4
-            val crc = data.copyOfRange(offset, offset + 4)
-            offset += 4
+            offset += SIZE_INT32
+            val crc = data.copyOfRange(offset, offset + CRC32_SIZE)
+            offset += CRC32_SIZE
             files.add(DirFileInfo(fileName, fileType, fileLen, crc))
         }
 
-        android.util.Log.i(TAG, "  DirBlock: last=${lastBlockFlag == 1} dirOff=$dirOffset files=${files.size}")
+        android.util.Log.i(TAG, "  DirBlock: last=${lastBlockFlag == FLAG_SET} dirOff=$dirOffset files=${files.size}")
 
         return ParsedResponse.DirBlock(
-            lastBlock = lastBlockFlag == 1,
+            lastBlock = lastBlockFlag == FLAG_SET,
             dirOffset = dirOffset,
             files = files,
         )
@@ -425,14 +475,14 @@ internal object Bx5ResponseParser {
         val xorOk = xorComputed == xorExpected
 
         // CRC-16 check: CRC-16/ARC of body should match bytes 24-25
-        val bodyLen = readInt16LE(message, MSG_HEADER_SIZE)
+        val bodyLen = readInt16LE(message, BODY_LEN_OFFSET)
         val body = if (message.size >= FULL_HEADER_SIZE + bodyLen) {
             message.copyOfRange(FULL_HEADER_SIZE, FULL_HEADER_SIZE + bodyLen)
         } else {
             message.copyOfRange(FULL_HEADER_SIZE, message.size)
         }
         val crcComputed = Bx5Checksum.crc16(body)
-        val crcExpected = readInt16LE(message, MSG_HEADER_SIZE + 2)
+        val crcExpected = readInt16LE(message, CRC_OFFSET)
         val crcOk = crcComputed == crcExpected
 
         if (xorOk && crcOk) {
@@ -468,7 +518,7 @@ internal object Bx5ResponseParser {
     fun stripWrapper(data: ByteArray): ByteArray {
         if (data.isEmpty()) return data
 
-        val start = data.indexOf(0xA5.toByte())
+        val start = data.indexOf(PREAMBLE_BYTE)
         if (start < 0) return data
         if (start > 0) {
             android.util.Log.d(
@@ -479,17 +529,17 @@ internal object Bx5ResponseParser {
         }
 
         var preambleLen = 0
-        while (preambleLen < data.size && data[preambleLen] == 0xA5.toByte()) {
+        while (preambleLen < data.size && data[preambleLen] == PREAMBLE_BYTE) {
             preambleLen++
         }
 
-        return if (preambleLen >= 2) {
+        return if (preambleLen >= MIN_PREAMBLE_COUNT) {
             var end = data.size
-            if (end - preambleLen >= 2 &&
-                data[end - 1] == 0x5A.toByte() &&
-                data[end - 2] == 0x5A.toByte()
+            if (end - preambleLen >= TRAILER_LENGTH &&
+                data[end - 1] == TRAILER_BYTE &&
+                data[end - 2] == TRAILER_BYTE
             ) {
-                end -= 2
+                end -= TRAILER_LENGTH
             }
             android.util.Log.d(
                 TAG, "stripWrapper: new format, preamble=${preambleLen}×A5" +
@@ -499,7 +549,7 @@ internal object Bx5ResponseParser {
             if (preambleLen < end) data.copyOfRange(preambleLen, end) else byteArrayOf()
         } else {
             android.util.Log.d(TAG, "stripWrapper: legacy format (SOF+DataLen)")
-            if (data.size > 3) data.copyOfRange(3, data.size) else byteArrayOf()
+            if (data.size > LEGACY_HEADER_SIZE) data.copyOfRange(LEGACY_HEADER_SIZE, data.size) else byteArrayOf()
         }
     }
 
@@ -507,23 +557,15 @@ internal object Bx5ResponseParser {
     // LE read helpers (safe, bounds-checked)
     // ─────────────────────────────────────────────────────────────────────────
 
-    internal fun readInt16LE(bytes: ByteArray, offset: Int): Int {
-        return (bytes[offset].toInt() and 0xFF) or
-            ((bytes[offset + 1].toInt() and 0xFF) shl 8)
-    }
+    internal fun readInt16LE(bytes: ByteArray, offset: Int): Int = Bx5ByteUtils.readShortLE(bytes, offset)
 
-    internal fun readInt32LE(bytes: ByteArray, offset: Int): Int {
-        return (bytes[offset].toInt() and 0xFF) or
-            ((bytes[offset + 1].toInt() and 0xFF) shl 8) or
-            ((bytes[offset + 2].toInt() and 0xFF) shl 16) or
-            ((bytes[offset + 3].toInt() and 0xFF) shl 24)
-    }
+    internal fun readInt32LE(bytes: ByteArray, offset: Int): Int = Bx5ByteUtils.readIntLE(bytes, offset)
 
     private fun readSafeByte(data: ByteArray, offset: Int): Int {
-        return if (offset < data.size) data[offset].toInt() and 0xFF else 0
+        return if (offset < data.size) data[offset].toInt() and BYTE_MASK else 0
     }
 
     private fun readSafe16LE(data: ByteArray, offset: Int): Int {
-        return if (offset + 2 <= data.size) readInt16LE(data, offset) else 0
+        return if (offset + SIZE_INT16 <= data.size) readInt16LE(data, offset) else 0
     }
 }

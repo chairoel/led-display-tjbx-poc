@@ -1,11 +1,15 @@
 package com.mascill.bx.protocol.response
 
+import com.mascill.bx.protocol.HASH_PRIME
+import com.mascill.bx.protocol.command.FileType
+
 /**
  * File info entry from directory listing.
  */
 internal data class DirFileInfo(
     val fileName: String,
-    val fileType: Int,
+    /** Null bila kode tipe dari controller tidak dikenal. */
+    val fileType: FileType?,
     val fileLen: Int,
     val crc: ByteArray,
 ) {
@@ -18,9 +22,9 @@ internal data class DirFileInfo(
 
     override fun hashCode(): Int {
         var result = fileName.hashCode()
-        result = 31 * result + fileLen
+        result = HASH_PRIME * result + fileLen
         return result
     }
 
-    override fun toString(): String = "$fileName (type=$fileType len=$fileLen)"
+    override fun toString(): String = "$fileName (type=${fileType ?: "?"} len=$fileLen)"
 }

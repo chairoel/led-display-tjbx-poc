@@ -1,6 +1,11 @@
 package com.mascill.bx.protocol.content
 
 import android.graphics.Bitmap
+import com.mascill.bx.protocol.BITS_PER_BYTE
+import com.mascill.bx.protocol.BYTE_MASK
+import com.mascill.bx.protocol.COLOR_TYPE_MONO
+import com.mascill.bx.protocol.COLOR_TYPE_RG
+import com.mascill.bx.protocol.COLOR_TYPE_RGB565
 
 /**
  * Color encoder for BX-5 LED display.
@@ -22,17 +27,32 @@ import android.graphics.Bitmap
  * `targetX` = posisi X area di layar. C# menggeser gambar sebesar `targetX % 8`
  * piksel ke kanan agar kolom area sejajar dengan batas byte di layar; kolom
  * padding (kiri dan kanan) bernilai piksel 0 (transparan) → bit 1 pada Mono/RG.
+ *
+ * Konstanta tipe warna ([COLOR_TYPE_MONO], [COLOR_TYPE_RG], [COLOR_TYPE_RGB565])
+ * ada di BxProtocolConstants.kt karena konfigurasi screen memakainya juga.
  */
-@Suppress("MagicNumber")
 internal object Bx5ColorEncoder {
-
-    /** Color type values */
-    const val COLOR_TYPE_MONO = 1
-    const val COLOR_TYPE_RG = 2
-    const val COLOR_TYPE_RGB565 = 3
 
     /** Ambang dari BxUtility.cs: `(R >= 127) | (G >= 127)` → ON. */
     private const val CHANNEL_THRESHOLD = 127
+
+    /** Geser bit channel pada ARGB. */
+    private const val RED_SHIFT = 16
+    private const val GREEN_SHIFT = 8
+
+    /** Jumlah byte per grup 8 piksel pada RG: satu byte merah + satu byte hijau. */
+    private const val RG_PLANES = 2
+
+    /** RGB565: 2 byte per piksel. */
+    private const val RGB565_BYTES_PER_PIXEL = 2
+
+    /** RGB565: topeng dan geser tiap channel (R5 G6 B5). */
+    private const val RGB565_RED_MASK = 0xF8
+    private const val RGB565_GREEN_MASK = 0xFC
+    private const val RGB565_BLUE_MASK = 0xF8
+    private const val RGB565_RED_SHIFT_LEFT = 8
+    private const val RGB565_GREEN_SHIFT_LEFT = 3
+    private const val RGB565_BLUE_SHIFT_RIGHT = 3
 
     /**
      * Encode bitmap to LED pixel data based on color type.
@@ -70,9 +90,9 @@ internal object Bx5ColorEncoder {
      * Output = ceil((width + targetX % 8) / 8) * height byte.
      */
     fun encodeColorR(pixels: IntArray, width: Int, height: Int, targetX: Int = 0): ByteArray {
-        val shift = targetX % 8
-        val paddedWidth = alignTo8(width + shift)
-        val bytesPerRow = paddedWidth / 8
+        val shift = targetX % BITS_PER_BYTE
+        val paddedWidth = alignToByte(width + shift)
+        val bytesPerRow = paddedWidth / BITS_PER_BYTE
         val result = ByteArray(bytesPerRow * height)
         var index = 0
 
@@ -80,15 +100,13 @@ internal object Bx5ColorEncoder {
             var j = 0
             while (j < paddedWidth) {
                 var b = 0
-                for (k in 0 until 8) {
+                for (k in 0 until BITS_PER_BYTE) {
                     val argb = paddedPixel(pixels, width, height, shift, j + k, y)
-                    val r = (argb shr 16) and 0xFF
-                    val g = (argb shr 8) and 0xFF
-                    val on = r >= CHANNEL_THRESHOLD || g >= CHANNEL_THRESHOLD
-                    if (!on) b = b or (1 shl (7 - k))
+                    val on = red(argb) >= CHANNEL_THRESHOLD || green(argb) >= CHANNEL_THRESHOLD
+                    if (!on) b = b or pixelBit(k)
                 }
                 result[index++] = b.toByte()
-                j += 8
+                j += BITS_PER_BYTE
             }
         }
         return result
@@ -102,10 +120,10 @@ internal object Bx5ColorEncoder {
      * Output = 2 * ceil((width + targetX % 8) / 8) * height byte.
      */
     fun encodeColorRG(pixels: IntArray, width: Int, height: Int, targetX: Int = 0): ByteArray {
-        val shift = targetX % 8
-        val paddedWidth = alignTo8(width + shift)
-        val bytesPerRow = paddedWidth / 8
-        val result = ByteArray(2 * bytesPerRow * height)
+        val shift = targetX % BITS_PER_BYTE
+        val paddedWidth = alignToByte(width + shift)
+        val bytesPerRow = paddedWidth / BITS_PER_BYTE
+        val result = ByteArray(RG_PLANES * bytesPerRow * height)
         var index = 0
 
         for (y in 0 until height) {
@@ -113,16 +131,14 @@ internal object Bx5ColorEncoder {
             while (j < paddedWidth) {
                 var redByte = 0
                 var greenByte = 0
-                for (k in 0 until 8) {
+                for (k in 0 until BITS_PER_BYTE) {
                     val argb = paddedPixel(pixels, width, height, shift, j + k, y)
-                    val r = (argb shr 16) and 0xFF
-                    val g = (argb shr 8) and 0xFF
-                    if (r < CHANNEL_THRESHOLD) redByte = redByte or (1 shl (7 - k))
-                    if (g < CHANNEL_THRESHOLD) greenByte = greenByte or (1 shl (7 - k))
+                    if (red(argb) < CHANNEL_THRESHOLD) redByte = redByte or pixelBit(k)
+                    if (green(argb) < CHANNEL_THRESHOLD) greenByte = greenByte or pixelBit(k)
                 }
                 result[index++] = redByte.toByte()
                 result[index++] = greenByte.toByte()
-                j += 8
+                j += BITS_PER_BYTE
             }
         }
         return result
@@ -134,17 +150,16 @@ internal object Bx5ColorEncoder {
      * 2 byte per piksel, little-endian (low byte dulu). Tidak di-invert.
      */
     fun encodeColor565(pixels: IntArray, width: Int, height: Int): ByteArray {
-        val result = ByteArray(width * 2 * height)
+        val result = ByteArray(width * RGB565_BYTES_PER_PIXEL * height)
         for (y in 0 until height) {
             for (x in 0 until width) {
                 val argb = pixels[y * width + x]
-                val r = (argb shr 16) and 0xFF
-                val g = (argb shr 8) and 0xFF
-                val b = argb and 0xFF
-                val v = ((r and 0xF8) shl 8) or ((g and 0xFC) shl 3) or ((b and 0xF8) shr 3)
-                val pos = y * 2 * width + x * 2
-                result[pos] = (v and 0xFF).toByte()
-                result[pos + 1] = ((v shr 8) and 0xFF).toByte()
+                val v = ((red(argb) and RGB565_RED_MASK) shl RGB565_RED_SHIFT_LEFT) or
+                    ((green(argb) and RGB565_GREEN_MASK) shl RGB565_GREEN_SHIFT_LEFT) or
+                    ((blue(argb) and RGB565_BLUE_MASK) shr RGB565_BLUE_SHIFT_RIGHT)
+                val pos = y * RGB565_BYTES_PER_PIXEL * width + x * RGB565_BYTES_PER_PIXEL
+                result[pos] = (v and BYTE_MASK).toByte()
+                result[pos + 1] = ((v shr BITS_PER_BYTE) and BYTE_MASK).toByte()
             }
         }
         return result
@@ -154,12 +169,12 @@ internal object Bx5ColorEncoder {
      * Calculate encoded size for given dimensions and color type (targetX % 8 == 0).
      */
     fun calculateEncodedSize(width: Int, height: Int, colorType: Int): Int {
-        val bytesPerRow = (width + 7) / 8
+        val bytesPerRow = bytesForBits(width)
         return when (colorType) {
             COLOR_TYPE_MONO -> bytesPerRow * height
-            COLOR_TYPE_RG -> 2 * bytesPerRow * height
-            COLOR_TYPE_RGB565 -> width * height * 2
-            else -> 2 * bytesPerRow * height
+            COLOR_TYPE_RG -> RG_PLANES * bytesPerRow * height
+            COLOR_TYPE_RGB565 -> width * height * RGB565_BYTES_PER_PIXEL
+            else -> RG_PLANES * bytesPerRow * height
         }
     }
 
@@ -168,12 +183,24 @@ internal object Bx5ColorEncoder {
      */
     fun getBytesPerRow(width: Int, colorType: Int): Int {
         return when (colorType) {
-            COLOR_TYPE_RGB565 -> width * 2
-            else -> (width + 7) / 8  // Mono or RG use same row size
+            COLOR_TYPE_RGB565 -> width * RGB565_BYTES_PER_PIXEL
+            else -> bytesForBits(width)  // Mono or RG use same row size
         }
     }
 
-    private fun alignTo8(value: Int): Int = (value + 7) / 8 * 8
+    /** Jumlah byte untuk [bits] bit, dibulatkan ke atas. */
+    private fun bytesForBits(bits: Int): Int = (bits + BITS_PER_BYTE - 1) / BITS_PER_BYTE
+
+    private fun alignToByte(value: Int): Int = bytesForBits(value) * BITS_PER_BYTE
+
+    /** Bit ke-[pixelInByte] dalam byte, MSB = piksel paling kiri. */
+    private fun pixelBit(pixelInByte: Int): Int = 1 shl (BITS_PER_BYTE - 1 - pixelInByte)
+
+    private fun red(argb: Int): Int = (argb shr RED_SHIFT) and BYTE_MASK
+
+    private fun green(argb: Int): Int = (argb shr GREEN_SHIFT) and BYTE_MASK
+
+    private fun blue(argb: Int): Int = argb and BYTE_MASK
 
     /** Piksel pada kanvas ter-pad (orig digeser [shift] ke kanan); di luar orig = 0. */
     private fun paddedPixel(pixels: IntArray, width: Int, height: Int, shift: Int, x: Int, y: Int): Int {

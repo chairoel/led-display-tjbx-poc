@@ -1,5 +1,11 @@
 package com.mascill.bx.protocol.frame
 
+import com.mascill.bx.protocol.BITS_PER_BYTE
+import com.mascill.bx.protocol.BYTE_MASK
+import com.mascill.bx.protocol.PREAMBLE_BYTE
+import com.mascill.bx.protocol.SIZE_INT16
+import com.mascill.bx.protocol.SIZE_INT32
+import com.mascill.bx.protocol.TRAILER_BYTE
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -25,8 +31,19 @@ import java.nio.ByteOrder
  *   3. 5B 02 → 0x5A
  *   4. 5B 01 → 0x5B
  */
-@Suppress("MagicNumber")
 internal object Bx5ByteUtils {
+
+    /** Awalan escape untuk [TRAILER_BYTE] dan dirinya sendiri. */
+    private const val ESCAPE_TRAILER_PREFIX: Byte = 0x5B
+
+    /** Awalan escape untuk [PREAMBLE_BYTE] dan dirinya sendiri. */
+    private const val ESCAPE_PREAMBLE_PREFIX: Byte = 0xA6.toByte()
+
+    /** Kode setelah awalan: byte awalan itu sendiri. */
+    private const val ESCAPE_CODE_SELF: Byte = 0x01
+
+    /** Kode setelah awalan: byte trailer / preamble. */
+    private const val ESCAPE_CODE_SPECIAL: Byte = 0x02
 
     /**
      * Escape special bytes in payload before wrapping and sending.
@@ -34,10 +51,26 @@ internal object Bx5ByteUtils {
      */
     fun escape(data: ByteArray): ByteArray {
         var result = data
-        result = replaceBytes(result, byteArrayOf(0x5B), byteArrayOf(0x5B, 0x01))
-        result = replaceBytes(result, byteArrayOf(0x5A), byteArrayOf(0x5B, 0x02))
-        result = replaceBytes(result, byteArrayOf(0xA6.toByte()), byteArrayOf(0xA6.toByte(), 0x01))
-        result = replaceBytes(result, byteArrayOf(0xA5.toByte()), byteArrayOf(0xA6.toByte(), 0x02))
+        result = replaceBytes(
+            result,
+            byteArrayOf(ESCAPE_TRAILER_PREFIX),
+            byteArrayOf(ESCAPE_TRAILER_PREFIX, ESCAPE_CODE_SELF),
+        )
+        result = replaceBytes(
+            result,
+            byteArrayOf(TRAILER_BYTE),
+            byteArrayOf(ESCAPE_TRAILER_PREFIX, ESCAPE_CODE_SPECIAL),
+        )
+        result = replaceBytes(
+            result,
+            byteArrayOf(ESCAPE_PREAMBLE_PREFIX),
+            byteArrayOf(ESCAPE_PREAMBLE_PREFIX, ESCAPE_CODE_SELF),
+        )
+        result = replaceBytes(
+            result,
+            byteArrayOf(PREAMBLE_BYTE),
+            byteArrayOf(ESCAPE_PREAMBLE_PREFIX, ESCAPE_CODE_SPECIAL),
+        )
         return result
     }
 
@@ -47,10 +80,26 @@ internal object Bx5ByteUtils {
      */
     fun unescape(data: ByteArray): ByteArray {
         var result = data
-        result = replaceBytes(result, byteArrayOf(0xA6.toByte(), 0x02), byteArrayOf(0xA5.toByte()))
-        result = replaceBytes(result, byteArrayOf(0xA6.toByte(), 0x01), byteArrayOf(0xA6.toByte()))
-        result = replaceBytes(result, byteArrayOf(0x5B, 0x02), byteArrayOf(0x5A))
-        result = replaceBytes(result, byteArrayOf(0x5B, 0x01), byteArrayOf(0x5B))
+        result = replaceBytes(
+            result,
+            byteArrayOf(ESCAPE_PREAMBLE_PREFIX, ESCAPE_CODE_SPECIAL),
+            byteArrayOf(PREAMBLE_BYTE),
+        )
+        result = replaceBytes(
+            result,
+            byteArrayOf(ESCAPE_PREAMBLE_PREFIX, ESCAPE_CODE_SELF),
+            byteArrayOf(ESCAPE_PREAMBLE_PREFIX),
+        )
+        result = replaceBytes(
+            result,
+            byteArrayOf(ESCAPE_TRAILER_PREFIX, ESCAPE_CODE_SPECIAL),
+            byteArrayOf(TRAILER_BYTE),
+        )
+        result = replaceBytes(
+            result,
+            byteArrayOf(ESCAPE_TRAILER_PREFIX, ESCAPE_CODE_SELF),
+            byteArrayOf(ESCAPE_TRAILER_PREFIX),
+        )
         return result
     }
 
@@ -91,17 +140,14 @@ internal object Bx5ByteUtils {
      * XOR checksum: XOR all bytes in data.
      * Used in BxMessage envelope (XOR of header + bodyLen + bodyCrc).
      */
-    fun xorChecksum(data: ByteArray): Byte {
-        var xor = 0
-        for (b in data) {
-            xor = xor xor (b.toInt() and 0xFF)
-        }
-        return (xor and 0xFF).toByte()
-    }
+    fun xorChecksum(data: ByteArray): Byte = Bx5Checksum.xorChecksum(data)
 
     // -------------------------------------------------------------------------
     // Format / parse helpers
     // -------------------------------------------------------------------------
+
+    /** Radix heksadesimal untuk [fromHexString]. */
+    private const val HEX_RADIX = 16
 
     /**
      * Format byte array as hex string for logging.
@@ -117,7 +163,7 @@ internal object Bx5ByteUtils {
     fun fromHexString(hex: String): ByteArray {
         return hex.split(" ")
             .filter { it.isNotBlank() }
-            .map { it.toInt(16).toByte() }
+            .map { it.toInt(HEX_RADIX).toByte() }
             .toByteArray()
     }
 
@@ -129,17 +175,14 @@ internal object Bx5ByteUtils {
      * Convert Int to 2-byte little-endian array.
      */
     fun toShortLE(value: Int): ByteArray {
-        return byteArrayOf(
-            (value and 0xFF).toByte(),
-            (value shr 8 and 0xFF).toByte(),
-        )
+        return ByteArray(SIZE_INT16) { i -> (value shr (i * BITS_PER_BYTE) and BYTE_MASK).toByte() }
     }
 
     /**
      * Convert Int to 4-byte little-endian array.
      */
     fun toIntLE(value: Int): ByteArray {
-        return ByteBuffer.allocate(4)
+        return ByteBuffer.allocate(SIZE_INT32)
             .order(ByteOrder.LITTLE_ENDIAN)
             .putInt(value)
             .array()
@@ -149,15 +192,15 @@ internal object Bx5ByteUtils {
      * Read 2-byte little-endian as unsigned Int.
      */
     fun readShortLE(data: ByteArray, offset: Int = 0): Int {
-        return (data[offset].toInt() and 0xFF) or
-            ((data[offset + 1].toInt() and 0xFF) shl 8)
+        return (data[offset].toInt() and BYTE_MASK) or
+            ((data[offset + 1].toInt() and BYTE_MASK) shl BITS_PER_BYTE)
     }
 
     /**
      * Read 4-byte little-endian as Int.
      */
     fun readIntLE(data: ByteArray, offset: Int = 0): Int {
-        return ByteBuffer.wrap(data, offset, 4)
+        return ByteBuffer.wrap(data, offset, SIZE_INT32)
             .order(ByteOrder.LITTLE_ENDIAN)
             .int
     }

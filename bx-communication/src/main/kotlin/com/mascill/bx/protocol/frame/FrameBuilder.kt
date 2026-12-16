@@ -1,5 +1,8 @@
 package com.mascill.bx.protocol.frame
 
+import com.mascill.bx.protocol.BITS_PER_BYTE
+import com.mascill.bx.protocol.BYTE_MASK
+
 /**
  * Buffer builder utility for constructing binary protocol messages.
  *
@@ -32,10 +35,9 @@ internal class FrameBuilder {
      * @param value Integer value
      * @param size Number of bytes (1, 2, or 4)
      */
-    @Suppress("MagicNumber")
     fun appendInt(value: Int, size: Int) {
         for (i in 0 until size) {
-            _buffer.add((value shr (i * 8) and 0xFF).toByte())
+            _buffer.add((value shr (i * BITS_PER_BYTE) and BYTE_MASK).toByte())
         }
     }
 

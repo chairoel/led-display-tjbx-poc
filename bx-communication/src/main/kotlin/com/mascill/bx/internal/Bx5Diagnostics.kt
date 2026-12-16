@@ -2,12 +2,45 @@ package com.mascill.bx.internal
 
 import android.util.Log
 import com.mascill.bx.BxTransport
+import com.mascill.bx.protocol.BAUD_RATE_115200
+import com.mascill.bx.protocol.BAUD_RATE_19200
+import com.mascill.bx.protocol.BAUD_RATE_38400
+import com.mascill.bx.protocol.BAUD_RATE_57600
+import com.mascill.bx.protocol.BAUD_RATE_9600
+import com.mascill.bx.protocol.DEFAULT_CONTROLLER_ADDRESS
 import com.mascill.bx.protocol.command.Bx5Commands
 import com.mascill.bx.protocol.frame.Bx5FrameBuilder
 import com.mascill.bx.protocol.frame.Bx5MessageHeader
 import kotlinx.coroutines.delay
 
-private const val TAG = "Bx5Debug"
+private const val TAG = BX5_DEBUG_TAG
+
+/** Batas tunggu jawaban tiap percobaan diagnosis, dan lama dengar-pasif (ms). */
+private const val DIAGNOSTIC_TIMEOUT_MS = 2_000L
+
+/** Jeda antar percobaan diagnosis (ms). */
+private const val DIAGNOSTIC_PAUSE_MS = 100L
+
+/** Baud rate yang dicoba berurutan oleh sweep. */
+private val SWEEP_BAUD_RATES = listOf(
+    BAUD_RATE_9600,
+    BAUD_RATE_19200,
+    BAUD_RATE_38400,
+    BAUD_RATE_57600,
+    BAUD_RATE_115200,
+)
+
+/** Alamat controller lain yang dicoba diagnostik ping, selain alamat bawaan dan alamat config. */
+private val PROBE_ADDRESSES = listOf(0x01, 0x02, 0x04)
+
+/** Alamat 0xFEFF yang dicoba diagnostik ping. */
+private const val PROBE_ADDRESS_FEFF = 0xFEFF
+
+/** Jumlah byte frame / jawaban yang ikut dicatat di log, per jenis diagnosis. */
+private const val SWEEP_FRAME_PREVIEW_BYTES = 30
+private const val SWEEP_RESPONSE_PREVIEW_BYTES = 20
+private const val PING_FRAME_PREVIEW_BYTES = 40
+private const val PING_RESPONSE_PREVIEW_BYTES = 30
 
 /** Alat diagnosis saat controller tidak menjawab: sweep baud rate dan ping beberapa format. */
 internal class Bx5Diagnostics(
@@ -33,10 +66,9 @@ internal class Bx5Diagnostics(
         Log.i(TAG, results.toString())
         onProgress("🔍 Starting baud rate sweep...")
 
-        val baudRates = listOf(9600, 19200, 38400, 57600, 115200)
         var workingBaudRate: Int? = null
 
-        for (baud in baudRates) {
+        for (baud in SWEEP_BAUD_RATES) {
             val line = "▶ Testing $baud baud..."
             Log.i(TAG, line)
             onProgress(line)
@@ -44,7 +76,7 @@ internal class Bx5Diagnostics(
 
             // Disconnect first
             transport.disconnect()
-            delay(100)
+            delay(DIAGNOSTIC_PAUSE_MS)
 
             // Connect with new baud rate
             val connectResult = transport.connect(portName, baud)
@@ -56,23 +88,23 @@ internal class Bx5Diagnostics(
             }
 
             // Build ping frame with correct protocol format
-            val tempBuilder = Bx5FrameBuilder.createDefault(controllerAddress = 3)
+            val tempBuilder = Bx5FrameBuilder.createDefault(controllerAddress = DEFAULT_CONTROLLER_ADDRESS)
             val frame = tempBuilder.buildFrame(Bx5Commands.buildPing())
 
-            Log.d(TAG, "  frame: ${frame.take(30).joinToString(" ") { "%02X".format(it) }}")
+            Log.d(TAG, "  frame: ${frame.take(SWEEP_FRAME_PREVIEW_BYTES).joinToString(" ") { "%02X".format(it) }}")
 
             // Send and wait for response
             transport.drainIncoming()
             val result = transport.sendAndReceive(
                 data = frame,
-                timeoutMs = 2000,
+                timeoutMs = DIAGNOSTIC_TIMEOUT_MS,
                 isComplete = { it.isNotEmpty() },
             )
 
             result.fold(
                 onSuccess = { data ->
                     val msg = "✅ $baud: GOT RESPONSE! ${data.size}B = " +
-                        data.take(20).joinToString(" ") { "%02X".format(it) }
+                        data.take(SWEEP_RESPONSE_PREVIEW_BYTES).joinToString(" ") { "%02X".format(it) }
                     Log.w(TAG, msg)
                     results.appendLine(msg)
                     onProgress(msg)
@@ -86,7 +118,7 @@ internal class Bx5Diagnostics(
                     results.appendLine(msg)
                 },
             )
-            delay(100)
+            delay(DIAGNOSTIC_PAUSE_MS)
         }
 
         // Final summary
@@ -132,11 +164,9 @@ internal class Bx5Diagnostics(
         )
 
         val configs = listOf(
-            TestConfig("addr=3 (BX-5U1)", 3),
-            TestConfig("addr=0x01", 0x01),
-            TestConfig("addr=0x02", 0x02),
-            TestConfig("addr=0x04", 0x04),
-            TestConfig("addr=0xFEFF (broadcast)", 0xFEFF),
+            TestConfig("addr=$DEFAULT_CONTROLLER_ADDRESS (BX-5U1)", DEFAULT_CONTROLLER_ADDRESS),
+        ) + PROBE_ADDRESSES.map { TestConfig("addr=0x%02X".format(it), it) } + listOf(
+            TestConfig("addr=0xFEFF (broadcast)", PROBE_ADDRESS_FEFF),
             TestConfig("addr=${configControllerAddress} (config)", configControllerAddress),
         )
 
@@ -151,21 +181,21 @@ internal class Bx5Diagnostics(
 
             val line = "▶ ${config.label}: ${frame.size}B"
             Log.i(TAG, line)
-            Log.d(TAG, "  frame: ${frame.take(40).joinToString(" ") { "%02X".format(it) }}" +
-                if (frame.size > 40) " …" else "")
+            Log.d(TAG, "  frame: ${frame.take(PING_FRAME_PREVIEW_BYTES).joinToString(" ") { "%02X".format(it) }}" +
+                if (frame.size > PING_FRAME_PREVIEW_BYTES) " …" else "")
             transport.emitStatus(line)
 
             // Send and wait 2 seconds
             val result = transport.sendAndReceive(
                 data = frame,
-                timeoutMs = 2000,
+                timeoutMs = DIAGNOSTIC_TIMEOUT_MS,
                 isComplete = { it.isNotEmpty() }, // Accept ANY response
             )
 
             result.fold(
                 onSuccess = { data ->
                     val msg = "✅ ${config.label}: GOT RESPONSE! ${data.size}B = " +
-                        data.take(30).joinToString(" ") { "%02X".format(it) }
+                        data.take(PING_RESPONSE_PREVIEW_BYTES).joinToString(" ") { "%02X".format(it) }
                     Log.w(TAG, msg)
                     results.appendLine(msg)
                     transport.emitStatus(msg)
@@ -176,14 +206,14 @@ internal class Bx5Diagnostics(
                     results.appendLine(msg)
                 },
             )
-            delay(100) // Brief pause between tests
+            delay(DIAGNOSTIC_PAUSE_MS) // Brief pause between tests
         }
 
         // Also test: can we receive ANYTHING at all? (passive listen)
         Log.i(TAG, "▶ Passive listen test (2s)...")
         transport.emitStatus("▶ Passive listen: waiting 2s for any stray data...")
         transport.drainIncoming()
-        val stray = kotlinx.coroutines.withTimeoutOrNull(2000) {
+        val stray = kotlinx.coroutines.withTimeoutOrNull(DIAGNOSTIC_TIMEOUT_MS) {
             transport.receiveChunk()
         }
         if (stray != null) {

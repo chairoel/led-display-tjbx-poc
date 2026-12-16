@@ -2,22 +2,23 @@ package com.mascill.bx.internal
 
 import android.util.Log
 import com.mascill.bx.Bx5ProtocolException
+import com.mascill.bx.protocol.CRC32_SIZE
 import com.mascill.bx.protocol.command.Bx5Commands
 import com.mascill.bx.protocol.frame.Bx5FrameBuilder
 import com.mascill.bx.protocol.content.ProgramFileData
 import com.mascill.bx.protocol.response.ParsedResponse
 import kotlinx.coroutines.delay
 
-private const val TAG = "Bx5Debug"
-
-/** Program file diakhiri CRC-32 (4 byte LE), lihat Bx5ProgramFile.build. */
-private const val CRC32_SIZE = 4
+private const val TAG = BX5_DEBUG_TAG
 
 /** Batas aman loop ReadDirBlock bila controller tidak pernah kirim LastBlockFlag. */
 private const val MAX_DIR_BLOCKS = 32
 
 /** Block size for file transfer (should be less than FrameLenMax) */
 private const val FILE_BLOCK_SIZE = 512
+
+/** Jumlah byte awal tiap blok WFB yang ikut dicatat di log. */
+private const val LOG_BLOCK_PREVIEW_BYTES = 8
 
 /** Menulis program file ke controller: SFT, SRD, RDB, GMV, SWF, WFB, EFT. */
 internal class Bx5FileTransfer(
@@ -44,6 +45,7 @@ internal class Bx5FileTransfer(
         programFile: ProgramFileData,
     ): Result<Unit> {
         val fileName = programFile.fileName
+        val fileType = programFile.fileType
         val fileData = programFile.data
         val fileLen = fileData.size
         val transferStartMs = System.currentTimeMillis()
@@ -68,9 +70,9 @@ internal class Bx5FileTransfer(
         delay(INTER_COMMAND_DELAY_MS)
 
         // Step 2: SRD — StartReadDir (check existing files)
-        Log.i(TAG, "▶ Step 2/6: SRD (StartReadDir) fileType=PROGRAM dirSize=5")
+        Log.i(TAG, "▶ Step 2/6: SRD (StartReadDir) fileType=${fileType.name} dirSize=${Bx5Commands.DEFAULT_DIR_SIZE}")
         executor.emitStatus("SRD: StartReadDir")
-        val rdbResult = executor.sendCommand(builder, Bx5Commands.buildStartReadDir())
+        val rdbResult = executor.sendCommand(builder, Bx5Commands.buildStartReadDir(fileType = fileType))
         rdbResult.fold(
             onSuccess = { Log.i(TAG, "✓ SRD OK: ${executor.describe(it)}") },
             onFailure = { Log.w(TAG, "⚠ SRD failed: ${it.message}") },
@@ -145,9 +147,9 @@ internal class Bx5FileTransfer(
             builder,
             Bx5Commands.buildStartWriteFile(
                 fileName = fileName,
-                fileType = 0,
+                fileType = fileType,
                 fileLen = fileLen,
-                overwrite = 1,
+                overwrite = Bx5Commands.OVERWRITE_EXISTING,
                 crc = fileCrc,
             ),
         ).onFailure {
@@ -169,7 +171,7 @@ internal class Bx5FileTransfer(
 
             blockNum++
             Log.d(TAG, "  WFB block $blockNum/$totalBlocks: offset=$offset size=$blockSize" +
-                "  first8=[${blockData.take(8).joinToString(" ") { "%02X".format(it) }}]")
+                "  first$LOG_BLOCK_PREVIEW_BYTES=[${blockData.take(LOG_BLOCK_PREVIEW_BYTES).joinToString(" ") { "%02X".format(it) }}]")
             if (blockNum == 1 || blockNum == totalBlocks) {
                 executor.emitStatus("WFB: block $blockNum/$totalBlocks offset=$offset size=$blockSize")
             }
@@ -179,7 +181,7 @@ internal class Bx5FileTransfer(
                 builder,
                 Bx5Commands.buildWriteFileBlock(
                     fileName = fileName,
-                    lastBlockFlag = if (isLastBlock) 1 else 0,
+                    lastBlockFlag = if (isLastBlock) Bx5Commands.LAST_BLOCK else Bx5Commands.MORE_BLOCKS,
                     fileOffset = offset,
                     data = blockData,
                 ),

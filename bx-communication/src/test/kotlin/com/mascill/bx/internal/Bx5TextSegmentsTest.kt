@@ -2,7 +2,8 @@ package com.mascill.bx.internal
 
 import com.mascill.bx.model.SectionPayload
 import com.mascill.bx.model.TextColor
-import com.mascill.bx.protocol.content.Bx5ProgramFile
+import com.mascill.bx.protocol.DISPLAY_MODE_SCROLL_LEFT
+import com.mascill.bx.protocol.DISPLAY_MODE_STATIC
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -30,10 +31,10 @@ class Bx5TextSegmentsTest {
         )
         assertEquals(2, r.size)
         assertEquals("1K|", r[0].text)
-        assertEquals(Bx5ProgramFile.DISPLAY_MODE_STATIC, r[0].displayMode)
+        assertEquals(DISPLAY_MODE_STATIC, r[0].displayMode)
         assertEquals(TextColor.RED.argb, r[0].textColor)
         assertEquals("Cibubur - Blok M", r[1].text)
-        assertEquals(Bx5ProgramFile.DISPLAY_MODE_SCROLL_LEFT, r[1].displayMode)
+        assertEquals(DISPLAY_MODE_SCROLL_LEFT, r[1].displayMode)
         assertEquals(TextColor.GREEN.argb, r[1].textColor)
     }
 
@@ -41,7 +42,7 @@ class Bx5TextSegmentsTest {
     fun `only dynamic text is one scrolling area`() {
         val r = segments(SectionPayload(dynamicText = "Menuju Depo"))
         assertEquals(1, r.size)
-        assertEquals(Bx5ProgramFile.DISPLAY_MODE_SCROLL_LEFT, r[0].displayMode)
+        assertEquals(DISPLAY_MODE_SCROLL_LEFT, r[0].displayMode)
     }
 
     @Test
@@ -49,7 +50,7 @@ class Bx5TextSegmentsTest {
         val r = segments(SectionPayload(staticText = "TEST"))
         assertEquals(1, r.size)
         assertEquals("TEST", r[0].text)
-        assertEquals(Bx5ProgramFile.DISPLAY_MODE_SCROLL_LEFT, r[0].displayMode)
+        assertEquals(DISPLAY_MODE_SCROLL_LEFT, r[0].displayMode)
     }
 
     @Test
@@ -59,7 +60,7 @@ class Bx5TextSegmentsTest {
         )
         assertEquals(1, r.size)
         assertEquals("KORIDOR 1 LONG Blok M", r[0].text)
-        assertEquals(Bx5ProgramFile.DISPLAY_MODE_SCROLL_LEFT, r[0].displayMode)
+        assertEquals(DISPLAY_MODE_SCROLL_LEFT, r[0].displayMode)
     }
 
     @Test

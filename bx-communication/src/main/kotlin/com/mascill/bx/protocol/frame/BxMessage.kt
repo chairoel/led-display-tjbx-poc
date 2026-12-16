@@ -1,5 +1,12 @@
 package com.mascill.bx.protocol.frame
 
+import com.mascill.bx.protocol.PREAMBLE_BYTE
+import com.mascill.bx.protocol.PREAMBLE_LENGTH
+import com.mascill.bx.protocol.SIZE_BYTE
+import com.mascill.bx.protocol.SIZE_INT16
+import com.mascill.bx.protocol.TRAILER_BYTE
+import com.mascill.bx.protocol.TRAILER_LENGTH
+
 /**
  * BX-5 Protocol Message envelope.
  *
@@ -36,7 +43,7 @@ internal class BxMessage(
         get() {
             val fb = FrameBuilder()
             fb.appendBytes(msgHeader.serialize())              // 22 bytes
-            fb.appendInt(body.size, 2)                         // BodyLength, 2 bytes LE
+            fb.appendInt(body.size, BODY_LENGTH_SIZE)          // BodyLength, 2 bytes LE
             fb.appendBytes(Bx5Checksum.crc16Bytes(body))       // CRC-16/ARC atas body saja
             fb.appendByte(Bx5Checksum.xorChecksum(fb.buffer))  // XOR atas 26 bytes sebelumnya
             return fb.buffer                                   // 27 bytes total
@@ -54,24 +61,32 @@ internal class BxMessage(
     }
 
     companion object {
+        /** Ukuran field BodyLength di envelope. */
+        const val BODY_LENGTH_SIZE = SIZE_INT16
+
+        /** Ukuran field CRC-16 body di envelope. */
+        const val CRC16_SIZE = SIZE_INT16
+
+        /** Ukuran field XOR di envelope. */
+        const val XOR_SIZE = SIZE_BYTE
+
         /** Envelope overhead: BodyLen(2) + CRC(2) + XOR(1) = 5 bytes */
-        const val ENVELOPE_OVERHEAD = 5
+        const val ENVELOPE_OVERHEAD = BODY_LENGTH_SIZE + CRC16_SIZE + XOR_SIZE
 
         /** Full header size: MessageHeader(22) + Envelope(5) = 27 bytes */
         const val FULL_HEADER_SIZE = Bx5MessageHeader.HEADER_SIZE + ENVELOPE_OVERHEAD
 
         /** 8×A5 preamble */
-        private val PREAMBLE = ByteArray(8) { 0xA5.toByte() }
+        private val PREAMBLE = ByteArray(PREAMBLE_LENGTH) { PREAMBLE_BYTE }
 
         /** 5A5A trailer */
-        @Suppress("MagicNumber")
-        private val TRAILER = byteArrayOf(0x5A, 0x5A)
+        private val TRAILER = ByteArray(TRAILER_LENGTH) { TRAILER_BYTE }
 
         /**
          * Preamble(8) + trailer(2) = 10 bytes of frame overhead.
          * Used by [unescape] to strip wire wrapping.
          */
-        private const val FRAME_OVERHEAD = 10
+        private const val FRAME_OVERHEAD = PREAMBLE_LENGTH + TRAILER_LENGTH
 
         /**
          * Escape dan wrap message untuk dikirim ke serial port.
@@ -112,13 +127,12 @@ internal class BxMessage(
          * In practice this never happens because serialized messages start
          * with dstAddr (never 0xA5).
          */
-        @Suppress("MagicNumber")
         fun unescape(bytes: ByteArray): ByteArray {
             val result = Bx5ByteUtils.unescape(bytes)
 
             var preambleCount = 0
             for (b in result) {
-                if (b == 0xA5.toByte()) preambleCount++ else break
+                if (b == PREAMBLE_BYTE) preambleCount++ else break
             }
 
             val length = result.size - FRAME_OVERHEAD

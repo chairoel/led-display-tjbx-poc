@@ -8,7 +8,10 @@ import com.mascill.bx.protocol.frame.Bx5FrameBuilder
 import com.mascill.bx.protocol.content.Bx5BitmapRenderer
 import com.mascill.bx.protocol.content.Bx5ProgramFile
 
-private const val TAG = "Bx5Debug"
+private const val TAG = BX5_DEBUG_TAG
+
+/** Jumlah byte awal program file yang ikut dicatat di log. */
+private const val PROGRAM_FILE_PREVIEW_BYTES = 64
 
 /** Payload tidak punya teks untuk BTID screen ini. Screen dilewati, bukan gagal. */
 internal class NoMatchingText : Exception()
@@ -90,7 +93,7 @@ internal class Bx5TextWriter(
             Log.i(TAG, "│ fileName=${programFile.fileName}")
             Log.i(TAG, "│ dataSize=${programFile.data.size} bytes")
             Log.i(TAG, "│ bitmapSize=${programFile.bitmapWidth}x${programFile.bitmapHeight}")
-            Log.i(TAG, "│ first 64 bytes: ${programFile.data.take(64).joinToString(" ") { "%02X".format(it) }}")
+            Log.i(TAG, "│ first $PROGRAM_FILE_PREVIEW_BYTES bytes: ${programFile.data.take(PROGRAM_FILE_PREVIEW_BYTES).joinToString(" ") { "%02X".format(it) }}")
             Log.i(TAG, "└──────────────────")
             executor.emitStatus("Program file: ${programFile.fileName} (${programFile.data.size} B)" +
                 "  bitmap=${programFile.bitmapWidth}x${programFile.bitmapHeight}")

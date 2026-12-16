@@ -1,6 +1,9 @@
 package com.mascill.bx.protocol.frame
 
 import android.util.Log
+import com.mascill.bx.protocol.BITS_PER_BYTE
+import com.mascill.bx.protocol.BYTE_MASK
+import com.mascill.bx.protocol.DEFAULT_CONTROLLER_ADDRESS
 
 /**
  * BX-5 Protocol Frame Builder.
@@ -61,9 +64,9 @@ internal class Bx5FrameBuilder(
     /** Alamat controller yang menjadi tujuan frame berikutnya. */
     fun destinationAddress(): Int {
         val bytes = baseHeader.dstAddr
-        val lo = bytes.getOrElse(0) { 0 }.toInt() and 0xFF
-        val hi = bytes.getOrElse(1) { 0 }.toInt() and 0xFF
-        return lo or (hi shl 8)
+        val lo = bytes.getOrElse(0) { 0 }.toInt() and BYTE_MASK
+        val hi = bytes.getOrElse(1) { 0 }.toInt() and BYTE_MASK
+        return lo or (hi shl BITS_PER_BYTE)
     }
 
     companion object {
@@ -73,7 +76,7 @@ internal class Bx5FrameBuilder(
          * Create a FrameBuilder with default settings.
          * @param controllerAddress Controller address (1-65535)
          */
-        fun createDefault(controllerAddress: Int = 3): Bx5FrameBuilder {
+        fun createDefault(controllerAddress: Int = DEFAULT_CONTROLLER_ADDRESS): Bx5FrameBuilder {
             return Bx5FrameBuilder(
                 Bx5MessageHeader.withAddress(controllerAddress),
             )

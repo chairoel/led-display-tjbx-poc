@@ -1,6 +1,7 @@
 package com.mascill.bx
 
 import android.util.Log
+import com.mascill.bx.internal.BX5_DEBUG_TAG
 import com.mascill.bx.internal.Bx5CommandExecutor
 import com.mascill.bx.internal.Bx5Diagnostics
 import com.mascill.bx.internal.Bx5FileTransfer
@@ -8,8 +9,11 @@ import com.mascill.bx.internal.Bx5TextWriter
 import com.mascill.bx.internal.INTER_COMMAND_DELAY_MS
 import com.mascill.bx.internal.NoMatchingText
 import com.mascill.bx.model.Bx5ScreenConfig
+import com.mascill.bx.model.DisplayTarget
 import com.mascill.bx.model.PingResult
 import com.mascill.bx.model.RunningTextPayload
+import com.mascill.bx.protocol.BAUD_RATE_57600
+import com.mascill.bx.protocol.BAUD_RATE_9600
 import com.mascill.bx.protocol.command.Bx5Commands
 import com.mascill.bx.protocol.frame.Bx5ByteUtils
 import com.mascill.bx.protocol.frame.Bx5FrameBuilder
@@ -83,15 +87,18 @@ class Bx5Adapter(
             "  scrollSpeed=${this.screenConfig.scrollSpeed}" +
             "  ctrlAddr=${this.screenConfig.controllerAddress}")
         Log.i(TAG, "│ TJBX.txt screen match (best guess):")
-        Log.i(TAG, "│   Screen 1: 128x32 BTID=$200 (Front)")
-        Log.i(TAG, "│   Screen 2:  96x16 BTID=$000 (Indoor)")
-        Log.i(TAG, "│   Screen 3:  96x16 BTID=$100 (Side)")
-        Log.i(TAG, "│   Screen 4:  96x16 BTID=$100 (Side/Rear)")
+        Log.i(TAG, "│   Screen 1: ${FRONT_WIDTH}x$FRONT_HEIGHT BTID=${DisplayTarget.FRONT_REAR.prefix} (Front)")
+        Log.i(TAG, "│   Screen 2:  ${SIDE_WIDTH}x$SIDE_HEIGHT BTID=${DisplayTarget.INDOOR.prefix} (Indoor)")
+        Log.i(TAG, "│   Screen 3:  ${SIDE_WIDTH}x$SIDE_HEIGHT BTID=${DisplayTarget.SIDE.prefix} (Side)")
+        Log.i(TAG, "│   Screen 4:  ${SIDE_WIDTH}x$SIDE_HEIGHT BTID=${DisplayTarget.SIDE.prefix} (Side/Rear)")
         val matchedScreen = when {
-            this.screenConfig.width == 64 && this.screenConfig.height == 16 ->
-                "Panel uji BX-5U1 64x16 (bukan layar bus 96x16 / 128x32)"
-            this.screenConfig.width == 128 && this.screenConfig.height == 32 -> "Screen 1 (Front 128x32)"
-            this.screenConfig.width == 96 && this.screenConfig.height == 16 -> "Screen 2/3/4 (96x16) — bisa Indoor/Side/Rear"
+            this.screenConfig.width == TEST_PANEL_WIDTH && this.screenConfig.height == TEST_PANEL_HEIGHT ->
+                "Panel uji BX-5U1 ${TEST_PANEL_WIDTH}x$TEST_PANEL_HEIGHT " +
+                    "(bukan layar bus ${SIDE_WIDTH}x$SIDE_HEIGHT / ${FRONT_WIDTH}x$FRONT_HEIGHT)"
+            this.screenConfig.width == FRONT_WIDTH && this.screenConfig.height == FRONT_HEIGHT ->
+                "Screen 1 (Front ${FRONT_WIDTH}x$FRONT_HEIGHT)"
+            this.screenConfig.width == SIDE_WIDTH && this.screenConfig.height == SIDE_HEIGHT ->
+                "Screen 2/3/4 (${SIDE_WIDTH}x$SIDE_HEIGHT) — bisa Indoor/Side/Rear"
             else -> "UNKNOWN — tidak cocok dengan TJBX.txt"
         }
         Log.w(TAG, "│ ⚠ Kemungkinan screen: $matchedScreen")
@@ -440,15 +447,29 @@ class Bx5Adapter(
      * 0x01 = 9600, 0x02 = 57600. A value already above 255 is left as-is.
      */
     private fun decodeBaudRate(code: Int): Int = when (code) {
-        1 -> 9600
-        2 -> DEFAULT_BAUD_RATE
+        BAUD_CODE_9600 -> BAUD_RATE_9600
+        BAUD_CODE_57600 -> DEFAULT_BAUD_RATE
         else -> code
     }
 
     companion object {
-        private const val TAG = "Bx5Debug"
+        private const val TAG = BX5_DEBUG_TAG
 
         /** Default BX-5 baud rate */
-        const val DEFAULT_BAUD_RATE = 57600
+        const val DEFAULT_BAUD_RATE = BAUD_RATE_57600
+
+        /** Kode baud rate pada balasan Ping. */
+        private const val BAUD_CODE_9600 = 1
+        private const val BAUD_CODE_57600 = 2
+
+        /** Ukuran layar panel uji BX-5U1. */
+        private const val TEST_PANEL_WIDTH = 64
+        private const val TEST_PANEL_HEIGHT = 16
+
+        /** Ukuran layar bus Transjakarta: front 128×32, indoor/side/rear 96×16. */
+        private const val FRONT_WIDTH = 128
+        private const val FRONT_HEIGHT = 32
+        private const val SIDE_WIDTH = 96
+        private const val SIDE_HEIGHT = 16
     }
 }

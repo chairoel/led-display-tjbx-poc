@@ -143,7 +143,7 @@ class Bx5CommandsTest {
 
     @Test
     fun `buildStartReadDir has Cmd 0x06 with fileType and dirSize`() {
-        val srd = Bx5Commands.buildStartReadDir(fileType = 0, dirSize = 5)
+        val srd = Bx5Commands.buildStartReadDir(fileType = FileType.PROGRAM, dirSize = 5)
 
         assertEquals(7, srd.size)                       // 5 header + 2 data
         assertEquals(0xA1.toByte(), srd[1])             // CmdGroup OFS
@@ -152,6 +152,21 @@ class Bx5CommandsTest {
         assertEquals(0x00.toByte(), srd[4])             // DataLen high
         assertEquals(0x00.toByte(), srd[5])             // FileType = PROGRAM
         assertEquals(0x05.toByte(), srd[6])             // DirSize = 5
+    }
+
+    @Test
+    fun `every FileType is encoded as its own byte in StartReadDir`() {
+        for (type in FileType.entries) {
+            val srd = Bx5Commands.buildStartReadDir(fileType = type)
+            assertEquals(type.value, srd[5])
+        }
+    }
+
+    @Test
+    fun `FileType fromCode maps known codes and rejects unknown`() {
+        assertEquals(FileType.PROGRAM, FileType.fromCode(0x00))
+        assertEquals(FileType.CUSTOMIZE, FileType.fromCode(0x08))
+        assertEquals(null, FileType.fromCode(0x09))
     }
 
     @Test
@@ -187,7 +202,7 @@ class Bx5CommandsTest {
         val crc = byteArrayOf(0x11, 0x22, 0x33, 0x44)
         val swf = Bx5Commands.buildStartWriteFile(
             fileName = "P000",
-            fileType = 0,
+            fileType = FileType.PROGRAM,
             fileLen = 1024,
             overwrite = 1,
             crc = crc,

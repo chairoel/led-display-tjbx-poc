@@ -1,8 +1,23 @@
 package com.mascill.bx.protocol.content
 
 import android.util.Log
+import com.mascill.bx.model.TextColor
+import com.mascill.bx.protocol.ARGB_OPAQUE_BLACK
+import com.mascill.bx.protocol.BITS_PER_BYTE
+import com.mascill.bx.protocol.BYTE_MASK
+import com.mascill.bx.protocol.CRC32_SIZE
+import com.mascill.bx.protocol.DEFAULT_SCROLL_SPEED
+import com.mascill.bx.protocol.DISPLAY_MODE_SCROLL_LEFT
+import com.mascill.bx.protocol.DISPLAY_MODE_STATIC
+import com.mascill.bx.protocol.FILE_NAME_SIZE
+import com.mascill.bx.protocol.FIRST_PROGRAM_INDEX
+import com.mascill.bx.protocol.HASH_PRIME
+import com.mascill.bx.protocol.SIZE_BYTE
+import com.mascill.bx.protocol.SIZE_INT32
+import com.mascill.bx.protocol.command.FileType
 import com.mascill.bx.protocol.frame.Bx5Checksum
 import com.mascill.bx.protocol.frame.FrameBuilder
+import com.mascill.bx.protocol.programFileName
 
 /**
  * BX-5 Program File generator.
@@ -36,27 +51,38 @@ import com.mascill.bx.protocol.frame.FrameBuilder
  *
  * Catatan: isi byte header tidak diberi nama di sumber C#; dipertahankan persis.
  */
-@Suppress("MagicNumber")
 internal object Bx5ProgramFile {
 
     private const val TAG = "Bx5ProgFile"
 
-    /** Nama program yang dipakai TJBX (`P000`). */
-    private const val PROGRAM_PREFIX = "P"
-
     /** Panjang header program (sebelum area). */
     const val HEADER_SIZE = 23
 
-    /** Panjang CRC-32 di akhir file. */
-    const val CRC_SIZE = 4
+    /** Jumlah area terbanyak yang muat di field jumlah area (1 byte). */
+    private const val MAX_AREA_COUNT = BYTE_MASK
+
+    /** Layout satu area teks dan dua area teks (statis + berjalan). */
+    private const val SINGLE_AREA = 1
+    private const val DOUBLE_AREA = 2
+
+    /** Pola uji: garis horizontal berulang tiap [TEST_PATTERN_PERIOD] baris, [TEST_PATTERN_LIT_ROWS] baris menyala. */
+    private const val TEST_PATTERN_PERIOD = 4
+    private const val TEST_PATTERN_LIT_ROWS = 2
+
+    /** Kecepatan area pada program uji (statis, jadi tidak berpengaruh). */
+    private const val TEST_PATTERN_SPEED = 1
+
+    /** Warna garis pada program uji. */
+    private val TEST_PATTERN_ON = TextColor.YELLOW.argb
 
     /**
-     * Display mode seperti yang dikirim TJBX ke `BxTextCaptionArea`:
-     * `4` untuk teks tunggal / area yang bergerak, `1` untuk label kiri pada layout dua teks.
-     * Arti byte-nya belum terverifikasi di firmware; nilai diambil apa adanya dari `Program.cs`.
+     * Byte header offset 5..21 (setelah nama file, sebelum jumlah area).
+     * Tidak diberi nama di sumber C#; dipertahankan persis.
      */
-    const val DISPLAY_MODE_STATIC = 1
-    const val DISPLAY_MODE_SCROLL_LEFT = 4
+    private val HEADER_AFTER_NAME = byteArrayOf(
+        0x00, 0x00, 0x01, 0x00, 0x00, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(),
+        0x04, 0x03, 0x99.toByte(), 0x20, 0x12, 0x31, 0x00, 0x00, 0x00,
+    )
 
     /**
      * Bangun program file dari daftar area.
@@ -65,27 +91,14 @@ internal object Bx5ProgramFile {
      * @param areas Data area dari [BxTextCaptionArea.data]
      */
     fun build(name: String, areas: List<ByteArray>): ByteArray {
-        require(areas.size in 0..0xFF) { "Area count ${areas.size} out of range" }
+        require(areas.size in 0..MAX_AREA_COUNT) { "Area count ${areas.size} out of range" }
         val fb = FrameBuilder()
-        fb.appendInt(0, 1)
-        fb.appendString(name, 4)
-        fb.appendInt(0, 1)
-        fb.appendInt(0, 1)
-        fb.appendInt(1, 1)
-        fb.appendInt(0, 2)
-        fb.appendByte(0xFF.toByte())
-        fb.appendBytes(byteArrayOf(0xFF.toByte(), 0xFF.toByte()))
-        fb.appendBytes(byteArrayOf(0x04))
-        fb.appendBytes(byteArrayOf(0x03))
-        fb.appendBytes(byteArrayOf(0x99.toByte(), 0x20))
-        fb.appendBytes(byteArrayOf(0x12))
-        fb.appendBytes(byteArrayOf(0x31))
-        fb.appendInt(0, 1)
-        fb.appendByte(0)
-        fb.appendInt(0, 1)
-        fb.appendInt(areas.size, 1)
+        fb.appendInt(0, SIZE_BYTE)
+        fb.appendString(name, FILE_NAME_SIZE)
+        fb.appendBytes(HEADER_AFTER_NAME)
+        fb.appendInt(areas.size, SIZE_BYTE)
         for (area in areas) {
-            fb.appendInt(area.size, 4)
+            fb.appendInt(area.size, SIZE_INT32)
             fb.appendBytes(area)
         }
         fb.appendBytes(Bx5Checksum.crc32Bytes(fb.buffer))
@@ -106,7 +119,7 @@ internal object Bx5ProgramFile {
         screenWidth: Int,
         screenHeight: Int,
         colorType: Int,
-        programIndex: Int = 0,
+        programIndex: Int = FIRST_PROGRAM_INDEX,
     ): ProgramFileData {
         Log.d(TAG, "┌── generateProgramFile ──")
         Log.d(TAG, "│ text=\"${areaConfig.text}\"")
@@ -130,7 +143,7 @@ internal object Bx5ProgramFile {
         val fileName = programName(programIndex)
         val fileData = build(fileName, listOf(area.data))
         Log.d(TAG, "│ pages=${area.pageCount} areaData=${area.data.size} B fileData=${fileData.size} B")
-        Log.d(TAG, "│ fileName=$fileName crc32=${fileData.takeLast(CRC_SIZE).joinToString("") { "%02X".format(it) }}")
+        Log.d(TAG, "│ fileName=$fileName crc32=${fileData.takeLast(CRC32_SIZE).joinToString("") { "%02X".format(it) }}")
         Log.d(TAG, "└──────────────────────────")
 
         return ProgramFileData(
@@ -157,9 +170,9 @@ internal object Bx5ProgramFile {
      */
     fun layoutAreas(textWidths: List<Int>, screenWidth: Int): List<AreaLayout> {
         return when (textWidths.size) {
-            1 -> listOf(AreaLayout(0, screenWidth))
-            2 -> {
-                val staticWidth = 8 * Math.ceil(textWidths[0] / 8.0).toInt()
+            SINGLE_AREA -> listOf(AreaLayout(0, screenWidth))
+            DOUBLE_AREA -> {
+                val staticWidth = BITS_PER_BYTE * Math.ceil(textWidths[0].toDouble() / BITS_PER_BYTE).toInt()
                 require(staticWidth in 1 until screenWidth) {
                     "Static area width $staticWidth does not fit screen width $screenWidth"
                 }
@@ -181,7 +194,7 @@ internal object Bx5ProgramFile {
         screenWidth: Int,
         screenHeight: Int,
         colorType: Int,
-        programIndex: Int = 0,
+        programIndex: Int = FIRST_PROGRAM_INDEX,
         measureTextWidth: (text: String, fontSize: Int) -> Int,
     ): ProgramFileData {
         val layouts = layoutAreas(
@@ -209,7 +222,7 @@ internal object Bx5ProgramFile {
         val fileName = programName(programIndex)
         val fileData = build(fileName, built.map { it.data })
         Log.d(TAG, "pages=${built.map { it.pageCount }} fileData=${fileData.size} B" +
-            " crc32=${fileData.takeLast(CRC_SIZE).joinToString("") { "%02X".format(it) }}")
+            " crc32=${fileData.takeLast(CRC32_SIZE).joinToString("") { "%02X".format(it) }}")
 
         return ProgramFileData(
             fileName = fileName,
@@ -241,7 +254,7 @@ internal object Bx5ProgramFile {
     ): ProgramFileData {
         val pixels = IntArray(screenWidth * screenHeight) { i ->
             val y = i / screenWidth
-            if (y % 4 < 2) 0xFFFFFF00.toInt() else 0xFF000000.toInt()
+            if (y % TEST_PATTERN_PERIOD < TEST_PATTERN_LIT_ROWS) TEST_PATTERN_ON else ARGB_OPAQUE_BLACK
         }
         val area = BxTextCaptionArea.fromPages(
             x = 0,
@@ -251,9 +264,9 @@ internal object Bx5ProgramFile {
             colorType = colorType,
             pages = listOf(pixels),
             displayMode = DISPLAY_MODE_STATIC,
-            speed = 1,
+            speed = TEST_PATTERN_SPEED,
         )
-        val fileName = programName(0)
+        val fileName = programName(FIRST_PROGRAM_INDEX)
         return ProgramFileData(
             fileName = fileName,
             data = build(fileName, listOf(area.data)),
@@ -262,8 +275,7 @@ internal object Bx5ProgramFile {
         )
     }
 
-    private fun programName(index: Int): String =
-        "$PROGRAM_PREFIX${index.toString().padStart(3, '0')}"
+    private fun programName(index: Int): String = programFileName(index)
 }
 
 /**
@@ -271,11 +283,14 @@ internal object Bx5ProgramFile {
  */
 internal data class TextCaptionArea(
     val text: String,
-    val textColor: Int = 0xFFFFFF00.toInt(),  // Default yellow
-    val fontSize: Int = 12,
-    val displayMode: Int = Bx5ProgramFile.DISPLAY_MODE_SCROLL_LEFT,
-    val scrollSpeed: Int = 4,
+    val textColor: Int = TextColor.YELLOW.argb,
+    val fontSize: Int = DEFAULT_CAPTION_FONT_SIZE,
+    val displayMode: Int = DISPLAY_MODE_SCROLL_LEFT,
+    val scrollSpeed: Int = DEFAULT_SCROLL_SPEED,
 )
+
+/** Ukuran font bawaan area teks. */
+private const val DEFAULT_CAPTION_FONT_SIZE = 12
 
 /**
  * Generated program file data.
@@ -285,6 +300,8 @@ internal data class ProgramFileData(
     val data: ByteArray,
     val bitmapWidth: Int,
     val bitmapHeight: Int,
+    /** Tipe file saat ditulis ke controller. Program file selalu [FileType.PROGRAM] (C# `BxProgramFile.Type`). */
+    val fileType: FileType = FileType.PROGRAM,
 ) {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
@@ -294,7 +311,7 @@ internal data class ProgramFileData(
 
     override fun hashCode(): Int {
         var result = fileName.hashCode()
-        result = 31 * result + data.contentHashCode()
+        result = HASH_PRIME * result + data.contentHashCode()
         return result
     }
 }

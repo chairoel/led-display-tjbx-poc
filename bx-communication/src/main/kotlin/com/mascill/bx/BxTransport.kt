@@ -27,7 +27,7 @@ interface BxTransport {
      */
     suspend fun sendAndReceive(
         data: ByteArray,
-        timeoutMs: Long = 15000,
+        timeoutMs: Long = DEFAULT_SEND_TIMEOUT_MS,
         isComplete: (ByteArray) -> Boolean = { true },
         hasFrameStart: (ByteArray) -> Boolean = { it.isNotEmpty() },
     ): Result<ByteArray>
@@ -42,4 +42,9 @@ interface BxTransport {
     fun emitStatus(message: String)
 
     fun emitError(message: String)
+
+    companion object {
+        /** Batas tunggu total [sendAndReceive] bila pemanggil tidak menyebutnya (ms). */
+        const val DEFAULT_SEND_TIMEOUT_MS = 15_000L
+    }
 }
