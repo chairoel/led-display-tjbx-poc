@@ -1,6 +1,6 @@
 package com.mascill.bx.adapter
 
-import com.mascill.bx.model.SectionPayload
+import com.mascill.bx.access.SectionPayload
 import com.mascill.bx.protocol.bx5.Bx5ProgramFile
 import com.mascill.bx.protocol.bx5.TextCaptionArea
 
@@ -16,7 +16,7 @@ import com.mascill.bx.protocol.bx5.TextCaptionArea
  * Bukti sniff TJBX (14 Des 2026): `1K|` statis (mode 1, x=0, lebar 32) dan
  * `Cibubur - Blok M` berjalan (mode 4, x=32, lebar 32) pada panel 64×16.
  *
- * Bagian mana yang dipakai sudah dipilih preset di app ([com.mascill.bx.model.BtidSections]).
+ * Bagian mana yang dipakai sudah dipilih preset di app ([com.mascill.bx.access.BtidSections]).
  * Fungsi ini hanya menyusun area dari bagian yang diberikan.
  */
 internal object Bx5TextSegments {

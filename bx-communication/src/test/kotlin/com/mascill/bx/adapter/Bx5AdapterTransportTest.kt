@@ -1,6 +1,7 @@
 package com.mascill.bx.adapter
 
-import com.mascill.bx.model.Bx5ScreenConfig
+import com.mascill.bx.access.Bx5Adapter
+import com.mascill.bx.access.Bx5ScreenConfig
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

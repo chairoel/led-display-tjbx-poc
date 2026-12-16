@@ -1,4 +1,4 @@
-package com.mascill.bx.transport
+package com.mascill.bx.access
 
 /**
  * Jalur kirim-terima byte yang dibutuhkan protokol BX-5.

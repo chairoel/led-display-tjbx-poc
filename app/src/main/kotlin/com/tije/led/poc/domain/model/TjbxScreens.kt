@@ -1,10 +1,10 @@
 package com.tije.led.poc.domain.model
 
-import com.mascill.bx.model.BtidSections
-import com.mascill.bx.model.Bx5ScreenConfig
-import com.mascill.bx.model.DisplayTarget
-import com.mascill.bx.model.RunningTextPayload
-import com.mascill.bx.model.SectionPayload
+import com.mascill.bx.access.BtidSections
+import com.mascill.bx.access.Bx5ScreenConfig
+import com.mascill.bx.access.DisplayTarget
+import com.mascill.bx.access.RunningTextPayload
+import com.mascill.bx.access.SectionPayload
 
 /**
  * Preset layar bus Transjakarta: screen id → BTID, dan BTID → bagian payload.

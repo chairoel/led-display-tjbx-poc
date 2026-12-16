@@ -1,16 +1,18 @@
-package com.mascill.bx.adapter
+package com.mascill.bx.access
 
 import android.util.Log
-import com.mascill.bx.model.BtidSections
-import com.mascill.bx.model.Bx5ScreenConfig
-import com.mascill.bx.model.RunningTextPayload
+import com.mascill.bx.adapter.Bx5CommandExecutor
+import com.mascill.bx.adapter.Bx5Diagnostics
+import com.mascill.bx.adapter.Bx5FileTransfer
+import com.mascill.bx.adapter.Bx5TextWriter
+import com.mascill.bx.adapter.INTER_COMMAND_DELAY_MS
+import com.mascill.bx.adapter.NoMatchingText
 import com.mascill.bx.protocol.bx5.Bx5ByteUtils
 import com.mascill.bx.protocol.bx5.Bx5Commands
 import com.mascill.bx.protocol.bx5.Bx5FrameBuilder
 import com.mascill.bx.protocol.bx5.Bx5MessageHeader
 import com.mascill.bx.protocol.bx5.Bx5ResponseParser
 import com.mascill.bx.protocol.bx5.ParsedResponse
-import com.mascill.bx.transport.BxTransport
 import kotlinx.coroutines.delay
 
 /**

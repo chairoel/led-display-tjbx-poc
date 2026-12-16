@@ -1,7 +1,7 @@
 package com.tije.led.poc
 
 import android.app.Application
-import com.mascill.bx.adapter.Bx5Adapter
+import com.mascill.bx.access.Bx5Adapter
 import com.mascill.serialport.access.SerialModuleAccess
 import com.tije.led.poc.domain.adapter.Bx5AdapterBridge
 import com.tije.led.poc.domain.adapter.LEDAdapter

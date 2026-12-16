@@ -1,4 +1,4 @@
-package com.mascill.bx.model
+package com.mascill.bx.access
 
 data class Bx5ScreenConfig(
     val width: Int = 64,

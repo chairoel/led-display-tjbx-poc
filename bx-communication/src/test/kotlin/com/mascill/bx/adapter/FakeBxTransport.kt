@@ -1,6 +1,6 @@
 package com.mascill.bx.adapter
 
-import com.mascill.bx.transport.BxTransport
+import com.mascill.bx.access.BxTransport
 import java.util.concurrent.TimeoutException
 
 /**

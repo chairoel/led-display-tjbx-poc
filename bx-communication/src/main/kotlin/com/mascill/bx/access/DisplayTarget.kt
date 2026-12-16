@@ -1,4 +1,4 @@
-package com.mascill.bx.model
+package com.mascill.bx.access
 
 enum class DisplayTarget(val prefix: String, val label: String) {
     INDOOR("\$000", "Indoor"),

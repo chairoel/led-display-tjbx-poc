@@ -1,8 +1,8 @@
 package com.tije.led.poc.domain.adapter
 
-import com.mascill.bx.adapter.PingResult
-import com.mascill.bx.model.Bx5ScreenConfig
-import com.mascill.bx.model.RunningTextPayload
+import com.mascill.bx.access.Bx5ScreenConfig
+import com.mascill.bx.access.PingResult
+import com.mascill.bx.access.RunningTextPayload
 
 /**
  * Pluggable adapter interface untuk berbagai LED controller protocol.

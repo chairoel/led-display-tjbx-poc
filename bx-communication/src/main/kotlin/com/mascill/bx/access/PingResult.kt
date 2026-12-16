@@ -1,4 +1,4 @@
-package com.mascill.bx.adapter
+package com.mascill.bx.access
 
 /**
  * Result dari ping command ke LED controller.

@@ -1,7 +1,7 @@
 package com.tije.led.poc.serial
 
 import android.util.Log
-import com.mascill.bx.transport.BxTransport
+import com.mascill.bx.access.BxTransport
 import com.mascill.serialport.access.SerialModuleAccess
 import com.tije.led.poc.domain.model.LogEntry
 import kotlinx.coroutines.channels.BufferOverflow

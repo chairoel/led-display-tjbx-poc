@@ -4,7 +4,7 @@ import android.util.Log
 import com.mascill.bx.protocol.bx5.Bx5Commands
 import com.mascill.bx.protocol.bx5.Bx5FrameBuilder
 import com.mascill.bx.protocol.bx5.Bx5MessageHeader
-import com.mascill.bx.transport.BxTransport
+import com.mascill.bx.access.BxTransport
 import kotlinx.coroutines.delay
 
 private const val TAG = "Bx5Debug"

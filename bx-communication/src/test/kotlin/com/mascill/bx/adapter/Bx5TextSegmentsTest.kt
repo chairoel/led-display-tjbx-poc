@@ -1,7 +1,7 @@
 package com.mascill.bx.adapter
 
-import com.mascill.bx.model.SectionPayload
-import com.mascill.bx.model.TextColor
+import com.mascill.bx.access.SectionPayload
+import com.mascill.bx.access.TextColor
 import com.mascill.bx.protocol.bx5.Bx5ProgramFile
 import org.junit.Assert.assertEquals
 import org.junit.Test

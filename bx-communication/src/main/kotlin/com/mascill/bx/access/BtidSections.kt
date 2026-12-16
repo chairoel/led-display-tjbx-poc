@@ -1,4 +1,4 @@
-package com.mascill.bx.model
+package com.mascill.bx.access
 
 /**
  * Memilih bagian [RunningTextPayload] untuk satu BTID.

@@ -1,6 +1,7 @@
 package com.mascill.bx.adapter
 
 import android.util.Log
+import com.mascill.bx.access.Bx5ProtocolException
 import com.mascill.bx.protocol.bx5.Bx5Commands
 import com.mascill.bx.protocol.bx5.Bx5FrameBuilder
 import com.mascill.bx.protocol.bx5.ParsedResponse

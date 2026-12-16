@@ -1,13 +1,14 @@
 package com.mascill.bx.adapter
 
 import android.util.Log
+import com.mascill.bx.access.Bx5ProtocolException
+import com.mascill.bx.access.BxTransport
 import com.mascill.bx.protocol.bx5.Bx5ByteUtils
 import com.mascill.bx.protocol.bx5.Bx5Commands
 import com.mascill.bx.protocol.bx5.Bx5FrameBuilder
 import com.mascill.bx.protocol.bx5.Bx5ResponseParser
 import com.mascill.bx.protocol.bx5.ErrorType
 import com.mascill.bx.protocol.bx5.ParsedResponse
-import com.mascill.bx.transport.BxTransport
 
 private const val TAG = "Bx5Debug"
 

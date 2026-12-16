@@ -1,9 +1,9 @@
 package com.mascill.bx.adapter
 
 import android.util.Log
-import com.mascill.bx.model.BtidSections
-import com.mascill.bx.model.Bx5ScreenConfig
-import com.mascill.bx.model.RunningTextPayload
+import com.mascill.bx.access.BtidSections
+import com.mascill.bx.access.Bx5ScreenConfig
+import com.mascill.bx.access.RunningTextPayload
 import com.mascill.bx.protocol.bx5.Bx5BitmapRenderer
 import com.mascill.bx.protocol.bx5.Bx5FrameBuilder
 import com.mascill.bx.protocol.bx5.Bx5ProgramFile
