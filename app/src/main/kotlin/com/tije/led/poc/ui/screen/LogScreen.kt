@@ -29,7 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import com.mascill.bx.model.LogEntry
+import com.tije.led.poc.domain.model.LogEntry
 import com.tije.led.poc.ui.theme.LogErrorColor
 import com.tije.led.poc.ui.theme.LogRxColor
 import com.tije.led.poc.ui.theme.LogTxColor

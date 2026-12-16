@@ -1,8 +1,9 @@
-package com.mascill.bx.serial
+package com.tije.led.poc.serial
 
 import android.util.Log
+import com.mascill.bx.transport.BxTransport
 import com.mascill.serialport.access.SerialModuleAccess
-import com.mascill.bx.model.LogEntry
+import com.tije.led.poc.domain.model.LogEntry
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -25,7 +26,7 @@ import kotlin.coroutines.resume
  */
 class SerialPortManager(
     private val serialModuleAccess: SerialModuleAccess,
-) {
+) : BxTransport {
     private val _logFlow = MutableSharedFlow<LogEntry>(
         extraBufferCapacity = 256,
         onBufferOverflow = BufferOverflow.DROP_OLDEST,
@@ -50,7 +51,7 @@ class SerialPortManager(
      * Connect to serial port with specified baud rate.
      * Uses callback-based serialModuleAccess.connect() wrapped in suspend.
      */
-    suspend fun connect(portName: String, baudRate: Int): Result<Unit> {
+    override suspend fun connect(portName: String, baudRate: Int): Result<Unit> {
         return suspendCancellableCoroutine { cont ->
             serialModuleAccess.connect(controller, portName, baudRate) { ok, msg ->
                 if (ok) {
@@ -96,11 +97,11 @@ class SerialPortManager(
      * (mis. hanya byte noise) tetap ditunggu sampai [timeoutMs].
      * Kalau tidak ada byte sama sekali sampai timeout, hasilnya gagal.
      */
-    suspend fun sendAndReceive(
+    override suspend fun sendAndReceive(
         data: ByteArray,
-        timeoutMs: Long = 15000,
-        isComplete: (ByteArray) -> Boolean = { true },
-        hasFrameStart: (ByteArray) -> Boolean = { it.isNotEmpty() },
+        timeoutMs: Long,
+        isComplete: (ByteArray) -> Boolean,
+        hasFrameStart: (ByteArray) -> Boolean,
     ): Result<ByteArray> {
         Log.d(TAG, "sendAndReceive() TX ${data.size} B, timeout=${timeoutMs}ms, isOpen=${controller.isOpen}")
         controller.drainIncoming()
@@ -140,7 +141,7 @@ class SerialPortManager(
     /**
      * Disconnect and release serial resources.
      */
-    fun disconnect() {
+    override fun disconnect() {
         if (controller.isOpen) {
             controller.destroySend()
             controller.close()
@@ -155,11 +156,17 @@ class SerialPortManager(
      */
     val isConnected: Boolean get() = controller.isOpen
 
+    override fun drainIncoming() {
+        controller.drainIncoming()
+    }
+
+    override suspend fun receiveChunk(): ByteArray = controller.receiveChunk()
+
     /**
      * Emit a status log entry.
      * Used by adapters to log protocol-level events.
      */
-    fun emitStatus(message: String) {
+    override fun emitStatus(message: String) {
         _logFlow.tryEmit(LogEntry.status(message))
         Log.i(TAG, message)
     }
@@ -168,7 +175,7 @@ class SerialPortManager(
      * Emit an error log entry.
      * Used by adapters to log error events.
      */
-    fun emitError(message: String) {
+    override fun emitError(message: String) {
         _logFlow.tryEmit(LogEntry.error(message))
         Log.e(TAG, message)
     }

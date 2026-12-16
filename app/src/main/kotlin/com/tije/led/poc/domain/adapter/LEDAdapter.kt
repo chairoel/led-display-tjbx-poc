@@ -1,34 +1,16 @@
-package com.mascill.bx.adapter
+package com.tije.led.poc.domain.adapter
 
+import com.mascill.bx.adapter.PingResult
 import com.mascill.bx.model.Bx5ScreenConfig
-import com.mascill.bx.model.LogEntry
 import com.mascill.bx.model.RunningTextPayload
-import kotlinx.coroutines.flow.SharedFlow
-
-/**
- * Result dari ping command ke LED controller.
- *
- * Untuk BX-5, response menyertakan info baud rate hardware dari ReturnPingStatus.Baudrate.
- * Ini bisa dipakai untuk verifikasi bahwa baud rate app sama dengan baud rate controller.
- */
-data class PingResult(
-    val isConnected: Boolean,
-    val controllerType: String = "",
-    val firmwareVersion: String = "",
-    val screenWidth: Int = 0,
-    val screenHeight: Int = 0,
-    val colorType: Int = 0,
-    val brightness: Int = 0,
-    val isOn: Boolean = false,
-    val baudRate: Int = 0, // Baud rate yang di-set di controller (dari ping response)
-    val controllerAddress: Int = 0,
-)
 
 /**
  * Pluggable adapter interface untuk berbagai LED controller protocol.
  * Implementations:
  * - SimpleTextAdapter: fire-and-forget $000~text% format
- * - Bx5Adapter: ONBON BX-5 binary protocol (Phase 3)
+ * - Bx5AdapterBridge: membungkus Bx5Adapter (ONBON BX-5 binary protocol)
+ *
+ * Log TX/RX dikumpulkan dari SerialPortManager, bukan dari adapter.
  */
 interface LEDAdapter {
     /** Human-readable adapter name for UI display */
@@ -61,7 +43,4 @@ interface LEDAdapter {
 
     /** Disconnect and release serial resources */
     suspend fun disconnect()
-
-    /** Observe TX/RX log events for debugging */
-    val logFlow: SharedFlow<LogEntry>
 }

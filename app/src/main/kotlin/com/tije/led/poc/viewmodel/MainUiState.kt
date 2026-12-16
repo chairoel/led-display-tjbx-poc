@@ -2,7 +2,6 @@ package com.tije.led.poc.viewmodel
 
 import com.mascill.bx.adapter.PingResult
 import com.mascill.bx.model.Bx5ScreenConfig
-import com.mascill.bx.model.LogEntry
 import com.mascill.bx.model.RunningTextPayload
 import com.mascill.bx.model.SectionPayload
 import com.mascill.bx.model.TextColor

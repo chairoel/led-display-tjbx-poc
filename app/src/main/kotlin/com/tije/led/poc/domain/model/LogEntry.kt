@@ -1,4 +1,4 @@
-package com.mascill.bx.model
+package com.tije.led.poc.domain.model
 
 import java.text.SimpleDateFormat
 import java.util.Date

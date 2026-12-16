@@ -1,4 +1,4 @@
-package com.mascill.bx.serial
+package com.tije.led.poc.serial
 
 import android.util.Log
 import com.mascill.serialport.helper.SerialHelper

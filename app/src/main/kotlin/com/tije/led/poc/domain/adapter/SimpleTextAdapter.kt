@@ -1,13 +1,10 @@
 package com.tije.led.poc.domain.adapter
 
-import com.mascill.bx.adapter.LEDAdapter
 import com.mascill.bx.adapter.PingResult
 import com.mascill.bx.model.Bx5ScreenConfig
-import com.mascill.bx.model.LogEntry
 import com.mascill.bx.model.RunningTextPayload
-import com.mascill.bx.serial.SerialPortManager
 import com.tije.led.poc.protocol.simpletext.SimpleTextFrameBuilder
-import kotlinx.coroutines.flow.SharedFlow
+import com.tije.led.poc.serial.SerialPortManager
 
 /**
  * LED adapter untuk Simple Text Protocol.
@@ -57,6 +54,4 @@ class SimpleTextAdapter(
     override suspend fun disconnect() {
         serialPortManager.disconnect()
     }
-
-    override val logFlow: SharedFlow<LogEntry> = serialPortManager.logFlow
 }

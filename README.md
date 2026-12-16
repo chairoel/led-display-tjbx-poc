@@ -70,12 +70,12 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 ```
 led-display-poc/
-├── app/                 UI Compose, Simple Text, dan orkestrasi
+├── app/                 UI Compose, Simple Text, serial, dan orkestrasi
 ├── bx-communication/    protokol ONBON BX-5, package com.mascill.bx
 └── serial-port/         akses /dev/tty lewat JNI (lib serial_port)
 ```
 
-`app` bergantung ke `bx-communication` dan `serial-port`. Modul BX bergantung ke `serial-port` dan tidak melihat `app`.
+`app` bergantung ke `bx-communication` dan `serial-port`. Modul BX tidak bergantung ke `serial-port` dan tidak melihat `app`: ia hanya mengubah data jadi frame BX-5 dan mengirimnya lewat interface `BxTransport`.
 
 Kode aplikasi ada di `app/src/main/kotlin/com/tije/led/poc/`:
 
@@ -83,26 +83,27 @@ Kode aplikasi ada di `app/src/main/kotlin/com/tije/led/poc/`:
 |---|---|
 | `ui` | Tiga tab: Send Text, Config, Log |
 | `viewmodel` | Koneksi, kirim teks, ping, log |
-| `domain/adapter` | `SimpleTextAdapter` |
-| `domain/model` | Jenis adapter, konfigurasi koneksi, preset contoh |
+| `domain/adapter` | `LEDAdapter`, `SimpleTextAdapter`, `Bx5AdapterBridge` |
+| `domain/model` | `LogEntry`, jenis adapter, konfigurasi koneksi, preset contoh |
 | `protocol/simpletext` | Pembentuk frame teks |
+| `serial` | `SerialPortManager` (juga implementasi `BxTransport`) dan `BidirectionalSerialController` |
 
 Kode BX ada di `bx-communication/src/main/kotlin/com/mascill/bx/`:
 
 | Paket | Isi |
 |---|---|
 | `protocol/bx5` | Header, checksum, perintah, file program, parser jawaban |
-| `adapter` | `Bx5Adapter`, `LEDAdapter`, `PingResult` |
-| `model` | `Bx5ScreenConfig`, `TjbxScreens`, payload, log |
-| `serial` | `SerialPortManager` dan `BidirectionalSerialController`, dipakai Simple Text dan BX-5 |
+| `adapter` | `Bx5Adapter`, `PingResult` |
+| `model` | `Bx5ScreenConfig`, `TjbxScreens`, `RunningTextPayload`, `TextColor`, `DisplayTarget` |
+| `transport` | `BxTransport`: kirim frame, terima jawaban, buang RX lama, catatan Log |
 
-`App` membuat adapter sesuai pilihan di Config. Satu `SerialPortManager` dari modul BX dipakai kedua adapter. BX-5 mengirim lewat `Bx5Adapter` → `Bx5FrameBuilder` → `SerialPortManager.sendAndReceive`.
+`App` membuat adapter sesuai pilihan di Config. Satu `SerialPortManager` di `app` dipakai kedua adapter. Untuk BX-5 ia berperan sebagai `BxTransport`: `Bx5AdapterBridge` → `Bx5Adapter` → `Bx5FrameBuilder` → `BxTransport.sendAndReceive`.
 
-Tipe dasar hanya didefinisikan sekali, di modul BX: `LEDAdapter`, `PingResult`, `LogEntry`, `RunningTextPayload` (beserta `SectionPayload`), `TextColor`, `DisplayTarget`, `SerialPortManager`, `BidirectionalSerialController`. `app` mengimpornya dari `com.mascill.bx`. Jangan membuat salinan di `com.tije.led.poc`. Tab Log mengumpulkan satu `logFlow`.
+Pembagian tanggung jawab: modul BX memahami protokol (frame, checksum, parser, urutan perintah) dan tidak tahu cara membuka port. `app` memegang serial, jeda RS-485, pengumpulan RX, dan pencatatan TX/RX byte. Payload, warna, dan target layar hanya didefinisikan di modul BX, `app` mengimpornya dari `com.mascill.bx`. `LogEntry` dan `LEDAdapter` milik `app`. Tab Log mengumpulkan satu `logFlow` dari `SerialPortManager`.
 
 Urutan tulis program BX-5: buka kunci program, lalu SFT → SRD → RDB → GMV → SWF → WFB → EFT. Blok tulis file **512 byte**. Timeout perintah 3000 ms.
 
-Tes unit protokol ada di `bx-communication/src/test`. Frame Ping yang dikunci ada di `PingGoldenFrameTest`. `app` belum punya tes unit.
+Tes unit protokol ada di `bx-communication/src/test`. Frame Ping yang dikunci ada di `PingGoldenFrameTest`. `Bx5AdapterTransportTest` memakai `BxTransport` palsu, jadi alur koneksi diuji tanpa port serial. `app` belum punya tes unit.
 
 ## Protokol BX-5
 

@@ -27,23 +27,26 @@ PoC tidak menjalankan GPS, audio, atau MQTT. Pengguna mengisi teks di tab **Send
 flowchart TB
     UI["Compose: Send Text, Config, Log"]
     VM["MainViewModel"]
-    AD["LEDAdapter di bx-communication"]
+    AD["LEDAdapter di app"]
     ST["SimpleTextAdapter"]
+    BR["Bx5AdapterBridge"]
     BX["Bx5Adapter di bx-communication"]
     FB["SimpleTextFrameBuilder"]
     PR["Bx5FrameBuilder → BxMessage<br/>Bx5Commands, Bx5ProgramFile"]
-    SP["SerialPortManager di bx-communication"]
+    TR["BxTransport di bx-communication"]
+    SP["SerialPortManager di app"]
     HW["/dev/tty* lewat JNI serial-port"]
 
     UI --> VM --> AD
     AD --> ST --> FB --> SP
-    AD --> BX --> PR --> SP
+    AD --> BR --> BX --> PR --> TR
+    TR -. diimplementasi .-> SP
     SP --> HW
 ```
 
-`App.createAdapter()` memilih implementasi. Tidak ada framework dependency injection. Simple Text dan BX-5 memakai satu `SerialPortManager` yang sama, milik `bx-communication`. Modul `serial-port` (`com.mascill.serialport`) disalin apa adanya; pengiriman biner memakai `SerialHelper.send(ByteArray)`, bukan `sendDataSerial(String)`.
+`App.createAdapter()` memilih implementasi. Tidak ada framework dependency injection. Simple Text dan BX-5 memakai satu `SerialPortManager` yang sama, milik `app`. Untuk BX-5 ia mengimplementasikan `BxTransport`, jadi modul `bx-communication` tidak bergantung ke `serial-port`. Modul `serial-port` (`com.mascill.serialport`) disalin apa adanya; pengiriman biner memakai `SerialHelper.send(ByteArray)`, bukan `sendDataSerial(String)`.
 
-Tipe dasar (`LEDAdapter`, `PingResult`, `LogEntry`, `RunningTextPayload`, `SectionPayload`, `TextColor`, `DisplayTarget`, `SerialPortManager`, `BidirectionalSerialController`) hanya didefinisikan sekali, di `bx-communication`. `app` mengimpornya dari `com.mascill.bx`, jangan membuat salinan di `com.tije.led.poc`. Tab Log mengumpulkan satu `logFlow`.
+Tidak ada tipe yang duplikat. Modul BX memiliki protokol dan tipe inputnya (`RunningTextPayload`, `SectionPayload`, `TextColor`, `DisplayTarget`, `PingResult`, `Bx5ScreenConfig`); `app` mengimpornya dari `com.mascill.bx`. `app` memiliki serial, `LogEntry`, dan `LEDAdapter`. Log TX/RX byte dibuat oleh `SerialPortManager`; modul BX hanya mengirim catatan tingkat protokol lewat `BxTransport.emitStatus` dan `emitError`. Tab Log mengumpulkan satu `logFlow`.
 
 ## Peta file
 
@@ -54,13 +57,15 @@ Tipe dasar (`LEDAdapter`, `PingResult`, `LogEntry`, `RunningTextPayload`, `Secti
 | `ui/screen/LogScreen.kt` | TX, RX, status, error |
 | `viewmodel/MainViewModel.kt` | Sambung, kirim, ganti adapter (baud ikut default) |
 | `domain/adapter/SimpleTextAdapter.kt` | Kirim string, tidak menunggu jawaban |
+| `domain/adapter/Bx5AdapterBridge.kt` | Membungkus `Bx5Adapter` sebagai `LEDAdapter`, tanpa pemetaan tipe |
+| `serial/SerialPortManager.kt` | Buka port, daftar port, kirim, kumpulkan RX, log. Juga `BxTransport` |
 | `domain/model/SampleData.kt` | Preset rute Transjakarta |
 | `bx-communication` `adapter/Bx5Adapter.kt` | Ping, tulis `P000`, nyala/mati, sweep baud |
 | `bx-communication` `adapter/Bx5TextSegments.kt` | Memilih bagian sesuai BTID, memutus satu atau dua area |
 | `bx-communication` `model/Bx5ScreenConfig.kt` | Ukuran, font, alamat, BTID, hasil Ping |
 | `bx-communication` `model/TjbxScreens.kt` | `$000` / `$100` / `$200` → bagian payload |
 | `bx-communication` `protocol/bx5/*` | Frame, checksum, perintah, bitmap, parser |
-| `bx-communication` `serial/SerialPortManager.kt` | Buka port, daftar port, kirim, kumpulkan RX, log. Dipakai Simple Text dan BX-5 |
+| `bx-communication` `transport/BxTransport.kt` | Interface kirim-terima yang dipanggil `Bx5Adapter` |
 
 ## Empat screen bus
 

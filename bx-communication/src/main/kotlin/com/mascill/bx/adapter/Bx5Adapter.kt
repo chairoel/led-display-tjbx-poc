@@ -2,7 +2,6 @@ package com.mascill.bx.adapter
 
 import android.util.Log
 import com.mascill.bx.model.Bx5ScreenConfig
-import com.mascill.bx.model.LogEntry
 import com.mascill.bx.model.RunningTextPayload
 import com.mascill.bx.model.TjbxScreens
 import com.mascill.bx.protocol.bx5.Bx5BitmapRenderer
@@ -14,13 +13,12 @@ import com.mascill.bx.protocol.bx5.Bx5ProgramFile
 import com.mascill.bx.protocol.bx5.Bx5ResponseParser
 import com.mascill.bx.protocol.bx5.ErrorType
 import com.mascill.bx.protocol.bx5.ParsedResponse
-import com.mascill.bx.serial.SerialPortManager
+import com.mascill.bx.transport.BxTransport
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * LED adapter untuk ONBON BX-5 binary protocol.
+ * Sesi protokol ONBON BX-5: membangun frame, mengirim lewat [BxTransport], mem-parse jawaban.
  *
  * Flow berdasarkan log console TJBX.exe real (4 Nov 2026):
  *
@@ -43,10 +41,10 @@ import kotlinx.coroutines.withTimeoutOrNull
  * Baud rate: 57600 (sesuai TJBX.exe)
  */
 class Bx5Adapter(
-    private val serialPortManager: SerialPortManager,
-) : LEDAdapter {
+    private val transport: BxTransport,
+) {
 
-    override val adapterName: String = "BX-5 Protocol"
+    val adapterName: String = "BX-5 Protocol"
 
     private var frameBuilder: Bx5FrameBuilder? = null
     private var screenConfig: Bx5ScreenConfig = Bx5ScreenConfig()
@@ -63,7 +61,7 @@ class Bx5Adapter(
     /** Delay between commands (ms) */
     private val interCommandDelayMs = 50L
 
-    override suspend fun connect(
+    suspend fun connect(
         portName: String,
         baudRate: Int,
         screenConfig: Bx5ScreenConfig?,
@@ -106,7 +104,7 @@ class Bx5Adapter(
             header.dstAddr[0], header.dstAddr[1], header.deviceType[0], header.deviceType[1]))
 
         // Connect to serial port (BX-5 default baud rate is 57600)
-        val result = serialPortManager.connect(portName, baudRate)
+        val result = transport.connect(portName, baudRate)
         if (result.isFailure) {
             Log.e(TAG, "Serial connect FAILED: ${result.exceptionOrNull()?.message}")
             return result
@@ -152,7 +150,7 @@ class Bx5Adapter(
             emitError("Controller tidak menjawab Ping: ${cause.message}")
             frameBuilder?.resetSequence()
             frameBuilder = null
-            serialPortManager.disconnect()
+            transport.disconnect()
             return Result.failure(
                 Bx5ProtocolException(
                     "Controller tidak menjawab Ping (${cause.message}). " +
@@ -165,7 +163,7 @@ class Bx5Adapter(
         return Result.success(Unit)
     }
 
-    override suspend fun ping(): Result<PingResult> {
+    suspend fun ping(): Result<PingResult> {
         val builder = frameBuilder
             ?: return Result.failure(IllegalStateException("Not connected"))
 
@@ -266,7 +264,7 @@ class Bx5Adapter(
         onScreenProbed: (Int, Bx5ScreenConfig) -> Unit,
     ): Result<Unit> {
         Log.i(TAG, "BX5 CONNECT screens=${screens.size} port=$portName baud=$baudRate")
-        val opened = serialPortManager.connect(portName, baudRate)
+        val opened = transport.connect(portName, baudRate)
         if (opened.isFailure) {
             Log.e(TAG, "Serial connect FAILED: ${opened.exceptionOrNull()?.message}")
             return opened
@@ -278,7 +276,7 @@ class Bx5Adapter(
         if (onlineScreens.isEmpty()) {
             emitError("Tidak ada screen yang menjawab Ping")
             frameBuilder = null
-            serialPortManager.disconnect()
+            transport.disconnect()
             return Result.failure(
                 Bx5ProtocolException(
                     "Tidak ada screen yang menjawab Ping. Periksa port, baud rate, dan alamat.",
@@ -335,7 +333,7 @@ class Bx5Adapter(
         }
     }
 
-    override suspend fun sendText(payload: RunningTextPayload): Result<Unit> {
+    suspend fun sendText(payload: RunningTextPayload): Result<Unit> {
         if (frameBuilder == null) {
             return Result.failure(IllegalStateException("Not connected"))
         }
@@ -516,11 +514,11 @@ class Bx5Adapter(
             results.appendLine(line)
 
             // Disconnect first
-            serialPortManager.disconnect()
+            transport.disconnect()
             delay(100)
 
             // Connect with new baud rate
-            val connectResult = serialPortManager.connect(portName, baud)
+            val connectResult = transport.connect(portName, baud)
             if (connectResult.isFailure) {
                 val msg = "❌ $baud: connect failed — ${connectResult.exceptionOrNull()?.message}"
                 Log.w(TAG, msg)
@@ -535,8 +533,8 @@ class Bx5Adapter(
             Log.d(TAG, "  frame: ${frame.take(30).joinToString(" ") { "%02X".format(it) }}")
 
             // Send and wait for response
-            serialPortManager.controller.drainIncoming()
-            val result = serialPortManager.sendAndReceive(
+            transport.drainIncoming()
+            val result = transport.sendAndReceive(
                 data = frame,
                 timeoutMs = 2000,
                 isComplete = { it.isNotEmpty() },
@@ -577,7 +575,7 @@ class Bx5Adapter(
         }
 
         // Disconnect at the end
-        serialPortManager.disconnect()
+        transport.disconnect()
 
         val report = results.toString()
         Log.i(TAG, "BAUD RATE SWEEP COMPLETE:\n$report")
@@ -629,7 +627,7 @@ class Bx5Adapter(
             emitStatus(line)
 
             // Send and wait 2 seconds
-            val result = serialPortManager.sendAndReceive(
+            val result = transport.sendAndReceive(
                 data = frame,
                 timeoutMs = 2000,
                 isComplete = { it.isNotEmpty() }, // Accept ANY response
@@ -655,9 +653,9 @@ class Bx5Adapter(
         // Also test: can we receive ANYTHING at all? (passive listen)
         Log.i(TAG, "▶ Passive listen test (2s)...")
         emitStatus("▶ Passive listen: waiting 2s for any stray data...")
-        serialPortManager.controller.drainIncoming()
+        transport.drainIncoming()
         val stray = kotlinx.coroutines.withTimeoutOrNull(2000) {
-            serialPortManager.controller.receiveChunk()
+            transport.receiveChunk()
         }
         if (stray != null) {
             val msg = "⚡ Passive: received ${stray.size}B = " +
@@ -678,7 +676,7 @@ class Bx5Adapter(
         return summary
     }
 
-    override suspend fun disconnect() {
+    suspend fun disconnect() {
         Log.i(TAG, "DISCONNECT — saving program to flash...")
         val targets = onlineScreens.ifEmpty {
             frameBuilder?.let { listOf(screenConfig) }.orEmpty()
@@ -693,13 +691,11 @@ class Bx5Adapter(
         frameBuilder?.resetSequence()
         frameBuilder = null
         onlineScreens = emptyList()
-        serialPortManager.disconnect()
+        transport.disconnect()
         Log.i(TAG, "DISCONNECT — done")
     }
 
     private class NoMatchingText : Exception()
-
-    override val logFlow: SharedFlow<LogEntry> = serialPortManager.logFlow
 
     // -------------------------------------------------------------------------
     // Private Helper Methods
@@ -722,7 +718,7 @@ class Bx5Adapter(
         emitStatus("TX $name · seq=$seq · ${frame.size} B")
 
         val startMs = System.currentTimeMillis()
-        val result = serialPortManager.sendAndReceive(
+        val result = transport.sendAndReceive(
             data = frame,
             timeoutMs = commandTimeoutMs,
             isComplete = Bx5ResponseParser::isCompleteFrame,
@@ -1009,11 +1005,11 @@ class Bx5Adapter(
     }
 
     private fun emitStatus(message: String) {
-        serialPortManager.emitStatus(message)
+        transport.emitStatus(message)
     }
 
     private fun emitError(message: String) {
-        serialPortManager.emitError(message)
+        transport.emitError(message)
     }
 
     /**

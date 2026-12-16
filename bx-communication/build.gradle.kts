@@ -24,7 +24,6 @@ android {
 }
 
 dependencies {
-    api(project(":serial-port"))
     api(libs.coroutines.core)
 
     testImplementation(libs.junit)
