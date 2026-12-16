@@ -1,0 +1,81 @@
+# Konteks
+
+Aplikasi Android ini mengirim teks ke papan LED bus Transjakarta lewat port serial. Satu aplikasi memuat dua adapter karena di lapangan ada dua arsitektur.
+
+## Dua arsitektur di bus
+
+```mermaid
+flowchart LR
+    subgraph obu ["OBU Mikrotrans"]
+        A1["Android"] -->|"2400 baud, $000~teks%"| L1["Papan LED<br/>parser bawaan"]
+    end
+
+    subgraph liliput ["Liliput mini PC"]
+        AU["AUTORUN.EXE"] -->|"RTPort COM5<br/>2400 baud, $000~teks%"| TJ["TJBX.exe"]
+        TJ -->|"BTPort VSP1<br/>57600 baud, frame biner"| C1["Controller ONBON"]
+        C1 --> L2["Panel LED"]
+    end
+```
+
+`TJBX.txt` di root repo adalah konfigurasi daemon WinCE itu: port masuk `COM5`, port keluar `VSP1`, empat screen.
+
+PoC tidak menjalankan GPS, audio, atau MQTT. Pengguna mengisi teks di tab **Send Text**, memilih adapter di tab **Config**, lalu menekan kirim. Adapter Simple Text meniru jalur OBU. Adapter BX-5 meniru pekerjaan `TJBX.exe` ke controller, tanpa proses WinCE di tengah.
+
+## Lapisan aplikasi
+
+```mermaid
+flowchart TB
+    UI["Compose: Send Text, Config, Log"]
+    VM["MainViewModel"]
+    AD["LEDAdapter"]
+    ST["SimpleTextAdapter"]
+    BX["Bx5Adapter"]
+    FB["SimpleTextFrameBuilder"]
+    PR["Bx5FrameBuilder → BxMessage<br/>Bx5Commands, Bx5ProgramFile"]
+    SP["SerialPortManager"]
+    HW["/dev/tty* lewat JNI serial-port"]
+
+    UI --> VM --> AD
+    AD --> ST --> FB --> SP
+    AD --> BX --> PR --> SP
+    SP --> HW
+```
+
+`App.createAdapter()` memilih implementasi. Tidak ada framework dependency injection. Modul `serial-port` (`com.mascill.serialport`) disalin apa adanya; pengiriman biner memakai `SerialHelper.send(ByteArray)`, bukan `sendDataSerial(String)`.
+
+## Peta file
+
+| Paket / file | Peran |
+|---|---|
+| `ui/screen/SendTextScreen.kt` | Tiga bagian teks: Indoor, Side, Front/Rear |
+| `ui/screen/ConfigScreen.kt` | Adapter, port, baud, kartu screen, Ping, ON/OFF, diagnostik |
+| `ui/screen/LogScreen.kt` | TX, RX, status, error |
+| `viewmodel/MainViewModel.kt` | Sambung, kirim, ganti adapter (baud ikut default) |
+| `domain/adapter/SimpleTextAdapter.kt` | Kirim string, tidak menunggu jawaban |
+| `domain/adapter/Bx5Adapter.kt` | Ping, tulis `P000`, nyala/mati, sweep baud |
+| `domain/adapter/Bx5TextSegments.kt` | Memilih bagian sesuai BTID, memutus satu atau dua area |
+| `domain/model/Bx5ScreenConfig.kt` | Ukuran, font, alamat, BTID, hasil Ping |
+| `domain/model/TjbxScreens.kt` | `$000` / `$100` / `$200` → bagian payload |
+| `domain/model/SampleData.kt` | Preset rute Transjakarta |
+| `protocol/bx5/*` | Frame, checksum, perintah, bitmap, parser |
+| `serial/SerialPortManager.kt` | Buka port, kirim, kumpulkan RX |
+| `serial/BidirectionalSerialController.kt` | Buang byte indeks port dari `ReadThread` |
+
+## Empat screen bus
+
+Alamat RS-485 sama dengan `id` screen. BTID memilih bagian teks mana yang ditulis ke screen itu.
+
+| Screen | Ukuran awal di UI | BTID | Bagian |
+|---|---|---|---|
+| 1 | 128×32 | `$200` | Front/Rear |
+| 2 | 96×16 | `$000` | Indoor |
+| 3 | 64×16 mono, alamat 3 | `$100` | Side. Ini panel uji, bukan 96×16 di `TJBX.txt` |
+| 4 | 96×16 | `$100` | Side |
+
+`TJBX.txt` sempat menulis `$100` untuk screen 1. Layar lebar 128 memakai `$200`. File XML di root sudah dikoreksi. Rencana November masih menyalin nilai lama.
+
+CONNECT pada adapter BX-5 men-Ping keempat screen. Yang menjawab disimpan dan dipakai saat kirim. Width, height, dan color type boleh tertimpa dari jawaban Ping bila angkanya ada di daftar UI. Font, kecepatan, alamat, dan BTID tetap dari isian.
+
+## Yang belum dibuat
+
+Mode bridge (dengar RTPort 2400 lalu teruskan ke BTPort 57600), service foreground, dan simpan config ke JSON masih rencana di `plan-poc-tjbx/phase-6` dan `phase-7`. Kirim ke beberapa panel dalam satu bus hanya terjadi bila lebih dari satu screen menjawab Ping pada koneksi yang sama. Uji hardware 14 Desember hanya punya satu panel, di alamat 3.

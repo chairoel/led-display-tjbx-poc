@@ -102,4 +102,4 @@ Bentuk frame di kabel:
 
 Header memakai protocol 5, device `55 02`, dan alamat controller. CRC-16 adalah CRC-16/ARC (init 0) atas body saja. Escape: `5B→5B 01`, `5A→5B 02`, `A6→A6 01`, `A5→A6 02`.
 
-Rincian byte, pemetaan dari C# TJBX, dan hasil uji hardware ada di [`debugging/plan-bx5-alignment/`](../debugging/plan-bx5-alignment/00-overview.md). Jika dokumen dan kode berbeda, kode yang berlaku.
+Penjelasan per kasus (alur, contoh data, alasan RX) ada di [`docs/`](docs/README.md). Catatan penyelarasan byte dengan C# TJBX dan uji hardware ada di [`debugging/plan-bx5-alignment/`](../debugging/plan-bx5-alignment/00-overview.md). Jika dokumen dan kode berbeda, kode yang berlaku.
