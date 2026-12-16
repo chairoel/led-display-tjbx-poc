@@ -1,12 +1,11 @@
 package com.mascill.bx.adapter
 
-import com.mascill.bx.model.RunningTextPayload
-import com.mascill.bx.model.TjbxScreens
+import com.mascill.bx.model.SectionPayload
 import com.mascill.bx.protocol.bx5.Bx5ProgramFile
 import com.mascill.bx.protocol.bx5.TextCaptionArea
 
 /**
- * Mengubah payload UI (teks statis + dinamis per section) menjadi area teks BX-5,
+ * Mengubah satu bagian teks (statis + dinamis) menjadi area teks BX-5,
  * mengikuti Program.cs:
  * https://github.com/chairoel/rebuild-tjbx/blob/master/TJBX/Program.cs
  *
@@ -17,9 +16,8 @@ import com.mascill.bx.protocol.bx5.TextCaptionArea
  * Bukti sniff TJBX (14 Des 2026): `1K|` statis (mode 1, x=0, lebar 32) dan
  * `Cibubur - Blok M` berjalan (mode 4, x=32, lebar 32) pada panel 64×16.
  *
- * Hanya bagian yang BTIDnya sama dengan screen tujuan yang dipakai (`TjbxScreens`).
- * Screen 1 (lebar 128) memakai `$200`. Screen 3 dan 4 memakai `$100`;
- * `$000` dan `$200` tidak ditulis ke panel screen 3.
+ * Bagian mana yang dipakai sudah dipilih preset di app ([com.mascill.bx.model.BtidSections]).
+ * Fungsi ini hanya menyusun area dari bagian yang diberikan.
  */
 object Bx5TextSegments {
 
@@ -27,14 +25,13 @@ object Bx5TextSegments {
      * @param measureTextWidth lebar teks dalam piksel; dipakai memeriksa apakah area statis muat
      */
     fun fromPayload(
-        payload: RunningTextPayload,
-        btid: String,
+        section: SectionPayload,
         screenWidth: Int,
         fontSize: Int,
         scrollSpeed: Int,
         measureTextWidth: (text: String, fontSize: Int) -> Int,
     ): List<TextCaptionArea> {
-        val section = TjbxScreens.section(payload, btid)?.takeIf { it.enabled } ?: return emptyList()
+        if (!section.enabled) return emptyList()
 
         val staticText = section.staticText.takeIf { it.isNotBlank() }
         val dynamicText = section.dynamicText.takeIf { it.isNotBlank() }

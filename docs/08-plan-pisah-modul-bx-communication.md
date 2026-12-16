@@ -218,7 +218,7 @@ Ini dikerjakan setelah pemisahan selesai dan stabil:
 2. Ganti `LEDAdapter` di modul BX dengan API khusus BX. Jembatan di `app` ikut disederhanakan.
 3. Pecah `Bx5Adapter` (koneksi, ping, kirim teks, kontrol, diagnostic).
 4. Ketatkan visibilitas ke `internal`. Yang `public` hanya API library.
-5. Kembalikan `TjbxScreens` ke `app` (preset Transjakarta, bukan protokol) dan kirim lewat parameter.
+5. Kembalikan `TjbxScreens` ke `app` (preset Transjakarta, bukan protokol) dan kirim lewat parameter. **Selesai:** `TjbxScreens` di `app`, dikirim sebagai `BtidSections` ke `Bx5Adapter`. Daftar empat screen awal ikut pindah (`TjbxScreens.screens()`).
 6. Setelah API stabil, atur publish ke JitPack seperti `serial-port`.
 
 ## Selesai bila

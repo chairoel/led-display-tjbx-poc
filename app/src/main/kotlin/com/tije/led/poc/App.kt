@@ -7,6 +7,7 @@ import com.tije.led.poc.domain.adapter.Bx5AdapterBridge
 import com.tije.led.poc.domain.adapter.LEDAdapter
 import com.tije.led.poc.domain.adapter.SimpleTextAdapter
 import com.tije.led.poc.domain.model.AdapterType
+import com.tije.led.poc.domain.model.TjbxScreens
 import com.tije.led.poc.serial.SerialPortManager
 
 /**
@@ -27,7 +28,7 @@ class App : Application() {
     fun createAdapter(type: AdapterType): LEDAdapter {
         return when (type) {
             AdapterType.SIMPLE_TEXT -> SimpleTextAdapter(serialPortManager)
-            AdapterType.BX_5 -> Bx5AdapterBridge(Bx5Adapter(serialPortManager))
+            AdapterType.BX_5 -> Bx5AdapterBridge(Bx5Adapter(serialPortManager, TjbxScreens))
         }
     }
 }

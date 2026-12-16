@@ -26,7 +26,7 @@ data class MainUiState(
     val availablePorts: List<String> = emptyList(),
 
     // BX-5: minimal 4 screen, bisa ditambah. Yang menjawab Ping (online) dipakai CONNECT dan kirim.
-    val bx5Screens: List<Bx5ScreenConfig> = Bx5ScreenConfig.defaultScreens(),
+    val bx5Screens: List<Bx5ScreenConfig> = TjbxScreens.screens(),
     val bx5Config: Bx5ScreenConfig = Bx5ScreenConfig(),
     // Alamat yang dituju PING Quick Actions. Bergeser ke screen terakhir setelah kirim.
     val bx5SessionAddress: Int? = null,

@@ -60,39 +60,6 @@ data class Bx5ScreenConfig(
         /** `$000` indoor, `$100` side, `$200` front/rear. */
         val KNOWN_BTIDS = DisplayTarget.entries.map { it.prefix }
 
-        const val MIN_SCREENS = 4
-
-        /** Screen 3 (indeks 2): panel uji, alamat 3. */
-        const val DEFAULT_ACTIVE_INDEX = 2
-
-        /**
-         * Empat screen awal. Ukuran screen 1, 2, dan 4 mengikuti
-         * `docs/referensi/konfigurasi/TJBX.txt` sebagai
-         * nilai awal; Ping menimpa width, height, dan color type bila panel menjawab.
-         * Screen 3 tetap panel uji 64×16 mono.
-         */
-        fun defaultScreens(): List<Bx5ScreenConfig> = listOf(
-            Bx5ScreenConfig(
-                width = 128,
-                height = 32,
-                controllerAddress = 1,
-                btid = DisplayTarget.FRONT_REAR.prefix,
-            ),
-            Bx5ScreenConfig(
-                width = 96,
-                height = 16,
-                controllerAddress = 2,
-                btid = DisplayTarget.INDOOR.prefix,
-            ),
-            Bx5ScreenConfig(),
-            Bx5ScreenConfig(
-                width = 96,
-                height = 16,
-                controllerAddress = 4,
-                btid = DisplayTarget.SIDE.prefix,
-            ),
-        )
-
         /** Angka dari teks isian, atau null bila kosong, bukan angka, atau di luar [range]. */
         fun parseInRange(text: String, range: IntRange): Int? =
             text.trim().toIntOrNull()?.takeIf { it in range }

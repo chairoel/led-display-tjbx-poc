@@ -1,6 +1,7 @@
 package com.mascill.bx.adapter
 
 import android.util.Log
+import com.mascill.bx.model.BtidSections
 import com.mascill.bx.model.Bx5ScreenConfig
 import com.mascill.bx.model.RunningTextPayload
 import com.mascill.bx.protocol.bx5.Bx5ByteUtils
@@ -43,6 +44,8 @@ import kotlinx.coroutines.delay
  */
 class Bx5Adapter(
     private val transport: BxTransport,
+    /** Preset app: BTID → bagian payload. Tanpa ini tidak ada screen yang menerima teks. */
+    private val sections: BtidSections = BtidSections { _, _ -> null },
 ) {
 
     val adapterName: String = "BX-5 Protocol"
@@ -347,7 +350,7 @@ class Bx5Adapter(
                 Log.w(TAG, "⚠ ProgramLock(UNLOCK) addr=${screen.controllerAddress} failed (ignored): ${it.message}")
             }
             delay(INTER_COMMAND_DELAY_MS)
-            val result = textWriter.write(builder, screenConfig, payload)
+            val result = textWriter.write(builder, screenConfig, payload, sections)
             if (result.isSuccess) {
                 wrote++
             } else if (result.exceptionOrNull() is NoMatchingText) {

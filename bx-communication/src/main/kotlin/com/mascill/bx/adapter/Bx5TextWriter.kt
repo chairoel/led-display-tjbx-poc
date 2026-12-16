@@ -1,9 +1,9 @@
 package com.mascill.bx.adapter
 
 import android.util.Log
+import com.mascill.bx.model.BtidSections
 import com.mascill.bx.model.Bx5ScreenConfig
 import com.mascill.bx.model.RunningTextPayload
-import com.mascill.bx.model.TjbxScreens
 import com.mascill.bx.protocol.bx5.Bx5BitmapRenderer
 import com.mascill.bx.protocol.bx5.Bx5FrameBuilder
 import com.mascill.bx.protocol.bx5.Bx5ProgramFile
@@ -23,6 +23,7 @@ internal class Bx5TextWriter(
         builder: Bx5FrameBuilder,
         screenConfig: Bx5ScreenConfig,
         payload: RunningTextPayload,
+        sections: BtidSections,
     ): Result<Unit> {
         return try {
             // ── DEBUG: Log payload detail ──
@@ -46,18 +47,18 @@ internal class Bx5TextWriter(
                 "  addr=${screenConfig.controllerAddress}")
             Log.i(TAG, "└─────────────────────────────────────────────────")
 
-            // BTID diisi per screen di kartu config, bukan dari tabel TjbxScreens.
+            // BTID diisi per screen di kartu config. Bagian teks dipilih preset yang dikirim app.
             val screenId = screenConfig.controllerAddress
             val btid = screenConfig.btid.trim()
-            if (TjbxScreens.section(payload, btid) == null) {
+            val section = sections.section(payload, btid)
+            if (section == null) {
                 Log.w(TAG, "Screen $screenId BTID '$btid' tidak dikenal, dilewati")
                 return Result.failure(NoMatchingText())
             }
             Log.i(TAG, "Screen $screenId listens to $btid; other prefixes are ignored")
             executor.emitStatus("Screen $screenId hanya menerima $btid")
             val areas = Bx5TextSegments.fromPayload(
-                payload = payload,
-                btid = btid,
+                section = section,
                 screenWidth = screenConfig.width,
                 fontSize = screenConfig.fontSize,
                 scrollSpeed = screenConfig.scrollSpeed,

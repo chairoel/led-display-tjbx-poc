@@ -36,6 +36,7 @@ import com.mascill.bx.adapter.PingResult
 import com.mascill.bx.model.Bx5ScreenConfig
 import com.mascill.bx.model.DisplayTarget
 import com.tije.led.poc.domain.model.AdapterType
+import com.tije.led.poc.domain.model.TjbxScreens
 import com.tije.led.poc.ui.component.BaudRateDropdown
 import com.tije.led.poc.ui.component.GenericDropdown
 import com.tije.led.poc.ui.component.PortDropdown
@@ -302,7 +303,7 @@ private fun Bx5ConfigSection(
                         uiState.connectionStatus == ConnectionStatus.CONNECTED &&
                             screen.online
                         ),
-                    canRemove = editable && screens.size > Bx5ScreenConfig.MIN_SCREENS,
+                    canRemove = editable && screens.size > TjbxScreens.MIN_SCREENS,
                     duplicateAddress = screens.count {
                         it.controllerAddress == screen.controllerAddress
                     } > 1,
@@ -320,7 +321,7 @@ private fun Bx5ConfigSection(
             }
             OutlinedButton(
                 onClick = onResetScreens,
-                enabled = editable && screens != Bx5ScreenConfig.defaultScreens(),
+                enabled = editable && screens != TjbxScreens.screens(),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text("↺ RESET 4 SCREEN AWAL")

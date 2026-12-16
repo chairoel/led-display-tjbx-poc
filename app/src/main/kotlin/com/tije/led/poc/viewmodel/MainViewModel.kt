@@ -13,6 +13,7 @@ import com.tije.led.poc.domain.adapter.LEDAdapter
 import com.tije.led.poc.domain.model.AdapterType
 import com.tije.led.poc.domain.model.LogEntry
 import com.tije.led.poc.domain.model.SamplePreset
+import com.tije.led.poc.domain.model.TjbxScreens
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -348,7 +349,7 @@ class MainViewModel(private val app: App) : ViewModel() {
 
     fun removeBx5Screen(index: Int) {
         _uiState.update { state ->
-            if (state.bx5Screens.size <= Bx5ScreenConfig.MIN_SCREENS) return@update state
+            if (state.bx5Screens.size <= TjbxScreens.MIN_SCREENS) return@update state
             if (index !in state.bx5Screens.indices) return@update state
             val screens = state.bx5Screens.filterIndexed { i, _ -> i != index }
             state.copy(
@@ -359,7 +360,7 @@ class MainViewModel(private val app: App) : ViewModel() {
     }
 
     fun resetBx5Screens() {
-        val screens = Bx5ScreenConfig.defaultScreens()
+        val screens = TjbxScreens.screens()
         _uiState.update {
             it.copy(bx5Screens = screens, bx5Config = screens.first())
         }

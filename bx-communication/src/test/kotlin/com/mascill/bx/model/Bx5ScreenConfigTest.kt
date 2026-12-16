@@ -18,15 +18,6 @@ class Bx5ScreenConfigTest {
     }
 
     @Test
-    fun `default list has four screens and screen 3 is the test panel`() {
-        val screens = Bx5ScreenConfig.defaultScreens()
-        assertEquals(Bx5ScreenConfig.MIN_SCREENS, screens.size)
-        assertEquals(listOf(1, 2, 3, 4), screens.map { it.controllerAddress })
-        assertEquals(listOf("\$200", "\$000", "\$100", "\$100"), screens.map { it.btid })
-        assertEquals(Bx5ScreenConfig(), screens[Bx5ScreenConfig.DEFAULT_ACTIVE_INDEX])
-    }
-
-    @Test
     fun `withPing copies width height and color when they are in range`() {
         val updated = Bx5ScreenConfig().withPing(width = 96, height = 32, colorType = 2)
         assertEquals(96, updated.width)

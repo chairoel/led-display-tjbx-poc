@@ -60,20 +60,21 @@ Tidak ada tipe yang duplikat. Modul BX memiliki protokol dan tipe inputnya (`Run
 | `domain/adapter/Bx5AdapterBridge.kt` | Membungkus `Bx5Adapter` sebagai `LEDAdapter`, tanpa pemetaan tipe |
 | `serial/SerialPortManager.kt` | Buka port, daftar port, kirim, kumpulkan RX, log. Juga `BxTransport` |
 | `domain/model/SampleData.kt` | Preset rute Transjakarta |
+| `domain/model/TjbxScreens.kt` | Preset layar bus: screen → BTID, dikirim ke BX lewat `BtidSections` |
 | `bx-communication` `adapter/Bx5Adapter.kt` | Pintu masuk dan keadaan sesi: connect, Ping per screen, kirim teks, nyala/mati, disconnect |
 | `bx-communication` `adapter/Bx5CommandExecutor.kt` | Kirim satu perintah lewat `BxTransport`, parse jawaban (ACK, NACK, CRC) |
 | `bx-communication` `adapter/Bx5FileTransfer.kt` | Tulis program file: SFT, SRD, RDB, GMV, SWF, WFB, EFT |
 | `bx-communication` `adapter/Bx5TextWriter.kt` | Payload teks → area teks → program file `P000` untuk satu screen |
 | `bx-communication` `adapter/Bx5Diagnostics.kt` | Sweep baud rate dan ping beberapa format alamat |
-| `bx-communication` `adapter/Bx5TextSegments.kt` | Memilih bagian sesuai BTID, memutus satu atau dua area |
+| `bx-communication` `adapter/Bx5TextSegments.kt` | Menyusun satu atau dua area dari bagian teks yang sudah dipilih |
 | `bx-communication` `model/Bx5ScreenConfig.kt` | Ukuran, font, alamat, BTID, hasil Ping |
-| `bx-communication` `model/TjbxScreens.kt` | `$000` / `$100` / `$200` → bagian payload |
+| `bx-communication` `model/BtidSections.kt` | Parameter: BTID → bagian payload. Preset bus tidak ada di modul ini |
 | `bx-communication` `protocol/bx5/*` | Frame, checksum, perintah, bitmap, parser |
 | `bx-communication` `transport/BxTransport.kt` | Interface kirim-terima yang dipanggil `Bx5Adapter` |
 
 ## Empat screen bus
 
-Alamat RS-485 sama dengan `id` screen. BTID memilih bagian teks mana yang ditulis ke screen itu.
+Alamat RS-485 sama dengan `id` screen. BTID memilih bagian teks mana yang ditulis ke screen itu. Daftar ini ada di preset `TjbxScreens` di `app`, lalu dikirim ke adapter lewat `BtidSections`.
 
 | Screen | Ukuran awal di UI | BTID | Bagian |
 |---|---|---|---|
