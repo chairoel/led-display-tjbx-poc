@@ -1,9 +1,9 @@
 package com.tije.led.poc.domain.adapter
 
-import com.mascill.bx.access.Bx5Adapter
-import com.mascill.bx.access.Bx5ScreenConfig
-import com.mascill.bx.access.PingResult
-import com.mascill.bx.access.RunningTextPayload
+import com.mascill.bx.Bx5Adapter
+import com.mascill.bx.model.Bx5ScreenConfig
+import com.mascill.bx.model.PingResult
+import com.mascill.bx.model.RunningTextPayload
 
 /**
  * Menyambungkan [Bx5Adapter] ke [LEDAdapter] milik app.

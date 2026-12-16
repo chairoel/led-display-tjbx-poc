@@ -17,7 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.mascill.bx.access.TextColor
+import com.mascill.bx.model.TextColor
 
 @Composable
 fun SectionInput(

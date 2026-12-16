@@ -1,10 +1,10 @@
 package com.tije.led.poc.viewmodel
 
-import com.mascill.bx.access.Bx5ScreenConfig
-import com.mascill.bx.access.PingResult
-import com.mascill.bx.access.RunningTextPayload
-import com.mascill.bx.access.SectionPayload
-import com.mascill.bx.access.TextColor
+import com.mascill.bx.model.Bx5ScreenConfig
+import com.mascill.bx.model.PingResult
+import com.mascill.bx.model.RunningTextPayload
+import com.mascill.bx.model.SectionPayload
+import com.mascill.bx.model.TextColor
 import com.tije.led.poc.domain.model.*
 import com.tije.led.poc.protocol.simpletext.SimpleTextFrameBuilder
 

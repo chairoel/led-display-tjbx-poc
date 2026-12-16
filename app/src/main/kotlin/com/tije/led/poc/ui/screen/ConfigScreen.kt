@@ -32,9 +32,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.mascill.bx.access.Bx5ScreenConfig
-import com.mascill.bx.access.DisplayTarget
-import com.mascill.bx.access.PingResult
+import com.mascill.bx.model.Bx5ScreenConfig
+import com.mascill.bx.model.DisplayTarget
+import com.mascill.bx.model.PingResult
 import com.tije.led.poc.domain.model.AdapterType
 import com.tije.led.poc.domain.model.TjbxScreens
 import com.tije.led.poc.ui.component.BaudRateDropdown

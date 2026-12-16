@@ -9,7 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.mascill.bx.access.TextColor
+import com.mascill.bx.model.TextColor
 import com.tije.led.poc.ui.theme.LedGreen
 import com.tije.led.poc.ui.theme.LedRed
 import com.tije.led.poc.ui.theme.LedYellow

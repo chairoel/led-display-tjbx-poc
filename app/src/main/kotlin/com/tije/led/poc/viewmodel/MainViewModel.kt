@@ -3,10 +3,10 @@ package com.tije.led.poc.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.mascill.bx.access.Bx5ScreenConfig
-import com.mascill.bx.access.DisplayTarget
-import com.mascill.bx.access.PingResult
-import com.mascill.bx.access.TextColor
+import com.mascill.bx.model.Bx5ScreenConfig
+import com.mascill.bx.model.DisplayTarget
+import com.mascill.bx.model.PingResult
+import com.mascill.bx.model.TextColor
 import com.tije.led.poc.App
 import com.tije.led.poc.domain.adapter.Bx5AdapterBridge
 import com.tije.led.poc.domain.adapter.LEDAdapter

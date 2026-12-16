@@ -1,8 +1,8 @@
 package com.tije.led.poc.domain.model
 
-import com.mascill.bx.access.Bx5ScreenConfig
-import com.mascill.bx.access.RunningTextPayload
-import com.mascill.bx.access.SectionPayload
+import com.mascill.bx.model.Bx5ScreenConfig
+import com.mascill.bx.model.RunningTextPayload
+import com.mascill.bx.model.SectionPayload
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

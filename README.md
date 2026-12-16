@@ -92,14 +92,14 @@ Kode BX ada di `bx-communication/src/main/kotlin/com/mascill/bx/`:
 
 | Paket | Isi |
 |---|---|
-| `protocol/bx5` | Header, checksum, perintah, file program, parser jawaban |
-| `adapter` | `Bx5Adapter` (pintu masuk dan keadaan sesi), `PingResult`. Kelas internal: `Bx5CommandExecutor`, `Bx5FileTransfer`, `Bx5TextWriter`, `Bx5Diagnostics` |
-| `model` | `Bx5ScreenConfig`, `BtidSections`, `RunningTextPayload`, `TextColor`, `DisplayTarget` |
-| `transport` | `BxTransport`: kirim frame, terima jawaban, buang RX lama, catatan Log |
+| (root) | API publik: `Bx5Adapter`, `BxTransport`, `BtidSections`, `Bx5ProtocolException` |
+| `model` | `Bx5ScreenConfig`, `PingResult`, `RunningTextPayload`, `SectionPayload`, `TextColor`, `DisplayTarget` |
+| `internal` | `Bx5CommandExecutor`, `Bx5FileTransfer`, `Bx5TextWriter`, `Bx5TextSegments`, `Bx5Diagnostics` |
+| `protocol` | Header, checksum, perintah, file program, parser jawaban. Semua `internal` |
 
 `App` membuat adapter sesuai pilihan di Config. Satu `SerialPortManager` di `app` dipakai kedua adapter. Untuk BX-5 ia berperan sebagai `BxTransport`: `Bx5AdapterBridge` → `Bx5Adapter` → `Bx5FrameBuilder` → `BxTransport.sendAndReceive`.
 
-Pembagian tanggung jawab: modul BX memahami protokol (frame, checksum, parser, urutan perintah) dan tidak tahu cara membuka port. `app` memegang serial, jeda RS-485, pengumpulan RX, dan pencatatan TX/RX byte. Payload, warna, dan target layar didefinisikan di modul BX, `app` mengimpornya dari `com.mascill.bx`. Layout layar bus (screen mana mendengarkan BTID mana) ada di preset `TjbxScreens` dan dikirim ke `Bx5Adapter`. `LogEntry` dan `LEDAdapter` milik `app`. Tab Log mengumpulkan satu `logFlow` dari `SerialPortManager`.
+Pembagian tanggung jawab: modul BX memahami protokol (frame, checksum, parser, urutan perintah) dan tidak tahu cara membuka port. `app` memegang serial, jeda RS-485, pengumpulan RX, dan pencatatan TX/RX byte. Payload, warna, dan target layar didefinisikan di modul BX, `app` mengimpornya dari `com.mascill.bx.model`. Layout layar bus (screen mana mendengarkan BTID mana) ada di preset `TjbxScreens` dan dikirim ke `Bx5Adapter`. `LogEntry` dan `LEDAdapter` milik `app`. Tab Log mengumpulkan satu `logFlow` dari `SerialPortManager`.
 
 Urutan tulis program BX-5: buka kunci program, lalu SFT → SRD → RDB → GMV → SWF → WFB → EFT. Blok tulis file **512 byte**. Timeout perintah 3000 ms.
 
