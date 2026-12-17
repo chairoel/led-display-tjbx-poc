@@ -43,7 +43,7 @@ flowchart LR
     H --> CRC["CRC-32 di ekor"]
 ```
 
-`Bx5BitmapRenderer` menggambar teks berwarna di atas latar hitam, rata tengah vertikal. Teks yang lebih lebar dari area dipotong menjadi beberapa page selebar area. `BxTextCaptionArea` menyimpan page itu.
+`Bx5BitmapRenderer` menggambar teks berwarna di atas latar hitam, rata tengah vertikal, dengan PT Sans Regular. Anti-alias mati. Teks yang lebih lebar dari area dipotong menjadi beberapa page selebar area. `BxTextCaptionArea` menyimpan page itu. Lebar yang diukur mencakup tepi tinta huruf. Area statis lalu dibulatkan ke kelipatan 8 kolom, juga sesudah batang `|`, supaya area berjalan tidak menimpa huruf terakhir.
 
 ### Header program, 23 byte
 
@@ -125,4 +125,4 @@ Tidak dibalik. Dua byte per piksel, little-endian: `RRRRR GGGGGG BBBBB` dengan R
 
 ## Yang tidak ikut dari XML
 
-[TJBX.txt](referensi/konfigurasi/TJBX.txt) menyimpan `DeviceType` Base64 per screen (`UgU=` = `52 05`). Header kirim PoC memakai `55 02` untuk semua alamat, karena panel yang menjawab adalah BX-5U1. Width, height, font, dan speed XML adalah nilai awal kartu 1, 2, dan 4. Setelah Ping, width, height, dan color type boleh terganti. Font tidak disamakan ke 12 px.
+[TJBX.txt](referensi/konfigurasi/TJBX.txt) menyimpan `DeviceType` Base64 per screen (`UgU=` = `52 05`). Header kirim PoC memakai `55 02` untuk semua alamat, karena panel yang menjawab adalah BX-5U1. Width, height, font, dan speed XML adalah nilai awal kartu 1, 2, dan 4. Setelah Ping, width, height, dan color type boleh terganti. Ukuran font tidak disamakan ke 12 px. Face caption adalah PT Sans Regular yang dibundel, bukan Tahoma di XML.

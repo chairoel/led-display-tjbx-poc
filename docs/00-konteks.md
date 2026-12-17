@@ -61,6 +61,7 @@ Tidak ada tipe yang duplikat. Modul BX memiliki protokol dan tipe inputnya (`Run
 | `serial/SerialPortManager.kt` | Buka port, daftar port, kirim, kumpulkan RX, log. Juga `BxTransport` |
 | `domain/model/SampleData.kt` | Preset rute Transjakarta |
 | `domain/model/TjbxScreens.kt` | Preset layar bus: screen → BTID, dikirim ke BX lewat `BtidSections` |
+| `bx-communication` `CaptionFont.kt` | Memuat PT Sans Regular saat aplikasi mulai, untuk bitmap caption |
 | `bx-communication` `Bx5Adapter.kt` | Pintu masuk publik: connect, Ping per screen, kirim teks, nyala/mati, disconnect |
 | `bx-communication` `BxTransport.kt` | Interface publik kirim-terima yang dipanggil `Bx5Adapter` |
 | `bx-communication` `model/Bx5ScreenConfig.kt` | Ukuran, font, Address Request, Address Response, BTID, hasil Ping |

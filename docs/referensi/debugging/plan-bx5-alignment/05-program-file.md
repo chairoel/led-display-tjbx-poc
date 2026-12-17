@@ -88,7 +88,7 @@ Satu teks di Android memakai mode 4. Arti byte di firmware tidak didokumentasika
 - Newline dibuang.
 - Latar **hitam**, teks berwarna (bukan teks hitam di latar putih).
 - Tanpa anti-alias.
-- Font diminta `Tahoma`. Android tidak menyertakannya, jadi jatuh ke font default. Ukuran dalam piksel, bukan point GDI+. Bentuk huruf boleh beda dari TJBX; jangan ubah renderer hanya untuk menyamakannya.
+- Caption memakai PT Sans Regular dari `assets/fonts/PTSans-Regular.ttf`, dimuat `CaptionFont.install`. Ukuran dalam piksel, default 14, bukan point GDI+ dan bukan Tahoma. Anti-alias mati. Lebar memakai tepi tinta; area statis dibulatkan ke kelipatan 8 supaya area berjalan tidak menimpa huruf terakhir.
 - Teks di x = 0, vertikal di tengah.
 - Jumlah page = `ceil(lebar teks / lebar area)`, minimal 1.
 

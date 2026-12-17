@@ -1,11 +1,13 @@
 package com.mascill.bx.protocol.content
 
+import android.content.res.AssetManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.Typeface
 import android.text.TextPaint
+import android.util.Log
 import com.mascill.bx.protocol.ARGB_OPAQUE_BLACK
 import kotlin.math.ceil
 import kotlin.math.round
@@ -20,19 +22,54 @@ import kotlin.math.round
  * - Anti-alias OFF (pixel-perfect rendering)
  * - Background BLACK (LED off)
  * - Text color from TextColor enum
+ * - Caption glyphs use bundled PT Sans Regular
  */
 internal object Bx5BitmapRenderer {
 
+    private const val TAG = "Bx5BitmapRenderer"
+
     /**
-     * Typeface name TJBX uses.
+     * PT Sans Regular (ParaType, SIL Open Font License) in this module's assets.
      *
-     * Android does not ship Tahoma, so [android.graphics.Typeface.create] falls back
-     * to the platform default.
+     * Loaded by [installCaptionFont]. The license text is `fonts/OFL.txt` beside the file.
      */
-    const val DEFAULT_CAPTION_FONT = "Tahoma"
+    private const val PT_SANS_ASSET = "fonts/PTSans-Regular.ttf"
+
+    @Volatile
+    private var ptSans: Typeface? = null
+
+    @Volatile
+    private var reportedMissingFont = false
 
     /** Typeface used for ordinary text, outside caption pages. */
     private const val DEFAULT_TEXT_FONT = "sans-serif"
+
+    /**
+     * Load PT Sans for caption measurement and drawing.
+     *
+     * [com.mascill.bx.CaptionFont.install] calls this once from application startup.
+     * Measuring and drawing both use the loaded face, so the static area width matches the glyphs.
+     */
+    fun installCaptionFont(assets: AssetManager) {
+        ptSans = Typeface.createFromAsset(assets, PT_SANS_ASSET)
+    }
+
+    /**
+     * Face used by [renderCaptionPages] and [measureCaptionWidth].
+     *
+     * Before [installCaptionFont], this is the platform sans-serif.
+     */
+    private fun captionTypeface(): Typeface {
+        ptSans?.let { return it }
+        if (!reportedMissingFont) {
+            reportedMissingFont = true
+            Log.w(
+                TAG,
+                "PT Sans is not loaded. Caption glyphs use the platform sans-serif until CaptionFont.install runs.",
+            )
+        }
+        return Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+    }
 
     /**
      * Left margin of text in [renderText], in pixels.
@@ -54,7 +91,6 @@ internal object Bx5BitmapRenderer {
      *   caption starts at column 0.
      *
      * @param y extra vertical offset added before centering
-     * @param fontName typeface name. A missing font falls back to the platform default.
      * @return bitmaps of [width] by [height]. The caller must recycle them.
      */
     fun renderCaptionPages(
@@ -64,12 +100,11 @@ internal object Bx5BitmapRenderer {
         height: Int,
         fontSize: Float,
         textColor: Int,
-        fontName: String = DEFAULT_CAPTION_FONT,
     ): List<Bitmap> {
         val cleaned = text.replace("\n", "").replace("\r", "")
         val paint = TextPaint().apply {
             this.textSize = fontSize
-            this.typeface = Typeface.create(fontName, Typeface.NORMAL)
+            this.typeface = captionTypeface()
             this.isAntiAlias = false
             this.color = textColor or ARGB_OPAQUE_BLACK
         }
@@ -92,7 +127,7 @@ internal object Bx5BitmapRenderer {
                 val part = parts[i]
                 if (part.isNotEmpty()) {
                     canvas.drawText(part, cursor.toFloat(), baseline, paint)
-                    cursor += glyphAdvance(paint, part)
+                    cursor += occupiedWidth(paint, part)
                 }
                 if (i < parts.lastIndex) {
                     val (barTop, barBottom) = pipeSpan(paint, baseline, full.height)
@@ -211,17 +246,15 @@ internal object Bx5BitmapRenderer {
      * Used to size the static area in a two-text layout.
      *
      * @param fontSize font size in pixels
-     * @param fontName typeface name. A missing font falls back to the platform default.
      */
     fun measureCaptionWidth(
         text: String,
         fontSize: Int,
-        fontName: String = DEFAULT_CAPTION_FONT,
     ): Int {
         val cleaned = text.replace("\n", "").replace("\r", "")
         val paint = TextPaint().apply {
             this.textSize = fontSize.toFloat()
-            this.typeface = Typeface.create(fontName, Typeface.NORMAL)
+            this.typeface = captionTypeface()
             this.isAntiAlias = false
         }
         return captionWidth(cleaned, paint)
@@ -230,20 +263,35 @@ internal object Bx5BitmapRenderer {
     /**
      * Width of [text] using the same rules as [renderCaptionPages].
      *
-     * A string with no `|` keeps a single [TextPaint.measureText] truncated to
-     * an int. A `|` is [PipeBar.ADVANCE] columns, and each slice is rounded up
-     * so the bar does not cover the last column of the preceding glyph.
+     * A `|` is [PipeBar.ADVANCE] columns. Each slice uses [occupiedWidth], so the
+     * bar starts after the last lit column of the preceding glyph.
      */
     private fun captionWidth(text: String, paint: TextPaint): Int =
-        if (PipeBar.contains(text)) PipeBar.measure(text) { glyphAdvance(paint, it) }
-        else paint.measureText(text).toInt()
+        if (PipeBar.contains(text)) PipeBar.measure(text) { occupiedWidth(paint, it) }
+        else occupiedWidth(paint, text)
 
     /** Glyph measured to size the `|` bar. Its ink follows the caption font size. */
     private const val PIPE_GLYPH = "|"
 
-    /** Advance of one pipe-free slice, rounded up to a whole column. */
-    private fun glyphAdvance(paint: TextPaint, text: String): Int =
-        ceil(paint.measureText(text).toDouble()).toInt()
+    /**
+     * Columns [text] occupies when drawn at x = 0.
+     *
+     * [TextPaint.measureText] is the cursor advance. Truncating it drops a
+     * fraction of a pixel. The static area then rounds that integer up to a
+     * multiple of 8, which adds no spare column when the integer is already a
+     * multiple of 8. The right edge of the last glyph, such as a D at the end
+     * of a word, falls outside the bitmap and is clipped.
+     *
+     * The width is the ceiling of the advance, or the right edge of the ink
+     * when the outline sticks out past the cursor.
+     */
+    private fun occupiedWidth(paint: TextPaint, text: String): Int {
+        if (text.isEmpty()) return 0
+        val bounds = Rect()
+        paint.getTextBounds(text, 0, text.length, bounds)
+        val advance = ceil(paint.measureText(text).toDouble()).toInt()
+        return maxOf(advance, bounds.right)
+    }
 
     /**
      * Rows the `|` glyph would light at [baseline], in bitmap coordinates.

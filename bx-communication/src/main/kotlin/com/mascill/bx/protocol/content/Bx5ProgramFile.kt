@@ -181,29 +181,26 @@ internal object Bx5ProgramFile {
      * - 1 text: one area as wide as the screen.
      * - 2 texts: the left (static) area is `8 * ceil(firstTextWidth / 8)` wide, and the
      *   right (scrolling) area fills the rest of the screen.
-     * - 2 texts and [exactFirstWidth]: the left area keeps the measured width.
-     *   A `|` caption uses this. It is drawn from column 0 and ends on the one off
-     *   column, so the scrolling text starts on the next column.
+     *
+     * The static width stays a multiple of 8 even when the text ends with `|`.
+     * The panel stores pixels in bytes of 8 columns. A scrolling area that starts
+     * mid-byte writes that shared byte and clears the last columns of the static
+     * text, so the final letter loses its right edge. The spare columns after the
+     * bar stay dark and belong to the static area.
      *
      * @param textWidths text width of each area in pixels. Only index 0 is used for two areas.
      * @param screenWidth physical screen width in pixels
-     * @param exactFirstWidth keep the measured width of the left area, with no 8-pixel padding
      * @throws IllegalArgumentException when the text count is not 1 or 2, or the static area does not fit
      */
     fun layoutAreas(
         textWidths: List<Int>,
         screenWidth: Int,
-        exactFirstWidth: Boolean = false,
     ): List<AreaLayout> {
         return when (textWidths.size) {
             SINGLE_AREA -> listOf(AreaLayout(0, screenWidth))
             DOUBLE_AREA -> {
                 val measured = textWidths[0]
-                val staticWidth = if (exactFirstWidth) {
-                    measured
-                } else {
-                    BITS_PER_BYTE * Math.ceil(measured.toDouble() / BITS_PER_BYTE).toInt()
-                }
+                val staticWidth = BITS_PER_BYTE * Math.ceil(measured.toDouble() / BITS_PER_BYTE).toInt()
                 require(staticWidth in 1 until screenWidth) {
                     "Static area width $staticWidth does not fit screen width $screenWidth"
                 }
@@ -236,7 +233,6 @@ internal object Bx5ProgramFile {
         val layouts = layoutAreas(
             areas.map { measureTextWidth(it.text, it.fontSize) },
             screenWidth,
-            exactFirstWidth = areas.size == DOUBLE_AREA && PipeBar.contains(areas[0].text),
         )
         Log.d(TAG, "generateProgramFile: ${areas.size} area(s) layout=$layouts")
 

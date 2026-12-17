@@ -75,11 +75,11 @@ Contoh preset 1K saat hanya screen 3 (`$100`) yang online:
 | Statis terlalu lebar untuk sisa layar | Keduanya digabung `"statis dinamis"` menjadi satu area berjalan, warna statis |
 | Hanya salah satu | Satu area berjalan selebar layar |
 
-Lebar area statis = `8 * ceil(lebarTeks / 8)`. Sisa layar untuk area berjalan. Sniff TJBX 14 Desember pada panel 64×16: `1K|` di x=0 lebar 32, mode 1; `Cibubur - Blok M` di x=32 lebar 32, mode 4.
+Lebar area statis = `8 * ceil(lebarTeks / 8)`, termasuk bila teks berakhir dengan `|`. Sisa layar untuk area berjalan. Pembulatan itu membuat area berjalan mulai di batas byte. Panel menyimpan piksel per 8 kolom; area berjalan yang mulai di tengah byte menimpa kolom terakhir teks statis, jadi sisi kanan huruf terakhir hilang. Kolom sisa sesudah batang tetap gelap dan milik area statis. Sniff TJBX 14 Desember pada panel 64×16: `1K|` di x=0 lebar 32, mode 1; `Cibubur - Blok M` di x=32 lebar 32, mode 4.
 
-Di jalur BX-5, `|` yang diketik di field statis **ikut digambar**. Di jalur Simple Text, karakter yang sama adalah pemisah untuk parser TJBX. Preset menyimpan `1K|` supaya string Simple Text tetap benar; pada panel BX-5 glif pagar itu ikut masuk bitmap.
+Di jalur BX-5, `|` di field statis digambar sebagai batang 2 kolom menyala lalu 1 kolom mati, bukan glif font. Di jalur Simple Text, karakter yang sama adalah pemisah parser TJBX. Preset menyimpan `1K|` supaya string Simple Text tetap benar.
 
-Font yang diukur dan digambar adalah font Android pada ukuran kartu (default **14 px**), nama `"Tahoma"` bila perangkat memilikinya. Bukan Tahoma GDI+ 12 px dari `TJBX.txt`. Anti-alias dimatikan.
+Caption memakai **PT Sans Regular** dari `bx-communication/src/main/assets/fonts/PTSans-Regular.ttf` (ParaType, SIL Open Font License, teks lisensi di `fonts/OFL.txt`). `App` memanggil `CaptionFont.install` saat proses mulai, dan pengukuran serta gambar memakai typeface yang sama. Ukuran kartu tetap piksel, default **14**. Anti-alias dimatikan. Lebar teks adalah pembulatan ke atas dari advance kursor, atau tepi kanan tinta bila outline melewati kursor, supaya sisi kanan huruf terakhir masuk bitmap. Ini bukan Tahoma GDI+ dari TJBX, dan bukan 12 px di `TJBX.txt`.
 
 Susunan file, header area, dan encoding warna ada di [06-layar-bitmap-dan-warna.md](06-layar-bitmap-dan-warna.md).
 
