@@ -499,22 +499,45 @@ class MainViewModel(private val app: App) : ViewModel() {
             val result = adapter.ping()
             result.fold(
                 onSuccess = { pingResult ->
-                    _uiState.update {
-                        it.copy(
+                    _uiState.update { state ->
+                        val screens = state.bx5Screens.map { screen ->
+                            if (screen.controllerAddress == pingResult.controllerAddress) {
+                                screen.copy(responseAddress = pingResult.responseAddress)
+                            } else {
+                                screen
+                            }
+                        }
+                        state.copy(
                             isPinging = false,
                             lastPingResult = pingResult,
+                            bx5Screens = screens,
+                            bx5Config = screens.firstOrNull { it.online }
+                                ?: screens.firstOrNull()
+                                ?: state.bx5Config,
                         )
                     }
                 },
                 onFailure = { e ->
-                    _uiState.update {
-                        it.copy(
+                    _uiState.update { state ->
+                        val screens = if (address > 0) {
+                            state.bx5Screens.map { screen ->
+                                if (screen.controllerAddress == address) {
+                                    screen.copy(responseAddress = null)
+                                } else {
+                                    screen
+                                }
+                            }
+                        } else {
+                            state.bx5Screens
+                        }
+                        state.copy(
                             isPinging = false,
                             lastPingResult = PingResult(
                                 isConnected = false,
                                 controllerType = "Error: ${e.message}",
                                 controllerAddress = address,
                             ),
+                            bx5Screens = screens,
                         )
                     }
                 },

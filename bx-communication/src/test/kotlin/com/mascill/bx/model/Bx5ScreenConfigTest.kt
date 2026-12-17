@@ -27,6 +27,20 @@ class Bx5ScreenConfigTest {
         assertTrue(updated.online)
         assertEquals(14, updated.fontSize)
         assertEquals(3, updated.controllerAddress)
+        assertNull(updated.responseAddress)
+    }
+
+    @Test
+    fun `withPing stores the address from the reply and keeps the request address`() {
+        val updated = Bx5ScreenConfig(controllerAddress = 4).withPing(
+            width = 64,
+            height = 16,
+            colorType = 1,
+            responseAddress = 3,
+        )
+        assertEquals(4, updated.controllerAddress)
+        assertEquals(3, updated.responseAddress)
+        assertTrue(updated.online)
     }
 
     @Test
@@ -83,5 +97,8 @@ class Bx5ScreenConfigTest {
         assertNull(Bx5ScreenConfig.parseInRange("33", Bx5ScreenConfig.FONT_SIZE))
         assertNull(Bx5ScreenConfig.parseInRange("0", Bx5ScreenConfig.CONTROLLER_ADDRESS))
         assertNull(Bx5ScreenConfig.parseInRange("65535", Bx5ScreenConfig.CONTROLLER_ADDRESS))
+        assertEquals(0, Bx5ScreenConfig.parseInRange("0", null))
+        assertEquals(65535, Bx5ScreenConfig.parseInRange("65535", null))
+        assertNull(Bx5ScreenConfig.parseInRange("", null))
     }
 }

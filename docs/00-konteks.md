@@ -63,7 +63,7 @@ Tidak ada tipe yang duplikat. Modul BX memiliki protokol dan tipe inputnya (`Run
 | `domain/model/TjbxScreens.kt` | Preset layar bus: screen → BTID, dikirim ke BX lewat `BtidSections` |
 | `bx-communication` `Bx5Adapter.kt` | Pintu masuk publik: connect, Ping per screen, kirim teks, nyala/mati, disconnect |
 | `bx-communication` `BxTransport.kt` | Interface publik kirim-terima yang dipanggil `Bx5Adapter` |
-| `bx-communication` `model/Bx5ScreenConfig.kt` | Ukuran, font, alamat, BTID, hasil Ping |
+| `bx-communication` `model/Bx5ScreenConfig.kt` | Ukuran, font, Address Request, Address Response, BTID, hasil Ping |
 | `bx-communication` `model/` | `PingResult`, `RunningTextPayload`, `SectionPayload`, `TextColor`, `DisplayTarget` |
 | `bx-communication` `BtidSections.kt` | Parameter: BTID → bagian payload. Preset bus tidak ada di modul ini |
 | `bx-communication` `internal/Bx5CommandExecutor.kt` | Kirim satu perintah lewat `BxTransport`, parse jawaban (ACK, NACK, CRC) |
@@ -86,7 +86,7 @@ Alamat RS-485 sama dengan `id` screen. BTID memilih bagian teks mana yang dituli
 
 [TJBX.txt](referensi/konfigurasi/TJBX.txt) sempat menulis `$100` untuk screen 1. Layar lebar 128 memakai `$200`. File XML itu sudah dikoreksi. Rencana November di [plan-poc-tjbx](referensi/plan-poc-tjbx/) masih menyalin nilai lama.
 
-CONNECT pada adapter BX-5 men-Ping keempat screen. Yang menjawab disimpan dan dipakai saat kirim. Width, height, dan color type boleh tertimpa dari jawaban Ping bila angkanya ada di daftar UI. Font, kecepatan, alamat, dan BTID tetap dari isian.
+CONNECT pada adapter BX-5 men-Ping keempat screen. Yang menjawab disimpan dan dipakai saat kirim. Width, height, dan color type boleh tertimpa dari jawaban Ping bila angkanya ada di daftar UI. Address Response terisi dari offset 11 balasan dan tidak mengganti Address Request. Font, kecepatan, Address Request, dan BTID tetap dari isian.
 
 ## Yang belum dibuat
 

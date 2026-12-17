@@ -241,6 +241,7 @@ class Bx5Adapter(
                                     isOn = parsed.isOn,
                                     baudRate = decodeBaudRate(parsed.baudrate),
                                     controllerAddress = address,
+                                    responseAddress = parsed.address,
                                 ),
                             )
                         }
@@ -370,9 +371,16 @@ class Bx5Adapter(
             )
             val updated = pingAddress(screen.controllerAddress).fold(
                 onSuccess = { ping ->
-                    screen.withPing(ping.screenWidth, ping.screenHeight, ping.colorType)
+                    screen.withPing(
+                        ping.screenWidth,
+                        ping.screenHeight,
+                        ping.colorType,
+                        ping.responseAddress,
+                    )
                 },
-                onFailure = { screen.copy(online = false, pingNote = "tidak menjawab") },
+                onFailure = {
+                    screen.copy(online = false, pingNote = "tidak menjawab", responseAddress = null)
+                },
             )
             onScreenProbed(index, updated)
             updated

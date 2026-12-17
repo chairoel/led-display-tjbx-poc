@@ -9,14 +9,15 @@ import com.mascill.bx.protocol.DEFAULT_SCROLL_SPEED
 /**
  * Settings for one BX-5 screen.
  *
- * Width, height, font, color, speed, address, and BTID come from the app.
- * [online] and [pingNote] are filled from the latest Ping.
+ * Width, height, font, color, speed, request address, and BTID come from the app.
+ * [responseAddress], [online], and [pingNote] are filled from the latest Ping.
  *
  * @property width panel width in pixels
  * @property height panel height in pixels
  * @property fontSize caption font size in pixels
  * @property colorType 1 = mono, 2 = RG, 3 = RGB565. The BX-5U1 test panel is mono.
- * @property controllerAddress BX-5U1 test panel answers at address 3
+ * @property controllerAddress address written in the Ping request. The BX-5U1 test panel answers at 3.
+ * @property responseAddress address at offset 11 of the Ping reply. Null until a status block arrives.
  * @property scrollSpeed scroll speed, inside [Limits.SCROLL_SPEED]
  * @property btid set by the user. Only `$000`, `$100`, and `$200` select a text section.
  * @property pingNote note from the latest Ping. Empty means this screen has not been pinged.
@@ -28,20 +29,32 @@ data class Bx5ScreenConfig(
     val fontSize: Int = DEFAULT_FONT_SIZE,
     val colorType: Int = COLOR_TYPE_MONO,
     val controllerAddress: Int = DEFAULT_CONTROLLER_ADDRESS,
+    val responseAddress: Int? = null,
     val scrollSpeed: Int = DEFAULT_SCROLL_SPEED,
     val btid: String = DisplayTarget.SIDE.prefix,
     val pingNote: String = "",
     val online: Boolean = false,
 ) {
     /**
-     * Apply width, height, and color type from a Ping reply when they are in the UI lists.
+     * Apply width, height, color type, and the reported address from a Ping reply.
      *
-     * Font, speed, address, and BTID are not in the Ping reply, so they stay unchanged.
-     * A reply of all zeros marks the screen online and records that no size was measured.
+     * Width, height, and color type are copied when they are in the UI lists.
+     * Font, speed, request address, and BTID stay as the user set them.
+     * [responseAddress] is the controller address at offset 11. A reply of all zeros
+     * marks the screen online and records that no size was measured.
      */
-    fun withPing(width: Int, height: Int, colorType: Int): Bx5ScreenConfig {
+    fun withPing(
+        width: Int,
+        height: Int,
+        colorType: Int,
+        responseAddress: Int? = null,
+    ): Bx5ScreenConfig {
         if (width == 0 && height == 0 && colorType == 0) {
-            return copy(online = true, pingNote = "menjawab, tanpa ukuran layar")
+            return copy(
+                online = true,
+                pingNote = "menjawab, tanpa ukuran layar",
+                responseAddress = responseAddress,
+            )
         }
         val newWidth = width.takeIf { it in WIDTHS }
         val newHeight = height.takeIf { it in HEIGHTS }
@@ -61,6 +74,7 @@ data class Bx5ScreenConfig(
             width = newWidth ?: this.width,
             height = newHeight ?: this.height,
             colorType = newColor ?: this.colorType,
+            responseAddress = responseAddress,
             pingNote = note,
             online = true,
         )
@@ -132,9 +146,10 @@ data class Bx5ScreenConfig(
         /**
          * Integer parsed from a text field.
          *
-         * Returns null when [text] is blank, not an integer, or outside [range].
+         * Returns null when [text] is blank or not an integer.
+         * When [range] is set, a number outside that range is also null.
          */
-        fun parseInRange(text: String, range: IntRange): Int? =
-            text.trim().toIntOrNull()?.takeIf { it in range }
+        fun parseInRange(text: String, range: IntRange? = null): Int? =
+            text.trim().toIntOrNull()?.takeIf { range == null || it in range }
     }
 }

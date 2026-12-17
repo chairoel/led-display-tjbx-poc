@@ -15,7 +15,8 @@ package com.mascill.bx.model
  * @property brightness brightness reported by the controller
  * @property isOn true when the controller reports the screen as on
  * @property baudRate baud rate configured on the controller, decoded from the ping code
- * @property controllerAddress address that was pinged
+ * @property controllerAddress address written in the Ping request
+ * @property responseAddress address at offset 11 of the Ping reply; null when the reply has no status block
  */
 data class PingResult(
     val isConnected: Boolean,
@@ -28,4 +29,5 @@ data class PingResult(
     val isOn: Boolean = false,
     val baudRate: Int = 0,
     val controllerAddress: Int = 0,
+    val responseAddress: Int? = null,
 )

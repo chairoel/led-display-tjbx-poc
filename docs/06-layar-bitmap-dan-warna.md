@@ -27,7 +27,7 @@ Default kartu:
 | 3 | `$100` | 64×16, color type 1 | Panel uji BX-5U1 |
 | 4 | `$100` | 96×16 | Samping, BTID sama dengan screen 3 |
 
-Ping yang berhasil menimpa width, height, dan color type bila masuk daftar: lebar kelipatan 16 dari 16 sampai 512, tinggi 16/32/48/64, warna 1/2/3. Angka di luar daftar dicatat di `pingNote` dan nilai lama tetap. Font default 14 (rentang UI 8–32). Speed 1–8, default 4. Alamat 1–65534.
+Ping yang berhasil menimpa width, height, dan color type bila masuk daftar: lebar kelipatan 16 dari 16 sampai 512, tinggi 16/32/48/64, warna 1/2/3. Angka di luar daftar dicatat di `pingNote` dan nilai lama tetap. Address Response terisi dari offset 11 dan tidak mengganti Address Request. Font default 14. Speed dropdown 1–8, default 4. Address Request dan Font adalah isian angka dengan hint, bukan batas yang menolak nilai.
 
 BTID boleh diganti selagi tersambung. Kiriman berikutnya memakai nilai baru. Hanya `$000`, `$100`, dan `$200` yang memilih bagian. String lain membuat screen itu terlewati.
 

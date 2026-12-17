@@ -41,11 +41,30 @@ Urutan di kode:
 1. `SerialPortManager.connect`.
 2. Untuk tiap `Bx5ScreenConfig` di daftar UI, `pingAddress(alamat)`.
 3. `pingAddress` mengganti `Bx5FrameBuilder` sementara, mengirim Ping, lalu mengembalikan builder sesi.
-4. Jawaban Ping yang memuat width, height, dan color type menimpa kartu bila nilainya ada di daftar UI (`withPing`). Font, speed, alamat, dan BTID tidak ada di jawaban, jadi tidak berubah.
+4. Jawaban Ping yang memuat width, height, dan color type menimpa kartu bila nilainya ada di daftar UI (`withPing`). Address Response diisi dari field Address di offset 11. Address Request, font, speed, dan BTID tidak berubah.
 5. `onlineScreens` hanya yang `online == true`. Screen pertama yang online menjadi screen sesi.
 6. Kalau daftar online kosong, port ditutup dan CONNECT gagal.
 
 Method `connect()` satu screen masih ada: buka port, `ProgramLock(unlocked)` (kegagalan hanya peringatan), lalu Ping. Timeout atau I/O pada Ping itu menutup port. NACK (`Bx5ProtocolException`) dianggap controller masih hidup. UI produksi tidak memakai method ini.
+
+## Kartu screen
+
+Empat baris, kiri lalu kanan:
+
+| Kiri | Kanan |
+|---|---|
+| BTID | Address Request |
+| Font (px) | Scroll speed |
+| Address Response | Color type |
+| Width (px) | Height (px) |
+
+Address Request adalah `controllerAddress`: alamat yang ditulis di header Ping. Hint-nya `(1-4 untuk running text TJ saat ini)`. Field angka tidak menolak nilai di luar hint. Mengubah Address Request mengosongkan Address Response. Selagi tersambung, field ini terkunci.
+
+Address Response adalah `responseAddress`: 2 byte little-endian di offset 11 data Ping. Field-nya nonaktif dan tidak punya hint. Sebelum ada `PingStatus`, isinya tanda minus. Angka ini ditampilkan saja dan tidak menjadi alamat kirim.
+
+Width, height, dan color type tetap dropdown. Ping menimpa ketiganya hanya bila nilai balasan ada di daftar. Scroll speed dropdown 1–8, default 4. Font default 14, hint `(12 untuk running text TJ saat ini)`.
+
+Tombol PING satu alamat menulis Address Response ke kartu yang Address Request-nya sama dengan alamat yang ditanya. Ping yang gagal mengosongkan Address Response kartu itu. Kartu hasil Ping menampilkan Address Request, dan Address Response di samping BTID.
 
 ## Contoh frame Ping yang panel terima
 
@@ -90,7 +109,7 @@ Isi `ReturnPingStatus` setelah offset 36, 31 byte:
 | 0 | 2 | Controller type |
 | 2 | 8 | Firmware ASCII, contoh `16110305` |
 | 10 | 1 | Screen parameter status |
-| 11 | 2 | Address |
+| 11 | 2 | Address. Ditampilkan sebagai Address Response, bukan Address Request |
 | 13 | 1 | Kode baud: `1` = 9600, `2` = 57600 |
 | 14 | 2 | Width |
 | 16 | 2 | Height |
@@ -103,7 +122,7 @@ Isi `ReturnPingStatus` setelah offset 36, 31 byte:
 
 RS-485 bus ini half-duplex: pasangan kabel yang sama dipakai kirim dan terima. `RtnReq` di body sengaja `0x01`, artinya host meminta balasan. Port yang berhasil `open()` hanya berarti file device Android kebuka. Controller bisa tidak ada, baud salah, alamat salah, atau device type salah. Semua itu terlihat sama sampai Ping dijawab atau waktu 3000 ms habis.
 
-RX juga membawa fakta yang tidak ada di form: lebar, tinggi, warna, firmware, kode baud, dan status nyala. CONNECT memakai lebar, tinggi, dan warna itu agar program yang ditulis berikutnya sesuai panel, bukan angka default kartu.
+RX juga membawa lebar, tinggi, warna, firmware, kode baud, status nyala, dan alamat yang tersimpan di kontroller. CONNECT memakai lebar, tinggi, dan warna itu agar program yang ditulis berikutnya sesuai panel, bukan angka default kartu. Alamat di offset 11 hanya mengisi Address Response.
 
 Tanpa RX, aplikasi akan menandai Connected pada port yang sepi, lalu rangkaian tulis program di [03-case-bx5-tulis-program.md](03-case-bx5-tulis-program.md) berjalan ke alamat yang tidak ada.
 
