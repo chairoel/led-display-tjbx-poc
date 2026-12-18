@@ -99,12 +99,20 @@ internal object Bx5BitmapRenderer {
      * - newlines are removed
      * - the background is black and the glyphs use [textColor]. The encoder treats a dark pixel as bit 1
      * - the page count is `ceil(text width / width)`, and at least 1
-     * - text is drawn at x = 0 and centered vertically: `y + (height - lineHeight) / 2`
-     * - each `|` is a [PipeBar.LIT_WIDTH]-column bar as tall as the `|` glyph at
-     *   [fontSize], then [PipeBar.GAP_WIDTH] column left black (LED off). The
-     *   caption starts at column 0.
+     * - text is drawn at x = 0. Static and scrolling text share one baseline,
+     *   taken from the font line rather than from each string's own ink. A short
+     *   static label such as `1K|` would otherwise sit shorter than the running
+     *   text, and a font-size change would appear to affect only the static area.
+     * - each `|` leaves [PipeBar.GAP_WIDTH] column black (LED off) and then lights
+     *   a [PipeBar.LIT_WIDTH]-column bar as tall as the `|` glyph at [fontSize].
+     *   That off column is on the left of the symbol. The caption starts at column 0.
+     * - one column is left dark between letter inks, in the static area and in
+     *   the scrolling area. A word space keeps the font's own space width.
      *
      * @param y extra vertical offset added before centering
+     * @param alignToByte share the static area's spare columns across three gaps:
+     *   before the text, before the last `|`, and after that bar. The area width
+     *   is a multiple of 8 so the scrolling area starts on a byte boundary.
      * @return bitmaps of [width] by [height]. The caller must recycle them.
      */
     fun renderCaptionPages(
@@ -115,6 +123,7 @@ internal object Bx5BitmapRenderer {
         fontSize: Float,
         textColor: Int,
         fontStyle: CaptionFontStyle = CaptionFontStyle.Regular,
+        alignToByte: Boolean = false,
     ): List<Bitmap> {
         val cleaned = text.replace("\n", "").replace("\r", "")
         val paint = TextPaint().apply {
@@ -131,28 +140,8 @@ internal object Bx5BitmapRenderer {
         val canvas = Canvas(full)
         canvas.drawColor(Color.BLACK)
 
-        val metrics = paint.fontMetrics
-        val lineHeight = (metrics.descent - metrics.ascent).toInt()
-        val top = y + (height - lineHeight) / 2
-        val baseline = top - metrics.ascent
-        if (PipeBar.contains(cleaned)) {
-            var cursor = 0
-            val parts = PipeBar.pieces(cleaned)
-            for (i in parts.indices) {
-                val part = parts[i]
-                if (part.isNotEmpty()) {
-                    canvas.drawText(part, cursor.toFloat(), baseline, paint)
-                    cursor += occupiedWidth(paint, part)
-                }
-                if (i < parts.lastIndex) {
-                    val (barTop, barBottom) = pipeSpan(paint, baseline, full.height)
-                    fillBar(full, cursor, barTop, barBottom, paint.color)
-                    cursor += PipeBar.ADVANCE
-                }
-            }
-        } else {
-            canvas.drawText(cleaned, 0f, baseline, paint)
-        }
+        val baseline = captionBaseline(paint, y, height)
+        drawCaption(full, canvas, paint, cleaned, baseline, width, alignToByte)
 
         // Copy each slice into a new bitmap. createBitmap(src, ...) can return that same src.
         val pages = List(pageCount) { i ->
@@ -280,15 +269,239 @@ internal object Bx5BitmapRenderer {
     /**
      * Width of [text] using the same rules as [renderCaptionPages].
      *
-     * A `|` is [PipeBar.ADVANCE] columns. Each slice uses [occupiedWidth], so the
-     * bar starts after the last lit column of the preceding glyph.
+     * A `|` is [PipeBar.ADVANCE] columns. Letter runs leave [LETTER_GAP] dark
+     * column between inks, so the measured width matches the drawn width.
      */
     private fun captionWidth(text: String, paint: TextPaint): Int =
-        if (PipeBar.contains(text)) PipeBar.measure(text) { occupiedWidth(paint, it) }
-        else occupiedWidth(paint, text)
+        if (PipeBar.contains(text)) PipeBar.measure(text) { letterRunWidth(paint, it) }
+        else letterRunWidth(paint, text)
+
+    /** Dark columns kept between the ink of two letters. */
+    internal const val LETTER_GAP = 1
+
+    /**
+     * Where each glyph's ink starts, and the column where the run ends.
+     *
+     * [spaces] marks glyphs that are word spaces. A space keeps its own width and
+     * does not also take [LETTER_GAP]. Two letters always have exactly [LETTER_GAP]
+     * empty column between their ink.
+     */
+    internal fun placeLetters(
+        glyphWidths: IntArray,
+        spaces: BooleanArray = BooleanArray(glyphWidths.size),
+    ): LetterRunPlacement {
+        val origins = IntArray(glyphWidths.size)
+        var cursor = 0
+        var letterBefore = false
+        for (i in glyphWidths.indices) {
+            val space = spaces.getOrElse(i) { false }
+            if (!space && letterBefore) cursor += LETTER_GAP
+            origins[i] = cursor
+            cursor += glyphWidths[i]
+            letterBefore = !space
+        }
+        return LetterRunPlacement(origins, cursor)
+    }
 
     /** Glyph measured to size the `|` bar. Its ink follows the caption font size. */
     private const val PIPE_GLYPH = "|"
+
+    /**
+     * Sample whose ink defines the caption line for every area.
+     *
+     * Cap, ascender, descender, and the pipe bar are all in this string, so a
+     * short static label and a long running sentence share one baseline and one
+     * height at a given font size.
+     */
+    private const val LINE_SAMPLE = "H|gy"
+
+    /**
+     * Where each letter run and each `|` starts inside a byte-aligned static area.
+     *
+     * [partWidths] follows [PipeBar.pieces]: one width per slice, including a
+     * trailing 0 when the label ends with `|`. Spare columns, at most 7, are
+     * shared by the gap before the text, the gap before the last bar, and the
+     * gap after that bar. They are not inserted between letters. The first spare
+     * column goes to the left, then before the bar, then after it. A label with
+     * no bar keeps every spare column on the left.
+     */
+    internal fun placeStaticInk(partWidths: IntArray, areaWidth: Int): StaticInkPlacement {
+        val barCount = (partWidths.size - 1).coerceAtLeast(0)
+        val packed = partWidths.sum() + barCount * PipeBar.ADVANCE
+        val spare = if (packed in 1..areaWidth) areaWidth - packed else 0
+        val slots = if (barCount > 0) spreadColumns(SPARE_SLOT_COUNT, spare) else intArrayOf(spare)
+        val beforeText = slots[0]
+        val beforeBar = slots.getOrElse(1) { 0 }
+        val afterBar = slots.getOrElse(2) { 0 }
+        val partX = IntArray(partWidths.size)
+        val barX = IntArray(barCount)
+        var cursor = beforeText
+        for (i in partWidths.indices) {
+            partX[i] = cursor
+            cursor += partWidths[i]
+            if (i < barCount) {
+                if (i == barCount - 1) cursor += beforeBar
+                barX[i] = cursor
+                cursor += PipeBar.ADVANCE
+                if (i == barCount - 1) cursor += afterBar
+            }
+        }
+        return StaticInkPlacement(partX, barX)
+    }
+
+    /**
+     * Share [spareColumns] across [slotCount] gaps, one column at a time.
+     *
+     * Slot 0 receives the first column, then slot 1, and so on.
+     */
+    private fun spreadColumns(slotCount: Int, spareColumns: Int): IntArray {
+        val slots = IntArray(slotCount)
+        var remaining = spareColumns
+        var index = 0
+        while (remaining > 0 && slotCount > 0) {
+            slots[index % slotCount]++
+            remaining--
+            index++
+        }
+        return slots
+    }
+
+    /** Gaps that can take spare columns: before the text, before `|`, after `|`. */
+    private const val SPARE_SLOT_COUNT = 3
+
+    /**
+     * Draw [text], and when [alignToByte] is set end the ink at [areaWidth].
+     *
+     * Every letter run, static or scrolling, keeps [LETTER_GAP] dark column
+     * between inks. Spare columns of a static area are shared by the left edge,
+     * the gap before the last `|`, and the gap after that bar.
+     */
+    private fun drawCaption(
+        bitmap: Bitmap,
+        canvas: Canvas,
+        paint: TextPaint,
+        text: String,
+        baseline: Float,
+        areaWidth: Int,
+        alignToByte: Boolean,
+    ) {
+        val parts = if (PipeBar.contains(text)) PipeBar.pieces(text) else listOf(text)
+        val widths = IntArray(parts.size) { index ->
+            val part = parts[index]
+            if (part.isEmpty()) 0 else letterRunWidth(paint, part)
+        }
+        val aligned = if (alignToByte) placeStaticInk(widths, areaWidth) else null
+        var cursor = 0
+        for (i in parts.indices) {
+            val part = parts[i]
+            val x = aligned?.partX?.get(i) ?: cursor
+            if (part.isNotEmpty()) drawLetterRun(canvas, paint, part, x, baseline)
+            if (i < parts.lastIndex) {
+                val barX = aligned?.barX?.get(i) ?: (x + widths[i])
+                val (barTop, barBottom) = pipeSpan(paint, baseline, bitmap.height)
+                fillBar(bitmap, barX, barTop, barBottom, paint.color)
+            }
+            if (aligned == null) {
+                cursor += widths[i]
+                if (i < parts.lastIndex) cursor += PipeBar.ADVANCE
+            }
+        }
+    }
+
+    /** Columns one letter run occupies when inks are separated by [LETTER_GAP]. */
+    private fun letterRunWidth(paint: TextPaint, text: String): Int {
+        if (text.isEmpty()) return 0
+        val widths = IntArray(text.length) { index -> glyphInk(paint, text[index]).width }
+        val spaces = BooleanArray(text.length) { index -> text[index] == ' ' }
+        return placeLetters(widths, spaces).end
+    }
+
+    /** Draw [text] so each letter's ink starts [LETTER_GAP] after the previous ink. */
+    private fun drawLetterRun(
+        canvas: Canvas,
+        paint: TextPaint,
+        text: String,
+        origin: Int,
+        baseline: Float,
+    ) {
+        val widths = IntArray(text.length) { index -> glyphInk(paint, text[index]).width }
+        val spaces = BooleanArray(text.length) { index -> text[index] == ' ' }
+        val placed = placeLetters(widths, spaces)
+        for (i in text.indices) {
+            if (text[i] == ' ') continue
+            val ink = glyphInk(paint, text[i])
+            canvas.drawText(text[i].toString(), (origin + placed.origins[i] - ink.left).toFloat(), baseline, paint)
+        }
+    }
+
+    /**
+     * Ink of one glyph relative to a [Canvas.drawText] origin.
+     *
+     * [GlyphInk.left] is the first lit column. [GlyphInk.width] is the lit span.
+     * An empty box falls back to the cursor advance so the glyph still takes space.
+     */
+    private fun glyphInk(paint: TextPaint, ch: Char): GlyphInk {
+        if (ch == ' ') return GlyphInk(0, occupiedWidth(paint, " "))
+        val bounds = Rect()
+        val token = ch.toString()
+        paint.getTextBounds(token, 0, 1, bounds)
+        val width = bounds.width()
+        if (width <= 0) return GlyphInk(0, occupiedWidth(paint, token))
+        return GlyphInk(bounds.left, width)
+    }
+
+    /**
+     * Baseline shared by the static area and the scrolling area.
+     *
+     * The line comes from [LINE_SAMPLE] at [TextPaint.textSize], not from the
+     * string being drawn. Centering each string's own ink made a short static
+     * label shorter than the running text, and the running text already filled
+     * the panel, so changing the font size appeared to move only the static side.
+     */
+    private fun captionBaseline(paint: TextPaint, y: Int, height: Int): Float {
+        val bounds = inkBounds(paint, LINE_SAMPLE)
+        if (bounds.height() <= 0) {
+            val metrics = paint.fontMetrics
+            val lineHeight = metrics.descent - metrics.ascent
+            val top = y + (height - lineHeight) / 2f
+            return top - metrics.ascent
+        }
+        return inkBaseline(bounds.top, bounds.bottom, y, height)
+    }
+
+    /**
+     * Tight vertical bounds of [text] relative to the baseline.
+     *
+     * `|` is not a drawn glyph. Its bar uses the bounds of [PIPE_GLYPH], unioned
+     * with the letters, so the centered block includes the bar.
+     */
+    private fun inkBounds(paint: TextPaint, text: String): Rect {
+        val bounds = Rect()
+        val letters = text.replace("|", "")
+        if (letters.isNotEmpty()) {
+            paint.getTextBounds(letters, 0, letters.length, bounds)
+        }
+        if (!PipeBar.contains(text)) return bounds
+        val pipe = Rect()
+        paint.getTextBounds(PIPE_GLYPH, 0, PIPE_GLYPH.length, pipe)
+        if (bounds.height() <= 0) return pipe
+        bounds.top = minOf(bounds.top, pipe.top)
+        bounds.bottom = maxOf(bounds.bottom, pipe.bottom)
+        return bounds
+    }
+
+    /**
+     * Baseline for ink that runs from [inkTop] to [inkBottom], relative to y = 0.
+     *
+     * [inkTop] is above the baseline and negative. The extra pixel, when the
+     * panel height and the ink height differ by an odd number, stays below the
+     * letters.
+     */
+    internal fun inkBaseline(inkTop: Int, inkBottom: Int, y: Int, height: Int): Float {
+        val inkHeight = inkBottom - inkTop
+        val top = y + (height - inkHeight) / 2
+        return (top - inkTop).toFloat()
+    }
 
     /**
      * Columns [text] occupies when drawn at x = 0.
@@ -335,14 +548,17 @@ internal object Bx5BitmapRenderer {
     }
 
     /**
-     * Paint [PipeBar.LIT_WIDTH] columns at [x], from [top] until [bottom].
+     * Paint [PipeBar.LIT_WIDTH] columns, starting [PipeBar.GAP_WIDTH] after [x],
+     * from [top] until [bottom].
      *
-     * The following [PipeBar.GAP_WIDTH] column is left black, which the encoder
-     * sends as an LED off.
+     * The column at [x] stays black, which the encoder sends as an LED off.
+     * That gap is on the left of the symbol. The columns after the lit bar are
+     * not reserved.
      */
     private fun fillBar(bitmap: Bitmap, x: Int, top: Int, bottom: Int, color: Int) {
-        val last = (x + PipeBar.LIT_WIDTH).coerceAtMost(bitmap.width)
-        for (col in x until last) {
+        val litStart = x + PipeBar.GAP_WIDTH
+        val last = (litStart + PipeBar.LIT_WIDTH).coerceAtMost(bitmap.width)
+        for (col in litStart until last) {
             if (col < 0) continue
             for (row in top until bottom) {
                 bitmap.setPixel(col, row, color)
@@ -366,3 +582,33 @@ internal object Bx5BitmapRenderer {
         return paint.measureText(text).toInt()
     }
 }
+
+/**
+ * Column where each letter run and each `|` starts.
+ *
+ * Produced by [Bx5BitmapRenderer.placeStaticInk].
+ */
+internal class StaticInkPlacement(
+    val partX: IntArray,
+    val barX: IntArray,
+)
+
+/**
+ * Ink of one glyph relative to the draw origin.
+ *
+ * [left] is the first lit column. [width] is how many columns the ink occupies.
+ */
+internal class GlyphInk(
+    val left: Int,
+    val width: Int,
+)
+
+/**
+ * Column where each glyph's ink starts, and the column after the run.
+ *
+ * Produced by [Bx5BitmapRenderer.placeLetters].
+ */
+internal class LetterRunPlacement(
+    val origins: IntArray,
+    val end: Int,
+)

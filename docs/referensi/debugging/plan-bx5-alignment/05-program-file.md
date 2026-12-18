@@ -88,8 +88,8 @@ Satu teks di Android memakai mode 4. Arti byte di firmware tidak didokumentasika
 - Newline dibuang.
 - Latar **hitam**, teks berwarna (bukan teks hitam di latar putih).
 - Tanpa anti-alias.
-- Caption memakai PT Sans Regular atau Bold dari `assets/fonts/`, dipilih per screen (`fontStyle`). Keduanya dimuat `CaptionFont.install`. Default Regular. Ukuran dalam piksel, default 14, bukan point GDI+ dan bukan Tahoma. Anti-alias mati. Lebar memakai tepi tinta face yang dipilih; area statis dibulatkan ke kelipatan 8 supaya area berjalan tidak menimpa huruf terakhir.
-- Teks di x = 0, vertikal di tengah.
+- Caption memakai PT Sans Regular atau Bold dari `assets/fonts/`, dipilih per screen (`fontStyle`). Keduanya dimuat `CaptionFont.install`. Default Regular. Ukuran dalam piksel, default 14, bukan point GDI+ dan bukan Tahoma. Anti-alias mati. Lebar memakai tepi tinta face yang dipilih; area statis dibulatkan ke kelipatan 8 supaya area berjalan tidak menimpa huruf terakhir. Jarak antar huruf, pada statis maupun teks berjalan, adalah 1 kolom mati. Spasi antar kata tetap memakai lebar spasi font. Sisa pembulatan dibagi ke kiri teks statis, sebelum `|`, dan sesudah batang, tanpa bergantung pada jumlah huruf. Simbol `|` sendiri 1 kolom mati di kiri lalu 2 kolom menyala.
+- Teks berjalan mulai di x = 0 halamannya. Statis dan berjalan memakai baseline yang sama dari sampel garis font, jadi tingginya sama dan ukuran font mengubah keduanya.
 - Jumlah page = `ceil(lebar teks / lebar area)`, minimal 1.
 
 ### EncodeColorR (ColorType 1, mono)

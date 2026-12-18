@@ -188,8 +188,10 @@ internal object Bx5ProgramFile {
      * The static width stays a multiple of 8 even when the text ends with `|`.
      * The panel stores pixels in bytes of 8 columns. A scrolling area that starts
      * mid-byte writes that shared byte and clears the last columns of the static
-     * text, so the final letter loses its right edge. The spare columns after the
-     * bar stay dark and belong to the static area.
+     * text, so the final letter loses its right edge. The spare columns are
+     * shared by the gap before the static text, the gap before the last `|`,
+     * and the gap after that bar. Static and scrolling letters both keep one dark
+     * column between inks.
      *
      * @param textWidths text width of each area in pixels. Only index 0 is used for two areas.
      * @param screenWidth physical screen width in pixels
@@ -253,6 +255,7 @@ internal object Bx5ProgramFile {
                 displayMode = a.displayMode,
                 speed = a.scrollSpeed,
                 fontStyle = a.fontStyle,
+                alignToByte = areas.size == DOUBLE_AREA && i == 0,
             )
         }
 

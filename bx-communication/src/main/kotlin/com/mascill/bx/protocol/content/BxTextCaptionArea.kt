@@ -69,6 +69,7 @@ internal class BxTextCaptionArea private constructor(
          * @param fontStyle PT Sans weight used to rasterize [text]
          * @param displayMode page display mode
          * @param speed scroll speed stored in every page header
+         * @param alignToByte share spare columns before the static text, before the last `|`, and after that bar
          */
         fun create(
             x: Int,
@@ -82,6 +83,7 @@ internal class BxTextCaptionArea private constructor(
             displayMode: Int,
             speed: Int,
             fontStyle: CaptionFontStyle = CaptionFontStyle.Regular,
+            alignToByte: Boolean = false,
         ): BxTextCaptionArea {
             val pages = Bx5BitmapRenderer.renderCaptionPages(
                 text = text,
@@ -91,6 +93,7 @@ internal class BxTextCaptionArea private constructor(
                 fontSize = fontSize,
                 textColor = fontColor,
                 fontStyle = fontStyle,
+                alignToByte = alignToByte,
             )
             val pagePixels = pages.map { page ->
                 val px = IntArray(page.width * page.height)

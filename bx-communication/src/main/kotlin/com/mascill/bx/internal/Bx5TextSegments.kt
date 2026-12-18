@@ -24,9 +24,13 @@ import com.mascill.bx.protocol.content.TextCaptionArea
  * TJBX sniff (14 Dec 2026): `1K|` static (mode 1, x=0, width 32) and
  * `Cibubur - Blok M` scrolling (mode 4, x=32, width 32) on a 64×16 panel.
  *
- * A `|` in the static text is a bar 2 columns wide and as tall as the font glyph, then
- * one off column. The block starts at column 0. The scrolling area starts at the next
- * multiple of 8, so it does not share a byte with the end of the static text.
+ * A `|` in the static text leaves one off column, then a bar 2 columns wide and as
+ * tall as the font glyph. The off column is on the left of the symbol. The scrolling
+ * area starts at the next multiple of 8, so it does
+ * not share a byte with the end of the static text. Columns added by that rounding
+ * are shared by the gap before the static text, the gap before the last `|`, and
+ * the gap after that bar. Static and scrolling text both keep one dark column
+ * between letter inks. A word space keeps the font's own width.
  *
  * The app preset ([com.mascill.bx.BtidSections]) already chose which section this is.
  * This object only lays out areas from the section it is given.

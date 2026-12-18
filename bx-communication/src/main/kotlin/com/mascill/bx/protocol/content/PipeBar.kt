@@ -3,19 +3,21 @@ package com.mascill.bx.protocol.content
 /**
  * The `|` in a caption is a separator bar, not a font glyph.
  *
- * Each `|` lights [LIT_WIDTH] columns and then leaves [GAP_WIDTH] column off.
- * The bar is as tall as the `|` glyph at the caption font size, not the panel.
+ * Each `|` leaves [GAP_WIDTH] column off and then lights [LIT_WIDTH] columns.
+ * The off column is on the left of the symbol, so the letters do not touch the
+ * bar. Nothing is reserved on the right of the lit columns. The bar is as tall
+ * as the `|` glyph at the caption font size, not the panel.
  */
 internal object PipeBar {
 
     /** Lit columns drawn for one `|`. */
     const val LIT_WIDTH = 2
 
-    /** Off columns kept after the bar, before the next glyph or the scrolling text. */
+    /** Off columns kept on the left of the lit bar. */
     const val GAP_WIDTH = 1
 
-    /** Columns one `|` occupies: the lit bar plus the off gap. */
-    const val ADVANCE = LIT_WIDTH + GAP_WIDTH
+    /** Columns one `|` occupies: the off gap, then the lit bar. */
+    const val ADVANCE = GAP_WIDTH + LIT_WIDTH
 
     /** True when [text] contains a separator bar. */
     fun contains(text: String): Boolean = text.contains(SEPARATOR)
