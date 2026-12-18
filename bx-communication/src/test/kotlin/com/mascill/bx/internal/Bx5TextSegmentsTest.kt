@@ -1,5 +1,6 @@
 package com.mascill.bx.internal
 
+import com.mascill.bx.model.CaptionFontStyle
 import com.mascill.bx.model.SectionPayload
 import com.mascill.bx.model.TextColor
 import com.mascill.bx.protocol.DISPLAY_MODE_SCROLL_LEFT
@@ -36,6 +37,25 @@ class Bx5TextSegmentsTest {
         assertEquals("Cibubur - Blok M", r[1].text)
         assertEquals(DISPLAY_MODE_SCROLL_LEFT, r[1].displayMode)
         assertEquals(TextColor.GREEN.argb, r[1].textColor)
+        assertEquals(CaptionFontStyle.Regular, r[0].fontStyle)
+    }
+
+    @Test
+    fun `font style is copied onto every area`() {
+        val r = Bx5TextSegments.fromPayload(
+            section = SectionPayload(
+                staticText = "1K|",
+                dynamicText = "Blok M",
+            ),
+            screenWidth = 64,
+            fontSize = 14,
+            scrollSpeed = 4,
+            measureTextWidth = measure,
+            fontStyle = CaptionFontStyle.Bold,
+        )
+        assertEquals(2, r.size)
+        assertEquals(CaptionFontStyle.Bold, r[0].fontStyle)
+        assertEquals(CaptionFontStyle.Bold, r[1].fontStyle)
     }
 
     @Test

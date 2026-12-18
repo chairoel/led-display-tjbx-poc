@@ -66,6 +66,7 @@ internal class Bx5TextWriter(
             Log.i(TAG, "│ Screen: ${screenConfig.width}x${screenConfig.height}" +
                 "  colorType=${screenConfig.colorType}" +
                 "  fontSize=${screenConfig.fontSize}" +
+                "  fontStyle=${screenConfig.fontStyle}" +
                 "  addr=${screenConfig.controllerAddress}")
             Log.i(TAG, "└─────────────────────────────────────────────────")
 
@@ -79,18 +80,23 @@ internal class Bx5TextWriter(
             }
             Log.i(TAG, "Screen $screenId listens to $btid; other prefixes are ignored")
             executor.emitStatus("Screen $screenId hanya menerima $btid")
+            val measureTextWidth = { text: String, fontSize: Int ->
+                Bx5BitmapRenderer.measureCaptionWidth(text, fontSize, screenConfig.fontStyle)
+            }
             val areas = Bx5TextSegments.fromPayload(
                 section = section,
                 screenWidth = screenConfig.width,
                 fontSize = screenConfig.fontSize,
                 scrollSpeed = screenConfig.scrollSpeed,
-                measureTextWidth = Bx5BitmapRenderer::measureCaptionWidth,
+                measureTextWidth = measureTextWidth,
+                fontStyle = screenConfig.fontStyle,
             )
             Log.i(TAG, "TextCaptionAreas generated: ${areas.size} area(s)")
             areas.forEachIndexed { i, area ->
                 Log.d(TAG, "  Area[$i]: text=\"${area.text}\"" +
                     "  color=0x${"%08X".format(area.textColor)}" +
                     "  fontSize=${area.fontSize}" +
+                    "  fontStyle=${area.fontStyle}" +
                     "  scrollSpeed=${area.scrollSpeed}" +
                     "  displayMode=${area.displayMode}")
             }
@@ -106,7 +112,7 @@ internal class Bx5TextWriter(
                 screenWidth = screenConfig.width,
                 screenHeight = screenConfig.height,
                 colorType = screenConfig.colorType,
-                measureTextWidth = Bx5BitmapRenderer::measureCaptionWidth,
+                measureTextWidth = measureTextWidth,
             )
             Log.i(TAG, "┌── PROGRAM FILE ──")
             Log.i(TAG, "│ fileName=${programFile.fileName}")

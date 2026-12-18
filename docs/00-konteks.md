@@ -61,7 +61,8 @@ Tidak ada tipe yang duplikat. Modul BX memiliki protokol dan tipe inputnya (`Run
 | `serial/SerialPortManager.kt` | Buka port, daftar port, kirim, kumpulkan RX, log. Juga `BxTransport` |
 | `domain/model/SampleData.kt` | Preset rute Transjakarta |
 | `domain/model/TjbxScreens.kt` | Preset layar bus: screen → BTID, dikirim ke BX lewat `BtidSections` |
-| `bx-communication` `CaptionFont.kt` | Memuat PT Sans Regular saat aplikasi mulai, untuk bitmap caption |
+| `bx-communication` `CaptionFont.kt` | Memuat PT Sans Regular dan Bold saat aplikasi mulai |
+| `bx-communication` `model/CaptionFontStyle.kt` | Pilihan Regular atau Bold pada kartu screen |
 | `bx-communication` `Bx5Adapter.kt` | Pintu masuk publik: connect, Ping per screen, kirim teks, nyala/mati, disconnect |
 | `bx-communication` `BxTransport.kt` | Interface publik kirim-terima yang dipanggil `Bx5Adapter` |
 | `bx-communication` `model/Bx5ScreenConfig.kt` | Ukuran, font, Address Request, Address Response, BTID, hasil Ping |
@@ -87,7 +88,7 @@ Alamat RS-485 sama dengan `id` screen. BTID memilih bagian teks mana yang dituli
 
 [TJBX.txt](referensi/konfigurasi/TJBX.txt) sempat menulis `$100` untuk screen 1. Layar lebar 128 memakai `$200`. File XML itu sudah dikoreksi. Rencana November di [plan-poc-tjbx](referensi/plan-poc-tjbx/) masih menyalin nilai lama.
 
-CONNECT pada adapter BX-5 men-Ping keempat screen. Yang menjawab disimpan dan dipakai saat kirim. Width, height, dan color type boleh tertimpa dari jawaban Ping bila angkanya ada di daftar UI. Address Response terisi dari offset 11 balasan dan tidak mengganti Address Request. Font, kecepatan, Address Request, dan BTID tetap dari isian.
+CONNECT pada adapter BX-5 men-Ping keempat screen. Yang menjawab disimpan dan dipakai saat kirim. Width, height, dan color type boleh tertimpa dari jawaban Ping bila angkanya ada di daftar UI. Address Response terisi dari offset 11 balasan dan tidak mengganti Address Request. Font, kecepatan, Address Request, dan BTID tetap dari isian. Style font, seperti BTID, hanya bisa diganti pada screen yang menjawab; kiriman berikutnya memakai style itu.
 
 ## Yang belum dibuat
 

@@ -9,6 +9,7 @@ import com.mascill.bx.internal.Bx5TextWriter
 import com.mascill.bx.internal.INTER_COMMAND_DELAY_MS
 import com.mascill.bx.internal.NoMatchingText
 import com.mascill.bx.model.Bx5ScreenConfig
+import com.mascill.bx.model.CaptionFontStyle
 import com.mascill.bx.model.DisplayTarget
 import com.mascill.bx.model.PingResult
 import com.mascill.bx.model.RunningTextPayload
@@ -111,6 +112,7 @@ class Bx5Adapter(
         Log.i(TAG, "│ screenConfig: ${this.screenConfig.width}x${this.screenConfig.height}" +
             "  colorType=${this.screenConfig.colorType}" +
             "  fontSize=${this.screenConfig.fontSize}" +
+            "  fontStyle=${this.screenConfig.fontStyle}" +
             "  scrollSpeed=${this.screenConfig.scrollSpeed}" +
             "  ctrlAddr=${this.screenConfig.controllerAddress}")
         Log.i(TAG, "│ TJBX.txt screen match (best guess):")
@@ -404,6 +406,21 @@ class Bx5Adapter(
         }
         if (screenConfig.controllerAddress == address) {
             screenConfig = screenConfig.copy(btid = btid)
+        }
+    }
+
+    /**
+     * Replace the caption font of an online screen while the session stays open.
+     *
+     * The next [sendText] rasterizes with [fontStyle]. Screens with a different
+     * [address] are unchanged. Width, height, and the open port stay as they are.
+     */
+    fun updateOnlineFontStyle(address: Int, fontStyle: CaptionFontStyle) {
+        onlineScreens = onlineScreens.map { screen ->
+            if (screen.controllerAddress == address) screen.copy(fontStyle = fontStyle) else screen
+        }
+        if (screenConfig.controllerAddress == address) {
+            screenConfig = screenConfig.copy(fontStyle = fontStyle)
         }
     }
 

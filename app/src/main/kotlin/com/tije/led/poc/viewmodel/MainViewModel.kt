@@ -331,7 +331,10 @@ class MainViewModel(private val app: App) : ViewModel() {
                 bx5Config = screens.firstOrNull { it.online } ?: screens.first(),
             )
         }
-        (currentAdapter as? Bx5AdapterBridge)?.delegate?.updateOnlineBtid(config.controllerAddress, config.btid)
+        (currentAdapter as? Bx5AdapterBridge)?.delegate?.let { adapter ->
+            adapter.updateOnlineBtid(config.controllerAddress, config.btid)
+            adapter.updateOnlineFontStyle(config.controllerAddress, config.fontStyle)
+        }
     }
 
     fun addBx5Screen() {

@@ -1,6 +1,7 @@
 package com.mascill.bx.protocol.content
 
 import android.util.Log
+import com.mascill.bx.model.CaptionFontStyle
 import com.mascill.bx.model.TextColor
 import com.mascill.bx.protocol.ARGB_OPAQUE_BLACK
 import com.mascill.bx.protocol.BITS_PER_BYTE
@@ -136,7 +137,8 @@ internal object Bx5ProgramFile {
         Log.d(TAG, "┌── generateProgramFile ──")
         Log.d(TAG, "│ text=\"${areaConfig.text}\"")
         Log.d(TAG, "│ screen=${screenWidth}x$screenHeight colorType=$colorType")
-        Log.d(TAG, "│ fontSize=${areaConfig.fontSize} textColor=0x${"%08X".format(areaConfig.textColor)}")
+        Log.d(TAG, "│ fontSize=${areaConfig.fontSize} fontStyle=${areaConfig.fontStyle}" +
+            " textColor=0x${"%08X".format(areaConfig.textColor)}")
         Log.d(TAG, "│ displayMode=${areaConfig.displayMode} scrollSpeed=${areaConfig.scrollSpeed}")
 
         val area = BxTextCaptionArea.create(
@@ -150,6 +152,7 @@ internal object Bx5ProgramFile {
             text = areaConfig.text,
             displayMode = areaConfig.displayMode,
             speed = areaConfig.scrollSpeed,
+            fontStyle = areaConfig.fontStyle,
         )
 
         val fileName = programName(programIndex)
@@ -249,6 +252,7 @@ internal object Bx5ProgramFile {
                 text = a.text,
                 displayMode = a.displayMode,
                 speed = a.scrollSpeed,
+                fontStyle = a.fontStyle,
             )
         }
 
@@ -324,6 +328,7 @@ internal object Bx5ProgramFile {
  * @property text caption text
  * @property textColor opaque ARGB color drawn before encoding
  * @property fontSize font size in pixels
+ * @property fontStyle PT Sans weight used to measure and draw [text]
  * @property displayMode [com.mascill.bx.protocol.DISPLAY_MODE_STATIC] or
  *   [com.mascill.bx.protocol.DISPLAY_MODE_SCROLL_LEFT]
  * @property scrollSpeed scroll speed stored in the page header
@@ -332,6 +337,7 @@ internal data class TextCaptionArea(
     val text: String,
     val textColor: Int = TextColor.YELLOW.argb,
     val fontSize: Int = DEFAULT_CAPTION_FONT_SIZE,
+    val fontStyle: CaptionFontStyle = CaptionFontStyle.Regular,
     val displayMode: Int = DISPLAY_MODE_SCROLL_LEFT,
     val scrollSpeed: Int = DEFAULT_SCROLL_SPEED,
 )

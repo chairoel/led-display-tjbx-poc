@@ -15,17 +15,20 @@ class Bx5ScreenConfigTest {
         assertEquals(1, c.colorType)
         assertEquals(3, c.controllerAddress)
         assertEquals("\$100", c.btid)
+        assertEquals(CaptionFontStyle.Regular, c.fontStyle)
     }
 
     @Test
     fun `withPing copies width height and color when they are in range`() {
-        val updated = Bx5ScreenConfig().withPing(width = 96, height = 32, colorType = 2)
+        val updated = Bx5ScreenConfig(fontStyle = CaptionFontStyle.Bold)
+            .withPing(width = 96, height = 32, colorType = 2)
         assertEquals(96, updated.width)
         assertEquals(32, updated.height)
         assertEquals(2, updated.colorType)
         assertEquals("\$100", updated.btid)
         assertTrue(updated.online)
         assertEquals(14, updated.fontSize)
+        assertEquals(CaptionFontStyle.Bold, updated.fontStyle)
         assertEquals(3, updated.controllerAddress)
         assertNull(updated.responseAddress)
     }

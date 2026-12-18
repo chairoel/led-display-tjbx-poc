@@ -8,6 +8,7 @@ import android.graphics.Rect
 import android.graphics.Typeface
 import android.text.TextPaint
 import android.util.Log
+import com.mascill.bx.model.CaptionFontStyle
 import com.mascill.bx.protocol.ARGB_OPAQUE_BLACK
 import kotlin.math.ceil
 import kotlin.math.round
@@ -22,21 +23,25 @@ import kotlin.math.round
  * - Anti-alias OFF (pixel-perfect rendering)
  * - Background BLACK (LED off)
  * - Text color from TextColor enum
- * - Caption glyphs use bundled PT Sans Regular
+ * - Caption glyphs use bundled PT Sans Regular or Bold, chosen per screen
  */
 internal object Bx5BitmapRenderer {
 
     private const val TAG = "Bx5BitmapRenderer"
 
     /**
-     * PT Sans Regular (ParaType, SIL Open Font License) in this module's assets.
+     * PT Sans Regular and Bold (ParaType, SIL Open Font License) in this module's assets.
      *
-     * Loaded by [installCaptionFont]. The license text is `fonts/OFL.txt` beside the file.
+     * Loaded by [installCaptionFont]. The license text is `fonts/OFL.txt` beside the files.
      */
-    private const val PT_SANS_ASSET = "fonts/PTSans-Regular.ttf"
+    private const val PT_SANS_REGULAR_ASSET = "fonts/PTSans-Regular.ttf"
+    private const val PT_SANS_BOLD_ASSET = "fonts/PTSans-Bold.ttf"
 
     @Volatile
-    private var ptSans: Typeface? = null
+    private var regular: Typeface? = null
+
+    @Volatile
+    private var bold: Typeface? = null
 
     @Volatile
     private var reportedMissingFont = false
@@ -45,22 +50,30 @@ internal object Bx5BitmapRenderer {
     private const val DEFAULT_TEXT_FONT = "sans-serif"
 
     /**
-     * Load PT Sans for caption measurement and drawing.
+     * Load both PT Sans faces for caption measurement and drawing.
      *
      * [com.mascill.bx.CaptionFont.install] calls this once from application startup.
-     * Measuring and drawing both use the loaded face, so the static area width matches the glyphs.
+     * Measuring and drawing both use the face named by the screen card, so the static
+     * area width matches the glyphs.
      */
     fun installCaptionFont(assets: AssetManager) {
-        ptSans = Typeface.createFromAsset(assets, PT_SANS_ASSET)
+        val regularFace = Typeface.createFromAsset(assets, PT_SANS_REGULAR_ASSET)
+        val boldFace = Typeface.createFromAsset(assets, PT_SANS_BOLD_ASSET)
+        regular = regularFace
+        bold = boldFace
     }
 
     /**
      * Face used by [renderCaptionPages] and [measureCaptionWidth].
      *
-     * Before [installCaptionFont], this is the platform sans-serif.
+     * Before [installCaptionFont], this is the platform sans-serif at the same weight.
      */
-    private fun captionTypeface(): Typeface {
-        ptSans?.let { return it }
+    private fun captionTypeface(style: CaptionFontStyle): Typeface {
+        val loaded = when (style) {
+            CaptionFontStyle.Regular -> regular
+            CaptionFontStyle.Bold -> bold
+        }
+        if (loaded != null) return loaded
         if (!reportedMissingFont) {
             reportedMissingFont = true
             Log.w(
@@ -68,7 +81,8 @@ internal object Bx5BitmapRenderer {
                 "PT Sans is not loaded. Caption glyphs use the platform sans-serif until CaptionFont.install runs.",
             )
         }
-        return Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+        val weight = if (style == CaptionFontStyle.Bold) Typeface.BOLD else Typeface.NORMAL
+        return Typeface.create(Typeface.SANS_SERIF, weight)
     }
 
     /**
@@ -100,11 +114,12 @@ internal object Bx5BitmapRenderer {
         height: Int,
         fontSize: Float,
         textColor: Int,
+        fontStyle: CaptionFontStyle = CaptionFontStyle.Regular,
     ): List<Bitmap> {
         val cleaned = text.replace("\n", "").replace("\r", "")
         val paint = TextPaint().apply {
             this.textSize = fontSize
-            this.typeface = captionTypeface()
+            this.typeface = captionTypeface(fontStyle)
             this.isAntiAlias = false
             this.color = textColor or ARGB_OPAQUE_BLACK
         }
@@ -246,15 +261,17 @@ internal object Bx5BitmapRenderer {
      * Used to size the static area in a two-text layout.
      *
      * @param fontSize font size in pixels
+     * @param fontStyle PT Sans weight, the same value later passed to [renderCaptionPages]
      */
     fun measureCaptionWidth(
         text: String,
         fontSize: Int,
+        fontStyle: CaptionFontStyle = CaptionFontStyle.Regular,
     ): Int {
         val cleaned = text.replace("\n", "").replace("\r", "")
         val paint = TextPaint().apply {
             this.textSize = fontSize.toFloat()
-            this.typeface = captionTypeface()
+            this.typeface = captionTypeface(fontStyle)
             this.isAntiAlias = false
         }
         return captionWidth(cleaned, paint)

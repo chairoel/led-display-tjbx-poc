@@ -1,5 +1,6 @@
 package com.mascill.bx.internal
 
+import com.mascill.bx.model.CaptionFontStyle
 import com.mascill.bx.model.SectionPayload
 import com.mascill.bx.protocol.DISPLAY_MODE_SCROLL_LEFT
 import com.mascill.bx.protocol.DISPLAY_MODE_STATIC
@@ -39,6 +40,7 @@ internal object Bx5TextSegments {
      *
      * @param screenWidth physical screen width, used to check that the static area fits
      * @param fontSize caption font size in pixels
+     * @param fontStyle PT Sans weight copied onto each area. [measureTextWidth] must use this face.
      * @param scrollSpeed scroll speed copied onto each area
      * @param measureTextWidth text width in pixels; used only to check the static area
      */
@@ -48,6 +50,7 @@ internal object Bx5TextSegments {
         fontSize: Int,
         scrollSpeed: Int,
         measureTextWidth: (text: String, fontSize: Int) -> Int,
+        fontStyle: CaptionFontStyle = CaptionFontStyle.Regular,
     ): List<TextCaptionArea> {
         if (!section.enabled) return emptyList()
 
@@ -61,6 +64,7 @@ internal object Bx5TextSegments {
             text = text,
             textColor = color,
             fontSize = fontSize,
+            fontStyle = fontStyle,
             scrollSpeed = scrollSpeed,
             displayMode = DISPLAY_MODE_SCROLL_LEFT,
         )
@@ -71,6 +75,7 @@ internal object Bx5TextSegments {
                     text = staticText,
                     textColor = staticColor!!,
                     fontSize = fontSize,
+                    fontStyle = fontStyle,
                     scrollSpeed = scrollSpeed,
                     displayMode = DISPLAY_MODE_STATIC,
                 )

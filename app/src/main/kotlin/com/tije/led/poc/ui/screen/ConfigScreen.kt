@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.mascill.bx.model.Bx5ScreenConfig
+import com.mascill.bx.model.CaptionFontStyle
 import com.mascill.bx.model.DisplayTarget
 import com.mascill.bx.model.PingResult
 import com.tije.led.poc.domain.model.AdapterType
@@ -273,8 +274,8 @@ private fun Bx5ConfigSection(
             )
             if (!editable) {
                 Text(
-                    text = "Ukuran, font, speed, dan Address Request terkunci selagi terhubung. " +
-                            "BTID hanya bisa diubah pada screen yang menjawab.",
+                    text = "Ukuran, font (px), speed, dan Address Request terkunci selagi terhubung. " +
+                            "Font style dan BTID hanya bisa diubah pada screen yang menjawab.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -295,14 +296,15 @@ private fun Bx5ConfigSection(
             }
 
             screens.forEachIndexed { index, screen ->
+                val answeredOnly = editable || (
+                    uiState.connectionStatus == ConnectionStatus.CONNECTED && screen.online
+                    )
                 ScreenConfigCard(
                     index = index,
                     screen = screen,
                     editable = editable,
-                    btidEnabled = editable || (
-                            uiState.connectionStatus == ConnectionStatus.CONNECTED &&
-                                    screen.online
-                            ),
+                    fontStyleEnabled = answeredOnly,
+                    btidEnabled = answeredOnly,
                     canRemove = editable && screens.size > TjbxScreens.MIN_SCREENS,
                     duplicateAddress = screens.count {
                         it.controllerAddress == screen.controllerAddress
@@ -335,6 +337,7 @@ private fun ScreenConfigCard(
     index: Int,
     screen: Bx5ScreenConfig,
     editable: Boolean,
+    fontStyleEnabled: Boolean,
     btidEnabled: Boolean,
     canRemove: Boolean,
     duplicateAddress: Boolean,
@@ -391,6 +394,16 @@ private fun ScreenConfigCard(
                     enabled = btidEnabled,
                     modifier = Modifier.weight(1f),
                 )
+                GenericDropdown(
+                    label = "Font Type",
+                    selectedValue = screen.fontStyle,
+                    values = Bx5ScreenConfig.FONT_STYLES,
+                    onValueSelected = { onChange(screen.copy(fontStyle = it)) },
+                    valueLabel = CaptionFontStyle::name,
+                    enabled = fontStyleEnabled,
+                    supportingText = "PT Sans",
+                    modifier = Modifier.weight(1f),
+                )
                 BoundedNumberField(
                     label = "Address Request",
                     hint = "(1-4 untuk running text TJ saat ini)",
@@ -411,7 +424,7 @@ private fun ScreenConfigCard(
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 BoundedNumberField(
-                    label = "Font (px)",
+                    label = "Font Size(px)",
                     hint = "(12 untuk running text TJ saat ini)",
                     value = screen.fontSize,
                     enabled = editable,

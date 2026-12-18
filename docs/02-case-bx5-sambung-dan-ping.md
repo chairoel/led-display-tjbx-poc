@@ -60,6 +60,8 @@ Empat baris, kiri lalu kanan:
 
 Address Request adalah `controllerAddress`: alamat yang ditulis di header Ping. Hint-nya `(1-4 untuk running text TJ saat ini)`. Field angka tidak menolak nilai di luar hint. Mengubah Address Request mengosongkan Address Response. Selagi tersambung, field ini terkunci.
 
+Dropdown **Font** (PT Sans Regular atau Bold) mengikuti BTID. Selagi tersambung, hanya screen yang menjawab yang bisa diganti. Pilihan itu ditulis ke screen online tersebut, dan kiriman berikutnya digambar dengan style itu. Ukuran font (px) tetap terkunci.
+
 Address Response adalah `responseAddress`: 2 byte little-endian di offset 11 data Ping. Field-nya nonaktif dan tidak punya hint. Sebelum ada `PingStatus`, isinya tanda minus. Angka ini ditampilkan saja dan tidak menjadi alamat kirim.
 
 Width, height, dan color type tetap dropdown. Ping menimpa ketiganya hanya bila nilai balasan ada di daftar. Scroll speed dropdown 1–8, default 4. Font default 14, hint `(12 untuk running text TJ saat ini)`.

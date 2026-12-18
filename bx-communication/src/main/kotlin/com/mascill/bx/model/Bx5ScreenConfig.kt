@@ -15,6 +15,7 @@ import com.mascill.bx.protocol.DEFAULT_SCROLL_SPEED
  * @property width panel width in pixels
  * @property height panel height in pixels
  * @property fontSize caption font size in pixels
+ * @property fontStyle PT Sans Regular or Bold. Ping does not change it.
  * @property colorType 1 = mono, 2 = RG, 3 = RGB565. The BX-5U1 test panel is mono.
  * @property controllerAddress address written in the Ping request. The BX-5U1 test panel answers at 3.
  * @property responseAddress address at offset 11 of the Ping reply. Null until a status block arrives.
@@ -27,6 +28,7 @@ data class Bx5ScreenConfig(
     val width: Int = DEFAULT_WIDTH,
     val height: Int = DEFAULT_HEIGHT,
     val fontSize: Int = DEFAULT_FONT_SIZE,
+    val fontStyle: CaptionFontStyle = CaptionFontStyle.Regular,
     val colorType: Int = COLOR_TYPE_MONO,
     val controllerAddress: Int = DEFAULT_CONTROLLER_ADDRESS,
     val responseAddress: Int? = null,
@@ -39,7 +41,7 @@ data class Bx5ScreenConfig(
      * Apply width, height, color type, and the reported address from a Ping reply.
      *
      * Width, height, and color type are copied when they are in the UI lists.
-     * Font, speed, request address, and BTID stay as the user set them.
+     * Font size, font style, speed, request address, and BTID stay as the user set them.
      * [responseAddress] is the controller address at offset 11. A reply of all zeros
      * marks the screen online and records that no size was measured.
      */
@@ -130,6 +132,9 @@ data class Bx5ScreenConfig(
 
         /** Allowed caption font sizes, in pixels. */
         val FONT_SIZE = MIN_FONT_SIZE..MAX_FONT_SIZE
+
+        /** PT Sans weights offered on the screen card. */
+        val FONT_STYLES = CaptionFontStyle.entries
 
         /** Allowed controller addresses. */
         val CONTROLLER_ADDRESS = MIN_CONTROLLER_ADDRESS..MAX_CONTROLLER_ADDRESS

@@ -1,6 +1,7 @@
 package com.mascill.bx.protocol.content
 
 import android.graphics.Bitmap
+import com.mascill.bx.model.CaptionFontStyle
 import com.mascill.bx.protocol.SIZE_BYTE
 import com.mascill.bx.protocol.SIZE_INT16
 import com.mascill.bx.protocol.SIZE_INT32
@@ -65,6 +66,7 @@ internal class BxTextCaptionArea private constructor(
          * @param colorType 1 = mono, 2 = RG, 3 = RGB565
          * @param fontColor opaque ARGB color
          * @param fontSize font size in pixels
+         * @param fontStyle PT Sans weight used to rasterize [text]
          * @param displayMode page display mode
          * @param speed scroll speed stored in every page header
          */
@@ -79,6 +81,7 @@ internal class BxTextCaptionArea private constructor(
             text: String,
             displayMode: Int,
             speed: Int,
+            fontStyle: CaptionFontStyle = CaptionFontStyle.Regular,
         ): BxTextCaptionArea {
             val pages = Bx5BitmapRenderer.renderCaptionPages(
                 text = text,
@@ -87,6 +90,7 @@ internal class BxTextCaptionArea private constructor(
                 height = height,
                 fontSize = fontSize,
                 textColor = fontColor,
+                fontStyle = fontStyle,
             )
             val pagePixels = pages.map { page ->
                 val px = IntArray(page.width * page.height)
