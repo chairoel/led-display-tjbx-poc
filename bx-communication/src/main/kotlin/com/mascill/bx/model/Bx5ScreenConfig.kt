@@ -28,7 +28,7 @@ data class Bx5ScreenConfig(
     val width: Int = DEFAULT_WIDTH,
     val height: Int = DEFAULT_HEIGHT,
     val fontSize: Int = DEFAULT_FONT_SIZE,
-    val fontStyle: CaptionFontStyle = CaptionFontStyle.Regular,
+    val fontStyle: CaptionFontStyle = CaptionFontStyle.Bold,
     val colorType: Int = COLOR_TYPE_MONO,
     val controllerAddress: Int = DEFAULT_CONTROLLER_ADDRESS,
     val responseAddress: Int? = null,
@@ -104,7 +104,7 @@ data class Bx5ScreenConfig(
         private const val DEFAULT_HEIGHT = 16
 
         /** Default caption font size, in pixels. */
-        private const val DEFAULT_FONT_SIZE = 14
+        private const val DEFAULT_FONT_SIZE = 16
 
         /** Smallest caption font size offered in the UI, in pixels. */
         private const val MIN_FONT_SIZE = 8
