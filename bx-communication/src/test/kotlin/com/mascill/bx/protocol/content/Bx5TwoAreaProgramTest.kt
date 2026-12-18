@@ -6,12 +6,12 @@ import org.junit.Assert.assertThrows
 import org.junit.Test
 
 /**
- * Program dua area (statis + berjalan) seperti hasil sniff TJBX 14 Des 2026
- * untuk teks "1K| Cibubur - Blok M" pada panel 64×16 mono:
+ * Two-area program (static plus scrolling), matching the TJBX sniff of 14 Dec 2026
+ * for the text "1K| Cibubur - Blok M" on a 64×16 monochrome panel:
  *
- * - area 0: X=0,  W=32, 1 page,  mode 1 (statis),  speed 2 → 93 B
- * - area 1: X=32, W=32, 4 page,  mode 4 (berjalan), speed 2 → 336 B
- * - file `P000` total 464 B
+ * - area 0: X=0,  W=32, 1 page,  mode 1 (static),    speed 2 → 93 B
+ * - area 1: X=32, W=32, 4 pages, mode 4 (scrolling), speed 2 → 336 B
+ * - file `P000` totals 464 B
  */
 class Bx5TwoAreaProgramTest {
 
@@ -29,7 +29,7 @@ class Bx5TwoAreaProgramTest {
         val staticArea = area(0, 1, 1).data
         assertEquals(93, staticArea.size)
         assertArrayEquals(hex(0, 0, 0, 0, 0, 0x20, 0, 0x10, 0, 0, 1, 0), staticArea.copyOfRange(0, 12))
-        // PageLen 4D 00 00 00 lalu page header 00 01 00 02 00 00 01 40 00 00 00 00 00
+        // PageLen 4D 00 00 00, then page header 00 01 00 02 00 00 01 40 00 00 00 00 00
         assertArrayEquals(
             hex(0x4D, 0, 0, 0, 0, 0x01, 0, 0x02, 0, 0, 0x01, 0x40, 0, 0, 0, 0, 0),
             staticArea.copyOfRange(12, 29),
@@ -48,7 +48,7 @@ class Bx5TwoAreaProgramTest {
     fun `two area program file is 464 bytes like TJBX`() {
         val file = Bx5ProgramFile.build("P000", listOf(area(0, 1, 1).data, area(32, 4, 4).data))
         assertEquals(464, file.size)
-        // AreaLen area pertama (4 byte LE) tepat setelah header 23 B
+        // First area's AreaLen (4-byte LE) sits immediately after the 23-byte header
         assertArrayEquals(hex(93, 0, 0, 0), file.copyOfRange(23, 27))
         assertArrayEquals(hex(0x50, 1, 0, 0), file.copyOfRange(23 + 4 + 93, 23 + 4 + 93 + 4)) // 336 = 0x150
     }

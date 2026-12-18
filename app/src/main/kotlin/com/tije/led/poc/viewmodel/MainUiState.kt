@@ -22,13 +22,13 @@ data class MainUiState(
     val connectionError: String = "",
     val adapterType: AdapterType = AdapterType.SIMPLE_TEXT,
     val selectedPort: String = "",
-    val baudRate: Int = 2400, // Default untuk Simple Text (OBU standard)
+    val baudRate: Int = 2400, // Default for Simple Text (OBU standard)
     val availablePorts: List<String> = emptyList(),
 
-    // BX-5: minimal 4 screen, bisa ditambah. Yang menjawab Ping (online) dipakai CONNECT dan kirim.
+    // BX-5: at least 4 screens, and more can be added. Screens that answer Ping (online) are used by CONNECT and send.
     val bx5Screens: List<Bx5ScreenConfig> = TjbxScreens.screens(),
     val bx5Config: Bx5ScreenConfig = Bx5ScreenConfig(),
-    // Alamat yang dituju PING Quick Actions. Bergeser ke screen terakhir setelah kirim.
+    // Address targeted by PING Quick Actions. Moves to the last screen after a send.
     val bx5SessionAddress: Int? = null,
 
     // Send text — Indoor
@@ -63,7 +63,7 @@ data class MainUiState(
     val logFilter: LogEntry.LogDirection? = null,
 ) {
     /**
-     * Build RunningTextPayload dari current UI state.
+     * Build a RunningTextPayload from the current UI state.
      */
     fun buildPayload(): RunningTextPayload = RunningTextPayload(
         indoor = SectionPayload(
@@ -90,14 +90,14 @@ data class MainUiState(
     )
 
     /**
-     * Build preview string untuk Simple Text mode.
+     * Build the preview string for Simple Text mode.
      */
     fun buildPreview(): String {
         return SimpleTextFrameBuilder.buildMultiFrame(buildPayload())
     }
 
     /**
-     * Filter log entries berdasarkan direction.
+     * Filter log entries by direction.
      */
     val filteredLogs: List<LogEntry>
         get() = if (logFilter == null) {
@@ -107,7 +107,7 @@ data class MainUiState(
         }
 
     /**
-     * Check apakah bisa kirim (connected dan ada teks).
+     * True when a send is allowed: connected, and there is text to send.
      */
     val canSend: Boolean
         get() = connectionStatus == ConnectionStatus.CONNECTED && buildPreview().isNotBlank()

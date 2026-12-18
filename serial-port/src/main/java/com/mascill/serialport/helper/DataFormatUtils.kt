@@ -3,7 +3,7 @@ package com.mascill.serialport.helper
 /**
  * DataFormatUtils
  *
- *  Util konversi data (Hex <-> Byte)
+ *  Hex and byte conversion helpers.
  *
  * @author
  * <p>
@@ -13,7 +13,7 @@ package com.mascill.serialport.helper
 object DataFormatUtils {
 
     // -------------------------------------------------------
-    /** Cek ganjil/genap dengan bitwise; return 1 jika ganjil, 0 jika genap */
+    /** Odd/even check with a bitwise AND. Returns 1 when odd, 0 when even. */
     @JvmStatic
     fun isOdd(num: Int): Int = num and 0x1
 
@@ -33,7 +33,7 @@ object DataFormatUtils {
     fun byte2Hex(inByte: Byte): String = "%02X".format(inByte)
 
     // -------------------------------------------------------
-    /** ByteArray -> HEX string dengan spasi antar byte ("0A FF 12 ") */
+    /** ByteArray to a HEX string with a space between bytes ("0A FF 12 "). */
     @JvmStatic
     fun byteArrToHex(inBytArr: ByteArray): String {
         val sb = StringBuilder(inBytArr.size * 3)
@@ -44,7 +44,7 @@ object DataFormatUtils {
     }
 
     // -------------------------------------------------------
-    /** ByteArray (subset) -> HEX string tanpa spasi antar byte ("0AFF12") */
+    /** ByteArray subset to a HEX string with no space between bytes ("0AFF12"). */
     @JvmStatic
     fun byteArrToHex(inBytArr: ByteArray, offset: Int, byteCount: Int): String {
         val end = (offset + byteCount).coerceAtMost(inBytArr.size)
@@ -56,13 +56,13 @@ object DataFormatUtils {
     }
 
     // -------------------------------------------------------
-    /** Hex string (boleh mengandung spasi) -> ByteArray */
+    /** Hex string, spaces allowed, to a ByteArray. */
     @JvmStatic
     fun hexToByteArr(inHexRaw: String): ByteArray {
         var inHex = inHexRaw.replace("\\s".toRegex(), "")
         var hexLen = inHex.length
 
-        // Jika panjang ganjil, prepend '0'
+        // Odd length: prepend '0'
         if (isOdd(hexLen) == 1) {
             inHex = "0$inHex"
             hexLen++
@@ -83,7 +83,7 @@ object DataFormatUtils {
     /** CharArray -> ByteArray (UTF-8) */
     @JvmStatic
     fun getBytes(chars: CharArray): ByteArray {
-        // Pakai UTF-8 yang benar (panjang byte bisa > panjang char jika multibyte)
+        // Real UTF-8: one character may take more than one byte
         return String(chars).toByteArray(Charsets.UTF_8)
     }
 }

@@ -7,7 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** Preset layar bus: screen → BTID, dan BTID → bagian payload. Screen 1 memakai `$200`. */
+/** Bus-display preset: screen to BTID, and BTID to payload section. Screen 1 uses `$200`. */
 class TjbxScreensTest {
 
     @Test

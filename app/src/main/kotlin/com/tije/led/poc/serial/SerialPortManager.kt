@@ -15,13 +15,13 @@ import java.util.concurrent.TimeoutException
 import kotlin.coroutines.resume
 
 /**
- * Wrapper untuk serial port operations.
- * Menyediakan API high-level untuk connect, send, receive, dan disconnect.
+ * Wrapper for serial-port operations.
+ * High-level API for connect, send, receive, and disconnect.
  *
- * Catatan penting:
- * - Gunakan send(ByteArray) untuk kirim data binary (BX-5 protocol)
- * - sendAndReceive() untuk command-response pattern dengan timeout
- * - logFlow emit setiap TX/RX untuk debugging
+ * Notes:
+ * - Use send(ByteArray) for binary data (BX-5 protocol).
+ * - sendAndReceive() is the command-response pattern with a timeout.
+ * - logFlow emits every TX and RX for debugging.
  * - Logcat tag: LedSend
  */
 class SerialPortManager(
@@ -70,9 +70,9 @@ class SerialPortManager(
     }
 
     /**
-     * Send binary data to serial port.
-     * Gunakan SerialHelper.send(ByteArray) langsung — support binary.
-     * BUKAN SerialModuleAccess.sendDataSerial(String) yang text-only.
+     * Send binary data to the serial port.
+     * Calls SerialHelper.send(ByteArray) directly, which supports binary.
+     * SerialModuleAccess.sendDataSerial(String) is text-only and is not used here.
      */
     fun send(data: ByteArray): Result<Unit> {
         return try {
@@ -88,14 +88,14 @@ class SerialPortManager(
     }
 
     /**
-     * Send data and wait for response with timeout.
-     * Untuk BX-5 protocol yang butuh command-response pattern.
+     * Send data and wait for a response, with a timeout.
+     * Used by the BX-5 protocol, which needs a command-response pattern.
      *
-     * Chunk RX dicatat begitu sampai. Byte dikumpulkan sampai [isComplete]
-     * true, atau sampai tidak ada byte baru selama [RX_IDLE_MS].
-     * Idle timeout baru berlaku setelah [hasFrameStart] true; sebelum itu
-     * (mis. hanya byte noise) tetap ditunggu sampai [timeoutMs].
-     * Kalau tidak ada byte sama sekali sampai timeout, hasilnya gagal.
+     * Each RX chunk is recorded as soon as it arrives. Bytes are collected until
+     * [isComplete] is true, or until no new byte arrives for [RX_IDLE_MS].
+     * The idle timeout starts only after [hasFrameStart] is true. Before that
+     * (for example, when the buffer holds only noise) the wait runs until [timeoutMs].
+     * If no byte arrives before the timeout, the result is a failure.
      */
     override suspend fun sendAndReceive(
         data: ByteArray,
@@ -108,8 +108,8 @@ class SerialPortManager(
         return try {
             logTx(data)
             writeOrThrow(data)
-            // RS485 turnaround delay: beri waktu converter switch dari TX → RX mode
-            // Tanpa delay ini, bytes pertama dari response bisa hilang di half-duplex RS485
+            // RS485 turnaround delay: give the converter time to switch from TX to RX.
+            // Without this delay, the first response bytes can be lost on half-duplex RS485.
             Thread.sleep(RS485_TURNAROUND_MS)
             Log.d(TAG, "  TX written OK + ${RS485_TURNAROUND_MS}ms turnaround, waiting for response...")
             val startMs = System.currentTimeMillis()
@@ -258,16 +258,16 @@ class SerialPortManager(
     companion object {
         const val TAG = "LedSend"
 
-        /** Jeda setelah chunk terakhir sebelum frame dianggap selesai datang. */
+        /** Pause after the last chunk before the frame is treated as complete. */
         private const val RX_IDLE_MS = 200L
 
-        /** Logcat membatasi ~4 KB per baris; 1200 B hex ≈ 3,6 KB. */
+        /** Logcat caps a line at about 4 KB; 1200 bytes of hex is about 3.6 KB. */
         private const val RX_LOG_MAX_BYTES = 1200
 
         /**
-         * RS485 turnaround delay (ms).
-         * Waktu tunggu setelah TX selesai agar converter RS485 half-duplex
-         * sempat switch dari mode transmit ke mode receive.
+         * RS485 turnaround delay, in milliseconds.
+         * Wait after TX finishes so a half-duplex RS485 converter
+         * can switch from transmit mode to receive mode.
          */
         private const val RS485_TURNAROUND_MS = 20L
     }

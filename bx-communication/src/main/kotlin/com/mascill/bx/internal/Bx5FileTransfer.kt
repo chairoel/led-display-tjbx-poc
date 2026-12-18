@@ -100,7 +100,7 @@ internal class Bx5FileTransfer(
         }
         delay(INTER_COMMAND_DELAY_MS)
 
-        // Step 2b: RDB — ReadDirBlock sampai LastBlockFlag = 1 (C# BxScreen.WriteProgram)
+        // Step 2b: RDB — ReadDirBlock until LastBlockFlag = 1 (C# BxScreen.WriteProgram)
         var dirOffset = 0
         for (i in 0 until MAX_DIR_BLOCKS) {
             Log.i(TAG, "▶ Step 2b: RDB (ReadDirBlock) dirOffset=$dirOffset")

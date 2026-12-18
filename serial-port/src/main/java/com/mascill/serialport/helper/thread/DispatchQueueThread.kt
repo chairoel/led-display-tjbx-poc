@@ -5,11 +5,11 @@ import java.util.concurrent.LinkedBlockingQueue
 import java.lang.Object
 
 /**
- * Thread antrian display yang independen dari Activity.
- * Kirim data via [addQueue], bangunkan via [setResume], dan hentikan via [stopRunning].
+ * Display queue thread that runs independently of an Activity.
+ * Enqueue data with [addQueue], wake the thread with [setResume], and stop it with [stopRunning].
  *
- * @param onData callback untuk setiap paket yang di-pop dari antrian
- * @param perItemSleepMs jeda kecil antar item (default 5ms) agar UI tidak janky
+ * @param onData callback for each packet taken from the queue
+ * @param perItemSleepMs short pause between items (default 5 ms) so the UI stays responsive
  */
 class DispatchQueueThread(
     private val onData: (ByteArray) -> Unit,
@@ -56,7 +56,7 @@ class DispatchQueueThread(
         (this as Object).notify()
     }
 
-    /** Hentikan loop dan bangunkan thread kalau sedang wait */
+    /** Stop the loop and wake the thread if it is waiting. */
     fun stopRunning() {
         running = false
         setResume()

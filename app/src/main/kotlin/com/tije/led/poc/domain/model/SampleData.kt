@@ -3,8 +3,8 @@ package com.tije.led.poc.domain.model
 import com.mascill.bx.model.TextColor
 
 /**
- * Sample preset untuk mengisi form dengan data contoh real dari bus Transjakarta.
- * Sumber: docs/referensi/decompile-result/08-sample-data.md
+ * Sample preset that fills the form with real example data from a Transjakarta bus.
+ * Source: docs/referensi/decompile-result/08-sample-data.md
  */
 data class SamplePreset(
     val name: String,
@@ -33,8 +33,8 @@ data class SamplePreset(
 object SampleDataPresets {
 
     /**
-     * Skenario: Bus rute 1K mendekati halte Blok M
-     * Source: docs/referensi/decompile-result/08-sample-data.md — Skenario utama
+     * Scenario: route 1K bus approaching the Blok M stop.
+     * Source: docs/referensi/decompile-result/08-sample-data.md — main scenario
      * Raw: $000~Menuju Blok M%$100~1K|~Cibubur - Blok M%$200~1K|~Cibubur - Blok M%
      */
     val rute1kBlokM = SamplePreset(
@@ -48,7 +48,7 @@ object SampleDataPresets {
     )
 
     /**
-     * Skenario A: Rute PIK (1A), mendekati Shelter NICE
+     * Scenario A: PIK route (1A), approaching the NICE shelter.
      * Raw: $000~Menuju NICE%$100~1A|~PIK 2 - PIK Avenue via Nice%$200~1A|~PIK 2 - PIK Avenue via Nice%
      */
     val rute1aPik = SamplePreset(
@@ -62,7 +62,7 @@ object SampleDataPresets {
     )
 
     /**
-     * Skenario C: Menuju Depo (non-rute)
+     * Scenario C: heading to the depot (off-route).
      * Raw: $000~Menuju Depo%$100~TJ|~Menuju Depo%
      */
     val menujuDepo = SamplePreset(
@@ -74,7 +74,7 @@ object SampleDataPresets {
     )
 
     /**
-     * Skenario E: Persiapan Layanan
+     * Scenario E: preparing for service.
      * Raw: $000~Persiapan Layanan%$100~TJ|~Persiapan Layanan%
      */
     val persiapanLayanan = SamplePreset(
@@ -86,7 +86,7 @@ object SampleDataPresets {
     )
 
     /**
-     * Skenario D: Rute panjang Bekasi - Blok M (B13)
+     * Scenario D: long route Bekasi–Blok M (B13).
      * Raw: $000~Menuju Halte Cipinang%$100~B13|~Bekasi Barat - Blok M%$200~B13|~Bekasi Barat - Blok M%
      */
     val ruteB13Bekasi = SamplePreset(
@@ -100,7 +100,7 @@ object SampleDataPresets {
     )
 
     /**
-     * Skenario B: Pesan darurat dengan warna merah
+     * Scenario B: emergency message shown in red.
      * Raw: $000{PERHATIAN!}Menuju Halte Berikutnya%$100~1K|{DARURAT%
      */
     val pesanDarurat = SamplePreset(
@@ -117,7 +117,7 @@ object SampleDataPresets {
     )
 
     /**
-     * Selamat Datang (dari button SLMT DATANG di AUTORUN)
+     * Welcome message (from the SLMT DATANG button in AUTORUN).
      * Source: docs/referensi/decompile-result/06-bustrack-flow.md — Button Map
      */
     val selamatDatang = SamplePreset(

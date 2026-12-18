@@ -170,7 +170,7 @@ abstract class SerialHelper @JvmOverloads constructor(
     fun destroySend() {
         mSendThread?.apply {
             killThread()
-            // bangunkan supaya loop bisa keluar
+            // Wake the thread so the loop can exit
             resumeThread()
         }
         mSendThread = null
@@ -182,8 +182,8 @@ abstract class SerialHelper @JvmOverloads constructor(
 
     // ------------------------------------------------------------------------
     /**
-     * Callback saat data diterima.
-     * Format bRec: `[nPort][payload…]`
+     * Called when data is received.
+     * `bRec` layout: `[nPort][payload…]`
      */
     protected abstract fun onDataReceived(comRecData: ByteArray)
 }

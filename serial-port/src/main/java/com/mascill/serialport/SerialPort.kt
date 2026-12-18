@@ -54,7 +54,7 @@ class SerialPort(
     companion object {
         private var TAG = SerialPort::class.java.simpleName
 
-        // JNI: harus static agar cocok dengan C function
+        // JNI: must be static so it matches the C function
         @JvmStatic
         private external fun open(
             path: String,
@@ -64,7 +64,7 @@ class SerialPort(
         ): FileDescriptor?
 
         init {
-            System.loadLibrary("serial_port") // sesuai dengan nama .so di CMakeLists
+            System.loadLibrary("serial_port") // matches the .so name in CMakeLists
         }
     }
 }

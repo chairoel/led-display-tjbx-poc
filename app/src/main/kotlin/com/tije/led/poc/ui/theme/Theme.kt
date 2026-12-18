@@ -53,7 +53,7 @@ private val LightColorScheme = lightColorScheme(
 
 @Composable
 fun LedDisplayPocTheme(
-    darkTheme: Boolean = true, // Default dark theme untuk IoT/hardware testing
+    darkTheme: Boolean = true, // Dark theme is the default for IoT and hardware testing
     content: @Composable () -> Unit
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme

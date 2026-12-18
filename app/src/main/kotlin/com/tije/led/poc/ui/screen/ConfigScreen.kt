@@ -510,10 +510,10 @@ private fun colorTypeLabel(colorType: Int): String = when (colorType) {
 }
 
 /**
- * Isian angka. [hint] adalah teks bantuan di bawah field.
- * Teks yang sedang diketik boleh sementara bukan angka; nilai baru hanya
- * diteruskan lewat [onValid] bila berupa bilangan, jadi config di ViewModel
- * selalu berisi nilai valid terakhir.
+ * Numeric field. [hint] is the helper text under the field.
+ * Text being typed may temporarily not be a number. A new value is forwarded
+ * through [onValid] only when it is an integer, so the ViewModel config always
+ * keeps the last valid value.
  */
 @Composable
 private fun BoundedNumberField(
@@ -713,8 +713,8 @@ private fun QuickActionsSection(
 }
 
 /**
- * Info banner yang menampilkan baud rate yang direkomendasikan
- * dan warning jika user menggunakan baud rate non-standard.
+ * Banner that shows the recommended baud rate
+ * and a warning when the selected baud rate is non-standard.
  */
 @Composable
 private fun BaudRateInfoBanner(
@@ -780,7 +780,7 @@ private fun BaudRateInfoBanner(
                 }
             }
 
-            // Warning jika baud rate non-standard
+            // Warning when the baud rate is non-standard
             if (!isDefault) {
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -792,7 +792,7 @@ private fun BaudRateInfoBanner(
                 )
             }
 
-            // Tabel referensi (selalu tampil, compact)
+            // Reference table (always shown, compact)
             Spacer(Modifier.height(8.dp))
             Text(
                 text = "Referensi baud rate controller:",
@@ -811,8 +811,8 @@ private fun BaudRateInfoBanner(
 }
 
 /**
- * Card yang menampilkan hasil ping ke LED controller.
- * Termasuk perbandingan baud rate antara app dan controller.
+ * Card that shows the ping result from the LED controller.
+ * Includes a baud-rate comparison between the app and the controller.
  */
 @Composable
 private fun PingResultCard(

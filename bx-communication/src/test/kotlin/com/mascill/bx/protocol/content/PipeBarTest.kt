@@ -7,7 +7,7 @@ import org.junit.Test
 
 class PipeBarTest {
 
-    /** 6 px per karakter, cukup untuk menguji lebar batang. */
+    /** 6 px per character, enough to exercise the bar width. */
     private val measure: (String) -> Int = { it.length * 6 }
 
     @Test

@@ -48,11 +48,11 @@ class MainViewModel(private val app: App) : ViewModel() {
     }
 
     fun setAdapterType(type: AdapterType) {
-        // Disconnect jika sedang connected
+        // Disconnect when a session is already open
         if (_uiState.value.connectionStatus == ConnectionStatus.CONNECTED) {
             disconnect()
         }
-        // Auto-set baud rate ke default untuk adapter yang dipilih
+        // Set the baud rate to the default for the selected adapter
         _uiState.update {
             it.copy(
                 adapterType = type,
@@ -145,7 +145,7 @@ class MainViewModel(private val app: App) : ViewModel() {
         val state = _uiState.value
         val adapter = currentAdapter
 
-        // ── DEBUG: Log full state sebelum kirim ──
+        // ── DEBUG: log the full state before send ──
         Log.i(TAG, "┌─────────────────────────────────────────────────")
         Log.i(TAG, "│ VM.sendText() CALLED")
         Log.i(TAG, "│ adapter=${adapter?.adapterName ?: "NULL"}")
@@ -284,8 +284,8 @@ class MainViewModel(private val app: App) : ViewModel() {
     // ========== Sample Data Presets ==========
 
     /**
-     * Load sample preset ke semua field.
-     * Mengisi indoor/side/front static/dynamic text dan color sesuai preset.
+     * Load a sample preset into every field.
+     * Fills indoor, side, and front static and dynamic text and color from the preset.
      */
     fun loadSamplePreset(preset: SamplePreset) {
         _uiState.update {
@@ -370,8 +370,8 @@ class MainViewModel(private val app: App) : ViewModel() {
     }
 
     /**
-     * Ping tiap screen satu per satu di port yang sudah terbuka.
-     * Width, height, dan color type yang valid ditulis ke config screen itu.
+     * Ping each screen, one at a time, on the port that is already open.
+     * A valid width, height, and color type are written into that screen's config.
      */
     fun pingAllScreens() {
         val adapter = (currentAdapter as? Bx5AdapterBridge)?.delegate ?: return

@@ -5,10 +5,10 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Test
 
 /**
- * Golden test: frame Ping yang terbukti dibalas panel BX-5U1 (hardware, 14 Des 2026 09:57).
+ * Golden test: the Ping frame the BX-5U1 panel actually answered (hardware, 14 Dec 2026 09:57).
  *
- * TX tertangkap dari log (42 byte), addr=3, device 55 02, randomNumber=0x1B.
- * Jika tes ini gagal, byte di kabel berubah dan Ping ke panel nyata kemungkinan ikut gagal.
+ * TX captured from the log (42 bytes), addr=3, device 55 02, randomNumber=0x1B.
+ * If this test fails, the bytes on the wire have changed and a Ping to the real panel is likely to fail too.
  */
 class PingGoldenFrameTest {
 

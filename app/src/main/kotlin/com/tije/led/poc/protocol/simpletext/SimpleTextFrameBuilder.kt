@@ -5,18 +5,18 @@ import com.mascill.bx.model.RunningTextPayload
 import com.mascill.bx.model.SectionPayload
 
 /**
- * Builder untuk frame Simple Text Protocol.
+ * Builder for Simple Text Protocol frames.
  * Format: $<BTID><color><static_text><color><dynamic_text>%
  *
- * Contoh output:
+ * Example output:
  * - Indoor only: "$000~Menuju Blok M%"
  * - Multi-frame: "$000~Menuju Blok M%$100~1K|~Cibubur - Blok M%$200~1K|~Cibubur - Blok M%"
  */
 object SimpleTextFrameBuilder {
 
     /**
-     * Build single frame untuk satu display target.
-     * @return Frame string, atau empty string jika section disabled/kosong
+     * Build one frame for a single display target.
+     * @return the frame string, or an empty string when the section is disabled or blank
      */
     fun buildFrame(target: DisplayTarget, section: SectionPayload): String {
         if (!section.enabled) return ""
@@ -37,8 +37,8 @@ object SimpleTextFrameBuilder {
     }
 
     /**
-     * Build multi-frame untuk semua display targets.
-     * Menggabungkan frame Indoor + Side + Front/Rear.
+     * Build one frame that covers every display target.
+     * Concatenates the Indoor, Side, and Front/Rear frames.
      */
     fun buildMultiFrame(payload: RunningTextPayload): String {
         return buildString {

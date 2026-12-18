@@ -10,7 +10,7 @@ import org.junit.Test
 
 class Bx5TextSegmentsTest {
 
-    /** 6 px per karakter, cukup untuk menguji keputusan layout. */
+    /** 6 px per character, enough to exercise layout decisions. */
     private val measure: (String, Int) -> Int = { t, _ -> t.length * 6 }
 
     private fun segments(section: SectionPayload) =

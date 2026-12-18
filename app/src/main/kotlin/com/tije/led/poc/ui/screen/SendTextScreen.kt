@@ -231,8 +231,8 @@ private fun SendResultCard(
 }
 
 /**
- * Dropdown button untuk memilih sample data preset.
- * Mengisi form dengan data contoh real dari skenario bus Transjakarta.
+ * Dropdown that picks a sample-data preset.
+ * Fills the form with real example data from a Transjakarta bus scenario.
  */
 @Composable
 private fun SampleDataButton(

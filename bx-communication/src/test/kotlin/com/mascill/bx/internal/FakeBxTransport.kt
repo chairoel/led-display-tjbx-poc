@@ -4,8 +4,8 @@ import com.mascill.bx.BxTransport
 import java.util.concurrent.TimeoutException
 
 /**
- * [BxTransport] palsu untuk tes. Mencatat semua panggilan.
- * Controller dianggap tidak pernah menjawab, kecuali [respond] diisi.
+ * Fake [BxTransport] for tests. Records every call.
+ * The controller is treated as never answering, unless [respond] is set.
  */
 internal class FakeBxTransport(
     private val connectResult: Result<Unit> = Result.success(Unit),

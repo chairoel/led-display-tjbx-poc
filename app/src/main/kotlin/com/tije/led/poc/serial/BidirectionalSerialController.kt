@@ -9,13 +9,13 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 
 /**
- * Serial controller yang mendukung bidirectional communication.
- * Extends SerialHelper dari serial-port module.
+ * Serial controller with bidirectional communication.
+ * Extends SerialHelper from the serial-port module.
  *
- * Data yang diterima dari onDataReceived memiliki format:
+ * Data received in onDataReceived has this layout:
  * [nPort byte][actual serial data...]
- * Byte pertama adalah port index dari ReadThread, data serial sebenarnya
- * mulai dari index 1.
+ * The first byte is the port index from ReadThread. The serial payload
+ * starts at index 1.
  */
 class BidirectionalSerialController(
     private val onPayload: (ByteArray) -> Unit = {},
@@ -28,8 +28,8 @@ class BidirectionalSerialController(
     val responseFlow: SharedFlow<ByteArray> = _responseFlow.asSharedFlow()
 
     /**
-     * Antrian chunk RX. Channel menyimpan byte yang datang sebelum ada yang menunggu,
-     * jadi respons cepat tidak hilang seperti pada SharedFlow tanpa subscriber.
+     * Queue of RX chunks. The channel keeps bytes that arrive before a receiver is waiting,
+     * so a fast response is not dropped the way it would be on a SharedFlow with no subscriber.
      */
     private val incoming = Channel<ByteArray>(capacity = Channel.UNLIMITED)
 
@@ -52,7 +52,7 @@ class BidirectionalSerialController(
         }
     }
 
-    /** Buang sisa respons perintah sebelumnya supaya tidak tertukar dengan perintah baru. */
+    /** Drop leftover bytes from the previous command so they are not mixed into the next one. */
     fun drainIncoming() {
         var drained = 0
         while (incoming.tryReceive().isSuccess) {

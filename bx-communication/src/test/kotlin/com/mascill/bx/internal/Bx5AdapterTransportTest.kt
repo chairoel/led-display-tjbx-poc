@@ -8,7 +8,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Bx5Adapter hanya bicara lewat BxTransport, jadi bisa diuji tanpa port serial. */
+/** Bx5Adapter talks only through BxTransport, so it can be tested without a serial port. */
 class Bx5AdapterTransportTest {
 
     @Test
@@ -42,7 +42,7 @@ class Bx5AdapterTransportTest {
 
         val result = adapter.connect("/dev/ttyS1", 57600, Bx5ScreenConfig())
 
-        // Fake tidak pernah menjawab, jadi Ping gagal dan connect gagal.
+        // The fake never answers, so Ping fails and connect fails.
         assertTrue(result.isFailure)
         assertFalse(transport.sent.isEmpty())
         transport.sent.forEach { frame ->

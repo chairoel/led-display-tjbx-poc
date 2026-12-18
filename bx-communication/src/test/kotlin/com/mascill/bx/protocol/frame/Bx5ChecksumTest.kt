@@ -19,7 +19,7 @@ class Bx5ChecksumTest {
      * Input: "123456789" (ASCII bytes)
      * Expected CRC: 0xBB3D
      *
-     * Jika hasilnya 0x4B37, berarti masih pakai MODBUS (initial 0xFFFF).
+     * A result of 0x4B37 means CRC-16/MODBUS (initial value 0xFFFF) is still in use.
      */
     @Test
     fun `crc16 should match CRC-16 ARC test vector`() {

@@ -12,9 +12,9 @@ import com.tije.led.poc.domain.model.TjbxScreens
 import com.tije.led.poc.serial.SerialPortManager
 
 /**
- * Application class untuk manual DI.
- * Menyediakan SerialModuleAccess, satu SerialPortManager, dan LEDAdapter.
- * SerialPortManager juga menjadi BxTransport untuk modul bx-communication.
+ * Application class for manual dependency injection.
+ * Provides SerialModuleAccess, one SerialPortManager, and an LEDAdapter.
+ * SerialPortManager is also the BxTransport for the bx-communication module.
  */
 class App : Application() {
     override fun onCreate() {

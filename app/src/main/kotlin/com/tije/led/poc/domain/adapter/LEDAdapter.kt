@@ -5,12 +5,12 @@ import com.mascill.bx.model.PingResult
 import com.mascill.bx.model.RunningTextPayload
 
 /**
- * Pluggable adapter interface untuk berbagai LED controller protocol.
+ * Pluggable adapter interface for LED controller protocols.
  * Implementations:
- * - SimpleTextAdapter: fire-and-forget $000~text% format
- * - Bx5AdapterBridge: membungkus Bx5Adapter (ONBON BX-5 binary protocol)
+ * - SimpleTextAdapter: fire-and-forget `$000~text%` format
+ * - Bx5AdapterBridge: wraps Bx5Adapter (ONBON BX-5 binary protocol)
  *
- * Log TX/RX dikumpulkan dari SerialPortManager, bukan dari adapter.
+ * TX/RX logs are collected from SerialPortManager, not from the adapter.
  */
 interface LEDAdapter {
     /** Human-readable adapter name for UI display */

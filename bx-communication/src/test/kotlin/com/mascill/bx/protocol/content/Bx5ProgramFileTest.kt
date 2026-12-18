@@ -6,13 +6,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * Byte-exact tests untuk BxProgramFile / BxTextCaptionArea / BxUtility.Encode*
- * (port dari https://github.com/chairoel/rebuild-tjbx). Nilai harapan dihitung tangan dari sumber C#.
+ * Byte-exact tests for BxProgramFile, BxTextCaptionArea, and BxUtility.Encode*.
+ * Ported from https://github.com/chairoel/rebuild-tjbx. Expected values were computed by hand from the C# source.
  */
 class Bx5ProgramFileTest {
 
-    private val on = 0xFFFFFF00.toInt()    // kuning: R,G >= 127 → LED ON
-    private val off = 0xFF000000.toInt()   // hitam (latar)
+    private val on = 0xFFFFFF00.toInt()    // yellow: R,G >= 127 → LED ON
+    private val off = 0xFF000000.toInt()   // black (background)
 
     private fun bytes(vararg v: Int) = ByteArray(v.size) { v[it].toByte() }
 
@@ -44,13 +44,13 @@ class Bx5ProgramFileTest {
 
     @Test
     fun `mono - width not multiple of 8 pads with 1 bits`() {
-        // 4 piksel ON → 0000 + padding 1111
+        // 4 pixels ON → 0000 + padding 1111
         assertArrayEquals(bytes(0x0F), Bx5ColorEncoder.encodeColorR(IntArray(4) { on }, 4, 1))
     }
 
     @Test
     fun `mono - targetX shifts image by targetX mod 8`() {
-        // shift 3: kolom 0..2 padding (1), 3..10 ON (0), 11..15 padding (1)
+        // shift 3: columns 0..2 padding (1), 3..10 ON (0), 11..15 padding (1)
         val enc = Bx5ColorEncoder.encodeColorR(IntArray(8) { on }, 8, 1, targetX = 3)
         assertArrayEquals(bytes(0xE0, 0x1F), enc)
     }
@@ -68,7 +68,7 @@ class Bx5ProgramFileTest {
         val red = 0xFFFF0000.toInt()
         val green = 0xFF00FF00.toInt()
         val px = intArrayOf(red, green, on, off, red, green, on, off)
-        // R bits (1 jika R<127): 0 1 0 1 0 1 0 1 = 0x55 ; G bits: 1 0 0 1 1 0 0 1 = 0x99
+        // R bits (1 when R<127): 0 1 0 1 0 1 0 1 = 0x55 ; G bits: 1 0 0 1 1 0 0 1 = 0x99
         assertArrayEquals(bytes(0x55, 0x99), Bx5ColorEncoder.encodeColorRG(px, 8, 1))
     }
 
@@ -124,7 +124,7 @@ class Bx5ProgramFileTest {
 
     @Test
     fun `area bitmap shifts by the area x so a mid-byte area stays aligned`() {
-        // x=3, 8 piksel ON. Sama dengan encode targetX=3: 11100000 00011111
+        // x=3, 8 pixels ON. Same as encode with targetX=3: 11100000 00011111
         val area = BxTextCaptionArea.fromPages(
             x = 3, y = 0, width = 8, height = 1, colorType = 1,
             pages = listOf(IntArray(8) { on }),
@@ -136,7 +136,7 @@ class Bx5ProgramFileTest {
 
     @Test
     fun `area - each page is aligned to its own targetX`() {
-        // width 4 → page 1 berada di x=4 → digeser 4 piksel
+        // width 4 → page 1 sits at x=4 → shifted 4 pixels
         val area = BxTextCaptionArea.fromPages(
             x = 0, y = 0, width = 4, height = 1, colorType = 1,
             pages = listOf(IntArray(4) { on }, IntArray(4) { on }),

@@ -7,34 +7,34 @@ import com.mascill.bx.model.RunningTextPayload
 import com.mascill.bx.model.SectionPayload
 
 /**
- * Preset layar bus Transjakarta: screen id → BTID, dan BTID → bagian payload.
+ * Transjakarta bus-display preset: screen id to BTID, and BTID to payload section.
  *
- * Screen 1 (lebar 128) memakai `$200`. `docs/referensi/konfigurasi/TJBX.txt`
- * sempat menulis `$100` untuk screen itu; nilai di file sudah dikoreksi.
- * Lebar, tinggi, font, warna, dan speed tidak dipakai di [btidOf].
+ * Screen 1 (width 128) uses `$200`. `docs/referensi/konfigurasi/TJBX.txt`
+ * once wrote `$100` for that screen; the value in the file has been corrected.
+ * Width, height, font, color, and speed are not used by [btidOf].
  *
- * Alamat controller sama dengan id screen (`Configuration.GetScreen` menulis id
- * sebagai `ControllerAddress`). TJBX hanya menulis program ke screen yang BTIDnya
- * sama dengan 4 karakter pertama pesan
+ * The controller address equals the screen id (`Configuration.GetScreen` writes the id
+ * as `ControllerAddress`). TJBX writes a program only to the screen whose BTID
+ * matches the first 4 characters of the message
  * (https://github.com/chairoel/rebuild-tjbx/blob/master/TJBX/Program.cs).
  *
- * Dikirim ke modul BX lewat [BtidSections], bukan dihardcode di protokol.
+ * Passed to the BX module through [BtidSections]. The protocol does not hardcode it.
  */
 object TjbxScreens : BtidSections {
 
     const val MIN_SCREENS = 4
 
-    /** Screen 3 (indeks 2): panel uji, alamat 3. */
+    /** Screen 3 (index 2): test panel, address 3. */
     const val DEFAULT_ACTIVE_INDEX = 2
 
     private val btidById = mapOf(
-        1 to DisplayTarget.FRONT_REAR.prefix,  // $200, layar lebar 128
+        1 to DisplayTarget.FRONT_REAR.prefix,  // $200, 128-wide screen
         2 to DisplayTarget.INDOOR.prefix,      // $000
         3 to DisplayTarget.SIDE.prefix,        // $100
         4 to DisplayTarget.SIDE.prefix,        // $100
     )
 
-    /** BTID yang didengarkan screen ini, atau null jika id tidak ada di TJBX.txt. */
+    /** BTID this screen listens for, or null when the id is absent from TJBX.txt. */
     fun btidOf(screenId: Int): String? = btidById[screenId]
 
     override fun section(payload: RunningTextPayload, btid: String): SectionPayload? = when (btid) {
@@ -45,10 +45,10 @@ object TjbxScreens : BtidSections {
     }
 
     /**
-     * Empat screen awal. Ukuran screen 1, 2, dan 4 mengikuti
-     * `docs/referensi/konfigurasi/TJBX.txt` sebagai nilai awal;
-     * Ping menimpa width, height, dan color type bila panel menjawab.
-     * Screen 3 tetap panel uji 64×16 mono.
+     * The four initial screens. The sizes of screens 1, 2, and 4 follow
+     * `docs/referensi/konfigurasi/TJBX.txt` as the starting values.
+     * Ping overwrites width, height, and color type when the panel answers.
+     * Screen 3 stays the 64×16 monochrome test panel.
      */
     fun screens(): List<Bx5ScreenConfig> = listOf(
         Bx5ScreenConfig(

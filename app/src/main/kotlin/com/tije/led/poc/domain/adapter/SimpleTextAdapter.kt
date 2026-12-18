@@ -7,11 +7,11 @@ import com.tije.led.poc.protocol.simpletext.SimpleTextFrameBuilder
 import com.tije.led.poc.serial.SerialPortManager
 
 /**
- * LED adapter untuk Simple Text Protocol.
- * Format frame: $<BTID><color><text>%
+ * LED adapter for the Simple Text Protocol.
+ * Frame format: $<BTID><color><text>%
  *
- * Fire-and-forget — tidak ada response dari LED controller.
- * Digunakan oleh OBU Mikrotrans dengan baud rate 2400.
+ * Fire-and-forget: the LED controller sends no response.
+ * Used by Mikrotrans OBUs at baud rate 2400.
  */
 class SimpleTextAdapter(
     private val serialPortManager: SerialPortManager,
@@ -24,12 +24,12 @@ class SimpleTextAdapter(
         baudRate: Int,
         screenConfig: Bx5ScreenConfig?,
     ): Result<Unit> {
-        // Simple Text tidak butuh screen config
+        // Simple Text does not use a screen config
         return serialPortManager.connect(portName, baudRate)
     }
 
     override suspend fun ping(): Result<PingResult> {
-        // Simple Text = one-way, hanya cek apakah port terbuka
+        // Simple Text is one-way: only check that the port is open
         return if (serialPortManager.isConnected) {
             Result.success(
                 PingResult(

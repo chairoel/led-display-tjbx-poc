@@ -6,9 +6,9 @@ import com.mascill.bx.model.PingResult
 import com.mascill.bx.model.RunningTextPayload
 
 /**
- * Menyambungkan [Bx5Adapter] ke [LEDAdapter] milik app.
- * Tidak ada pemetaan tipe: payload dan hasil ping sama dengan tipe modul BX.
- * Fitur khusus BX (ping per screen, ON/OFF, diagnostic) dipanggil lewat [delegate].
+ * Connects [Bx5Adapter] to the app's [LEDAdapter].
+ * There is no type mapping: the payload and the ping result are the BX module types.
+ * BX-only features (per-screen ping, ON/OFF, diagnostic) are called through [delegate].
  */
 class Bx5AdapterBridge(
     val delegate: Bx5Adapter,
