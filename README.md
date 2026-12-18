@@ -53,7 +53,7 @@ Dari folder ini:
 
 ```bash
 ./gradlew :app:assembleDebug
-./gradlew :app:testDebugUnitTest
+./gradlew :app:testDebugUnitTest :bx-communication:testDebugUnitTest
 ```
 
 APK debug: `app/build/outputs/apk/debug/app-debug.apk`.
@@ -70,9 +70,12 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 ```
 led-display-poc/
-├── app/            UI Compose, adapter, dan protokol
-└── serial-port/    akses /dev/tty lewat JNI (lib serial_port)
+├── app/                 UI Compose, Simple Text, serial, dan orkestrasi
+├── bx-communication/    protokol ONBON BX-5, package com.mascill.bx
+└── serial-port/         akses /dev/tty lewat JNI (lib serial_port)
 ```
+
+`app` bergantung ke `bx-communication` dan `serial-port`. Modul BX tidak bergantung ke `serial-port` dan tidak melihat `app`: ia hanya mengubah data jadi frame BX-5 dan mengirimnya lewat interface `BxTransport`.
 
 Kode aplikasi ada di `app/src/main/kotlin/com/tije/led/poc/`:
 
@@ -80,17 +83,27 @@ Kode aplikasi ada di `app/src/main/kotlin/com/tije/led/poc/`:
 |---|---|
 | `ui` | Tiga tab: Send Text, Config, Log |
 | `viewmodel` | Koneksi, kirim teks, ping, log |
-| `domain/adapter` | `SimpleTextAdapter`, `Bx5Adapter` |
-| `domain/model` | Screen, BTID, payload, preset contoh |
+| `domain/adapter` | `LEDAdapter`, `SimpleTextAdapter`, `Bx5AdapterBridge` |
+| `domain/model` | `LogEntry`, jenis adapter, konfigurasi koneksi, preset contoh, preset layar `TjbxScreens` |
 | `protocol/simpletext` | Pembentuk frame teks |
-| `protocol/bx5` | Header, checksum, perintah, file program, parser jawaban |
-| `serial` | `SerialPortManager`: buka port, kirim, tunggu jawaban |
+| `serial` | `SerialPortManager` (juga implementasi `BxTransport`) dan `BidirectionalSerialController` |
 
-`App` membuat adapter sesuai pilihan di Config. BX-5 mengirim lewat `Bx5Adapter` → `Bx5FrameBuilder` → `SerialPortManager.sendAndReceive`.
+Kode BX ada di `bx-communication/src/main/kotlin/com/mascill/bx/`:
+
+| Paket | Isi |
+|---|---|
+| (root) | API publik: `Bx5Adapter`, `BxTransport`, `BtidSections`, `Bx5ProtocolException` |
+| `model` | `Bx5ScreenConfig`, `PingResult`, `RunningTextPayload`, `SectionPayload`, `TextColor`, `DisplayTarget` |
+| `internal` | `Bx5CommandExecutor`, `Bx5FileTransfer`, `Bx5TextWriter`, `Bx5TextSegments`, `Bx5Diagnostics` |
+| `protocol` | Header, checksum, perintah, file program, parser jawaban. Semua `internal` |
+
+`App` membuat adapter sesuai pilihan di Config. Satu `SerialPortManager` di `app` dipakai kedua adapter. Untuk BX-5 ia berperan sebagai `BxTransport`: `Bx5AdapterBridge` → `Bx5Adapter` → `Bx5FrameBuilder` → `BxTransport.sendAndReceive`.
+
+Pembagian tanggung jawab: modul BX memahami protokol (frame, checksum, parser, urutan perintah) dan tidak tahu cara membuka port. `app` memegang serial, jeda RS-485, pengumpulan RX, dan pencatatan TX/RX byte. Payload, warna, dan target layar didefinisikan di modul BX, `app` mengimpornya dari `com.mascill.bx.model`. Layout layar bus (screen mana mendengarkan BTID mana) ada di preset `TjbxScreens` dan dikirim ke `Bx5Adapter`. `LogEntry` dan `LEDAdapter` milik `app`. Tab Log mengumpulkan satu `logFlow` dari `SerialPortManager`.
 
 Urutan tulis program BX-5: buka kunci program, lalu SFT → SRD → RDB → GMV → SWF → WFB → EFT. Blok tulis file **512 byte**. Timeout perintah 3000 ms.
 
-Tes unit protokol ada di `app/src/test`. Frame Ping yang dikunci ada di `PingGoldenFrameTest`.
+Tes unit protokol ada di `bx-communication/src/test`. Frame Ping yang dikunci ada di `PingGoldenFrameTest`. `Bx5AdapterTransportTest` dan `Bx5FileTransferTest` memakai `FakeBxTransport`, jadi alur koneksi dan transfer file diuji tanpa port serial. Preset layar Transjakarta diuji di `app` (`TjbxScreensTest`).
 
 ## Protokol BX-5
 

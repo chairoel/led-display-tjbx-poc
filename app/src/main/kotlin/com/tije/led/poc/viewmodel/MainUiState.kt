@@ -1,6 +1,10 @@
 package com.tije.led.poc.viewmodel
 
-import com.tije.led.poc.domain.adapter.PingResult
+import com.mascill.bx.model.Bx5ScreenConfig
+import com.mascill.bx.model.PingResult
+import com.mascill.bx.model.RunningTextPayload
+import com.mascill.bx.model.SectionPayload
+import com.mascill.bx.model.TextColor
 import com.tije.led.poc.domain.model.*
 import com.tije.led.poc.protocol.simpletext.SimpleTextFrameBuilder
 
@@ -22,7 +26,7 @@ data class MainUiState(
     val availablePorts: List<String> = emptyList(),
 
     // BX-5: minimal 4 screen, bisa ditambah. Yang menjawab Ping (online) dipakai CONNECT dan kirim.
-    val bx5Screens: List<Bx5ScreenConfig> = Bx5ScreenConfig.defaultScreens(),
+    val bx5Screens: List<Bx5ScreenConfig> = TjbxScreens.screens(),
     val bx5Config: Bx5ScreenConfig = Bx5ScreenConfig(),
     // Alamat yang dituju PING Quick Actions. Bergeser ke screen terakhir setelah kirim.
     val bx5SessionAddress: Int? = null,

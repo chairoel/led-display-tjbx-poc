@@ -1,6 +1,12 @@
 # Plan: pisahkan kode BX ke modul `bx-communication`
 
-Status: **rencana, belum dikerjakan** (16 Desember 2026). Tidak ada kode yang diubah.
+Status: **selesai** di branch `refactor/bx-communication` (16 Desember 2026). Build, commit, dan uji jalan di perangkat (langkah 6) sudah dikonfirmasi.
+
+> **Pembaruan (16 Desember 2026):** duplikasi tipe sudah dihapus dan serial dikembalikan ke `app`. Modul BX tidak lagi bergantung ke `serial-port`. `Bx5Adapter` menerima `BxTransport` (interface di modul BX) yang diimplementasikan `SerialPortManager` di `app`. `LogEntry`, `LEDAdapter`, `SerialPortManager`, dan `BidirectionalSerialController` ada di `app`. `RunningTextPayload`, `TextColor`, dan `DisplayTarget` hanya ada di modul BX. `Bx5AdapterBridge` ada lagi, tapi hanya meneruskan panggilan tanpa pemetaan tipe. Bagian "Disalin", "Jembatan di `app`", dan langkah 3 sampai 5 di bawah menggambarkan keadaan sebelum perubahan itu.
+>
+> `Bx5Adapter` (1.049 baris) juga sudah dipecah. Ia tetap menjadi pintu masuk dengan API publik yang sama, dan kerjanya dibagi ke `Bx5CommandExecutor`, `Bx5FileTransfer`, `Bx5TextWriter`, dan `Bx5Diagnostics` (semua `internal`). Isi fungsi dipindah apa adanya.
+>
+> **Pembaruan paket (16 Desember 2026):** API sesi ada di root `com.mascill.bx` (`Bx5Adapter`, `BxTransport`, `BtidSections`, `Bx5ProtocolException`). Tipe data ada di `com.mascill.bx.model`. Implementasi sesi ada di `com.mascill.bx.internal`. `protocol` tetap `internal`. Tabel pemetaan di bawah ini adalah rencana pemisahan awal, bukan tata letak kode sekarang.
 
 ## Tujuan
 
@@ -214,7 +220,7 @@ Ini dikerjakan setelah pemisahan selesai dan stabil:
 2. Ganti `LEDAdapter` di modul BX dengan API khusus BX. Jembatan di `app` ikut disederhanakan.
 3. Pecah `Bx5Adapter` (koneksi, ping, kirim teks, kontrol, diagnostic).
 4. Ketatkan visibilitas ke `internal`. Yang `public` hanya API library.
-5. Kembalikan `TjbxScreens` ke `app` (preset Transjakarta, bukan protokol) dan kirim lewat parameter.
+5. Kembalikan `TjbxScreens` ke `app` (preset Transjakarta, bukan protokol) dan kirim lewat parameter. **Selesai:** `TjbxScreens` di `app`, dikirim sebagai `BtidSections` ke `Bx5Adapter`. Daftar empat screen awal ikut pindah (`TjbxScreens.screens()`).
 6. Setelah API stabil, atur publish ke JitPack seperti `serial-port`.
 
 ## Selesai bila

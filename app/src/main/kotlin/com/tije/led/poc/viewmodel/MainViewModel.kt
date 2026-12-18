@@ -3,16 +3,17 @@ package com.tije.led.poc.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.mascill.bx.model.Bx5ScreenConfig
+import com.mascill.bx.model.DisplayTarget
+import com.mascill.bx.model.PingResult
+import com.mascill.bx.model.TextColor
 import com.tije.led.poc.App
-import com.tije.led.poc.domain.adapter.Bx5Adapter
+import com.tije.led.poc.domain.adapter.Bx5AdapterBridge
 import com.tije.led.poc.domain.adapter.LEDAdapter
-import com.tije.led.poc.domain.adapter.PingResult
 import com.tije.led.poc.domain.model.AdapterType
-import com.tije.led.poc.domain.model.Bx5ScreenConfig
-import com.tije.led.poc.domain.model.DisplayTarget
 import com.tije.led.poc.domain.model.LogEntry
 import com.tije.led.poc.domain.model.SamplePreset
-import com.tije.led.poc.domain.model.TextColor
+import com.tije.led.poc.domain.model.TjbxScreens
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -86,7 +87,7 @@ class MainViewModel(private val app: App) : ViewModel() {
 
             val result = if (state.adapterType == AdapterType.BX_5) {
                 _uiState.update { it.copy(isPinging = true) }
-                (adapter as Bx5Adapter).connectScreens(
+                (adapter as Bx5AdapterBridge).delegate.connectScreens(
                     portName = state.selectedPort,
                     baudRate = state.baudRate,
                     screens = state.bx5Screens,
@@ -106,7 +107,7 @@ class MainViewModel(private val app: App) : ViewModel() {
                             connectionStatus = ConnectionStatus.CONNECTED,
                             connectionError = "",
                             isPinging = false,
-                            bx5SessionAddress = (currentAdapter as? Bx5Adapter)?.sessionAddress(),
+                            bx5SessionAddress = (currentAdapter as? Bx5AdapterBridge)?.delegate?.sessionAddress(),
                         )
                     }
                 },
@@ -189,7 +190,7 @@ class MainViewModel(private val app: App) : ViewModel() {
                                 success = true,
                                 message = "Sent successfully (${elapsedMs}ms)",
                             ),
-                            bx5SessionAddress = (adapter as? Bx5Adapter)?.sessionAddress(),
+                            bx5SessionAddress = (adapter as? Bx5AdapterBridge)?.delegate?.sessionAddress(),
                         )
                     }
                 },
@@ -202,7 +203,7 @@ class MainViewModel(private val app: App) : ViewModel() {
                                 success = false,
                                 message = e.message ?: "Send failed",
                             ),
-                            bx5SessionAddress = (adapter as? Bx5Adapter)?.sessionAddress(),
+                            bx5SessionAddress = (adapter as? Bx5AdapterBridge)?.delegate?.sessionAddress(),
                         )
                     }
                 },
@@ -330,7 +331,10 @@ class MainViewModel(private val app: App) : ViewModel() {
                 bx5Config = screens.firstOrNull { it.online } ?: screens.first(),
             )
         }
-        (currentAdapter as? Bx5Adapter)?.updateOnlineBtid(config.controllerAddress, config.btid)
+        (currentAdapter as? Bx5AdapterBridge)?.delegate?.let { adapter ->
+            adapter.updateOnlineBtid(config.controllerAddress, config.btid)
+            adapter.updateOnlineFontStyle(config.controllerAddress, config.fontStyle)
+        }
     }
 
     fun addBx5Screen() {
@@ -348,7 +352,7 @@ class MainViewModel(private val app: App) : ViewModel() {
 
     fun removeBx5Screen(index: Int) {
         _uiState.update { state ->
-            if (state.bx5Screens.size <= Bx5ScreenConfig.MIN_SCREENS) return@update state
+            if (state.bx5Screens.size <= TjbxScreens.MIN_SCREENS) return@update state
             if (index !in state.bx5Screens.indices) return@update state
             val screens = state.bx5Screens.filterIndexed { i, _ -> i != index }
             state.copy(
@@ -359,7 +363,7 @@ class MainViewModel(private val app: App) : ViewModel() {
     }
 
     fun resetBx5Screens() {
-        val screens = Bx5ScreenConfig.defaultScreens()
+        val screens = TjbxScreens.screens()
         _uiState.update {
             it.copy(bx5Screens = screens, bx5Config = screens.first())
         }
@@ -370,7 +374,7 @@ class MainViewModel(private val app: App) : ViewModel() {
      * Width, height, dan color type yang valid ditulis ke config screen itu.
      */
     fun pingAllScreens() {
-        val adapter = currentAdapter as? Bx5Adapter ?: return
+        val adapter = (currentAdapter as? Bx5AdapterBridge)?.delegate ?: return
         if (_uiState.value.connectionStatus != ConnectionStatus.CONNECTED) return
 
         viewModelScope.launch {
@@ -413,7 +417,7 @@ class MainViewModel(private val app: App) : ViewModel() {
      * Run diagnostic ping: tries all frame formats and addresses.
      */
     fun diagnosticPing() {
-        val adapter = currentAdapter as? Bx5Adapter ?: return
+        val adapter = (currentAdapter as? Bx5AdapterBridge)?.delegate ?: return
         viewModelScope.launch {
             _uiState.update { it.copy(isPinging = true) }
             val report = adapter.diagnosticPing()
@@ -442,7 +446,7 @@ class MainViewModel(private val app: App) : ViewModel() {
         }
 
         // Create a temporary adapter for the sweep
-        val adapter = app.createAdapter(AdapterType.BX_5) as Bx5Adapter
+        val adapter = (app.createAdapter(AdapterType.BX_5) as Bx5AdapterBridge).delegate
 
         viewModelScope.launch {
             _uiState.update { it.copy(isPinging = true) }
@@ -492,28 +496,51 @@ class MainViewModel(private val app: App) : ViewModel() {
      */
     fun ping() {
         val adapter = currentAdapter ?: return
-        val address = (adapter as? Bx5Adapter)?.sessionAddress() ?: 0
+        val address = (adapter as? Bx5AdapterBridge)?.delegate?.sessionAddress() ?: 0
         viewModelScope.launch {
             _uiState.update { it.copy(isPinging = true) }
             val result = adapter.ping()
             result.fold(
                 onSuccess = { pingResult ->
-                    _uiState.update {
-                        it.copy(
+                    _uiState.update { state ->
+                        val screens = state.bx5Screens.map { screen ->
+                            if (screen.controllerAddress == pingResult.controllerAddress) {
+                                screen.copy(responseAddress = pingResult.responseAddress)
+                            } else {
+                                screen
+                            }
+                        }
+                        state.copy(
                             isPinging = false,
                             lastPingResult = pingResult,
+                            bx5Screens = screens,
+                            bx5Config = screens.firstOrNull { it.online }
+                                ?: screens.firstOrNull()
+                                ?: state.bx5Config,
                         )
                     }
                 },
                 onFailure = { e ->
-                    _uiState.update {
-                        it.copy(
+                    _uiState.update { state ->
+                        val screens = if (address > 0) {
+                            state.bx5Screens.map { screen ->
+                                if (screen.controllerAddress == address) {
+                                    screen.copy(responseAddress = null)
+                                } else {
+                                    screen
+                                }
+                            }
+                        } else {
+                            state.bx5Screens
+                        }
+                        state.copy(
                             isPinging = false,
                             lastPingResult = PingResult(
                                 isConnected = false,
                                 controllerType = "Error: ${e.message}",
                                 controllerAddress = address,
                             ),
+                            bx5Screens = screens,
                         )
                     }
                 },
@@ -525,7 +552,7 @@ class MainViewModel(private val app: App) : ViewModel() {
      * Turn screen ON (BX-5 only).
      */
     fun screenOn() {
-        val adapter = currentAdapter as? Bx5Adapter ?: return
+        val adapter = (currentAdapter as? Bx5AdapterBridge)?.delegate ?: return
         viewModelScope.launch {
             adapter.turnOn().fold(
                 onSuccess = {
@@ -556,7 +583,7 @@ class MainViewModel(private val app: App) : ViewModel() {
      * Turn screen OFF (BX-5 only).
      */
     fun screenOff() {
-        val adapter = currentAdapter as? Bx5Adapter ?: return
+        val adapter = (currentAdapter as? Bx5AdapterBridge)?.delegate ?: return
         viewModelScope.launch {
             adapter.turnOff().fold(
                 onSuccess = {
@@ -587,13 +614,13 @@ class MainViewModel(private val app: App) : ViewModel() {
 
     private fun collectLogs() {
         viewModelScope.launch {
-            app.serialPortManager.logFlow.collect { entry ->
-                _uiState.update { state ->
-                    // Keep max 500 entries
-                    val newLogs = (state.logEntries + entry).takeLast(500)
-                    state.copy(logEntries = newLogs)
-                }
-            }
+            app.serialPortManager.logFlow.collect { appendLog(it) }
+        }
+    }
+
+    private fun appendLog(entry: LogEntry) {
+        _uiState.update { state ->
+            state.copy(logEntries = (state.logEntries + entry).takeLast(500))
         }
     }
 

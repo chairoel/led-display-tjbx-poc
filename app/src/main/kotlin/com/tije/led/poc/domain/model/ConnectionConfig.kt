@@ -1,5 +1,7 @@
 package com.tije.led.poc.domain.model
 
+import com.mascill.bx.model.Bx5ScreenConfig
+
 data class ConnectionConfig(
     val portName: String = "",
     val baudRate: Int = 9600,

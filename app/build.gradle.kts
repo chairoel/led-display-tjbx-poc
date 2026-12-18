@@ -43,6 +43,7 @@ android {
 dependencies {
     // Local module
     implementation(project(":serial-port"))
+    implementation(project(":bx-communication"))
 
     // Compose
     implementation(platform(libs.compose.bom))

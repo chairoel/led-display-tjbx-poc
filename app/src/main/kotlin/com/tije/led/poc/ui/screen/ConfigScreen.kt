@@ -32,10 +32,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.tije.led.poc.domain.adapter.PingResult
+import com.mascill.bx.model.Bx5ScreenConfig
+import com.mascill.bx.model.CaptionFontStyle
+import com.mascill.bx.model.DisplayTarget
+import com.mascill.bx.model.PingResult
 import com.tije.led.poc.domain.model.AdapterType
-import com.tije.led.poc.domain.model.Bx5ScreenConfig
-import com.tije.led.poc.domain.model.DisplayTarget
+import com.tije.led.poc.domain.model.TjbxScreens
 import com.tije.led.poc.ui.component.BaudRateDropdown
 import com.tije.led.poc.ui.component.GenericDropdown
 import com.tije.led.poc.ui.component.PortDropdown
@@ -242,7 +244,7 @@ private fun Bx5ConfigSection(
     modifier: Modifier = Modifier,
 ) {
     val editable = uiState.connectionStatus != ConnectionStatus.CONNECTED &&
-        uiState.connectionStatus != ConnectionStatus.CONNECTING
+            uiState.connectionStatus != ConnectionStatus.CONNECTING
     val screens = uiState.bx5Screens
     val canPing = uiState.connectionStatus == ConnectionStatus.CONNECTED && !uiState.isPinging
 
@@ -265,15 +267,15 @@ private fun Bx5ConfigSection(
             )
             Text(
                 text = "CONNECT men-Ping setiap screen, satu alamat per perintah. " +
-                    "Yang menjawab dipakai untuk kirim. BTID, font, dan speed diisi manual. " +
-                    "Width, height, dan color type terisi dari Ping.",
+                        "Yang menjawab dipakai untuk kirim. Address Request, BTID, font, dan speed diisi manual. " +
+                        "Width, height, color type, dan Address Response terisi dari Ping.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (!editable) {
                 Text(
-                    text = "Ukuran, font, speed, dan alamat terkunci selagi terhubung. " +
-                        "BTID hanya bisa diubah pada screen yang menjawab.",
+                    text = "Ukuran, font (px), speed, dan Address Request terkunci selagi terhubung. " +
+                            "Font style dan BTID hanya bisa diubah pada screen yang menjawab.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -294,15 +296,16 @@ private fun Bx5ConfigSection(
             }
 
             screens.forEachIndexed { index, screen ->
+                val answeredOnly = editable || (
+                    uiState.connectionStatus == ConnectionStatus.CONNECTED && screen.online
+                    )
                 ScreenConfigCard(
                     index = index,
                     screen = screen,
                     editable = editable,
-                    btidEnabled = editable || (
-                        uiState.connectionStatus == ConnectionStatus.CONNECTED &&
-                            screen.online
-                        ),
-                    canRemove = editable && screens.size > Bx5ScreenConfig.MIN_SCREENS,
+                    fontStyleEnabled = answeredOnly,
+                    btidEnabled = answeredOnly,
+                    canRemove = editable && screens.size > TjbxScreens.MIN_SCREENS,
                     duplicateAddress = screens.count {
                         it.controllerAddress == screen.controllerAddress
                     } > 1,
@@ -320,7 +323,7 @@ private fun Bx5ConfigSection(
             }
             OutlinedButton(
                 onClick = onResetScreens,
-                enabled = editable && screens != Bx5ScreenConfig.defaultScreens(),
+                enabled = editable && screens != TjbxScreens.screens(),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text("↺ RESET 4 SCREEN AWAL")
@@ -334,6 +337,7 @@ private fun ScreenConfigCard(
     index: Int,
     screen: Bx5ScreenConfig,
     editable: Boolean,
+    fontStyleEnabled: Boolean,
     btidEnabled: Boolean,
     canRemove: Boolean,
     duplicateAddress: Boolean,
@@ -368,45 +372,93 @@ private fun ScreenConfigCard(
                     style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.weight(1f),
                 )
+                if (duplicateAddress) {
+                    Text(
+                        text = "Address Request ${screen.controllerAddress} dipakai lebih dari satu screen.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
                 if (canRemove) {
                     OutlinedButton(onClick = onRemove) { Text("Hapus") }
                 }
             }
 
-            GenericDropdown(
-                label = "BTID",
-                selectedValue = screen.btid,
-                values = Bx5ScreenConfig.KNOWN_BTIDS,
-                onValueSelected = { onChange(screen.copy(btid = it)) },
-                valueLabel = ::btidLabel,
-                enabled = btidEnabled,
-            )
-
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                BoundedNumberField(
-                    label = "Address",
-                    hint = "(1-4 untuk running text TJ saat ini)",
-                    value = screen.controllerAddress,
-                    range = Bx5ScreenConfig.CONTROLLER_ADDRESS,
-                    enabled = editable,
-                    onValid = { onChange(screen.copy(controllerAddress = it)) },
+                GenericDropdown(
+                    label = "BTID",
+                    selectedValue = screen.btid,
+                    values = Bx5ScreenConfig.KNOWN_BTIDS,
+                    onValueSelected = { onChange(screen.copy(btid = it)) },
+                    valueLabel = ::btidLabel,
+                    enabled = btidEnabled,
+                    modifier = Modifier.weight(1f),
+                )
+                GenericDropdown(
+                    label = "Font Type",
+                    selectedValue = screen.fontStyle,
+                    values = Bx5ScreenConfig.FONT_STYLES,
+                    onValueSelected = { onChange(screen.copy(fontStyle = it)) },
+                    valueLabel = CaptionFontStyle::name,
+                    enabled = fontStyleEnabled,
+                    supportingText = "PT Sans",
                     modifier = Modifier.weight(1f),
                 )
                 BoundedNumberField(
-                    label = "Font (px)",
+                    label = "Address Request",
+                    hint = "(1-4 untuk running text TJ saat ini)",
+                    value = screen.controllerAddress,
+                    enabled = editable,
+                    onValid = { address ->
+                        onChange(
+                            if (address == screen.controllerAddress) {
+                                screen
+                            } else {
+                                screen.copy(controllerAddress = address, responseAddress = null)
+                            },
+                        )
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                BoundedNumberField(
+                    label = "Font Size(px)",
                     hint = "(12 untuk running text TJ saat ini)",
                     value = screen.fontSize,
-                    range = Bx5ScreenConfig.FONT_SIZE,
                     enabled = editable,
                     onValid = { onChange(screen.copy(fontSize = it)) },
                     modifier = Modifier.weight(1f),
                 )
+                GenericDropdown(
+                    label = "Scroll speed",
+                    selectedValue = screen.scrollSpeed,
+                    values = Bx5ScreenConfig.SCROLL_SPEED.toList(),
+                    onValueSelected = { onChange(screen.copy(scrollSpeed = it)) },
+                    valueLabel = { it.toString() },
+                    enabled = editable,
+                    supportingText = "1–8 (1-4 untuk running text TJ saat ini)",
+                    modifier = Modifier.weight(1f),
+                )
             }
-            if (duplicateAddress) {
-                Text(
-                    text = "Alamat ${screen.controllerAddress} dipakai lebih dari satu screen.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
+
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                GenericDropdown(
+                    label = "Color type",
+                    selectedValue = screen.colorType,
+                    values = Bx5ScreenConfig.COLOR_TYPES,
+                    onValueSelected = { onChange(screen.copy(colorType = it)) },
+                    valueLabel = ::colorTypeLabel,
+                    enabled = editable,
+                    modifier = Modifier.weight(1f),
+                )
+                BoundedNumberField(
+                    label = "Address Response",
+                    value = screen.responseAddress,
+                    enabled = false,
+                    onValid = {},
+                    modifier = Modifier.weight(1f),
                 )
             }
 
@@ -427,27 +479,6 @@ private fun ScreenConfigCard(
                     onValueSelected = { onChange(screen.copy(height = it)) },
                     valueLabel = { it.toString() },
                     enabled = editable,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                GenericDropdown(
-                    label = "Color type",
-                    selectedValue = screen.colorType,
-                    values = Bx5ScreenConfig.COLOR_TYPES,
-                    onValueSelected = { onChange(screen.copy(colorType = it)) },
-                    valueLabel = ::colorTypeLabel,
-                    enabled = editable,
-                    modifier = Modifier.weight(1f),
-                )
-                GenericDropdown(
-                    label = "Scroll speed",
-                    selectedValue = screen.scrollSpeed,
-                    values = Bx5ScreenConfig.SCROLL_SPEED.toList(),
-                    onValueSelected = { onChange(screen.copy(scrollSpeed = it)) },
-                    valueLabel = { it.toString() },
-                    enabled = editable,
-                    supportingText = "1–8 (1-4 untuk running text TJ saat ini)",
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -479,37 +510,46 @@ private fun colorTypeLabel(colorType: Int): String = when (colorType) {
 }
 
 /**
- * Isian angka dengan batas. Teks yang sedang diketik boleh sementara tidak valid;
- * nilai baru hanya diteruskan lewat [onValid] bila berada di [range], jadi config
- * di ViewModel selalu berisi nilai valid terakhir.
+ * Isian angka. [hint] adalah teks bantuan di bawah field.
+ * Teks yang sedang diketik boleh sementara bukan angka; nilai baru hanya
+ * diteruskan lewat [onValid] bila berupa bilangan, jadi config di ViewModel
+ * selalu berisi nilai valid terakhir.
  */
 @Composable
 private fun BoundedNumberField(
     label: String,
-    value: Int,
-    range: IntRange,
+    value: Int?,
     enabled: Boolean,
     onValid: (Int) -> Unit,
     hint: String? = null,
     modifier: Modifier = Modifier,
 ) {
-    var text by remember(value) { mutableStateOf(value.toString()) }
-    val isInvalid = Bx5ScreenConfig.parseInRange(text, range) == null
+    var text by remember(value) { mutableStateOf(value?.toString() ?: "—") }
+    val parsed = Bx5ScreenConfig.parseInRange(text)
+    val isInvalid = value != null && parsed == null
 
     OutlinedTextField(
         value = text,
         onValueChange = { input ->
             val digits = input.filter { it.isDigit() }.take(5)
             text = digits
-            Bx5ScreenConfig.parseInRange(digits, range)?.let(onValid)
+            Bx5ScreenConfig.parseInRange(digits)?.let(onValid)
         },
         label = { Text(label) },
         singleLine = true,
         enabled = enabled,
         isError = isInvalid,
-        supportingText = {
-            val rangeText = "${range.first}–${range.last}" + (hint?.let { " $it" } ?: "")
-            Text(if (isInvalid) "$rangeText. Dipakai: $value" else rangeText)
+        supportingText = if (hint == null && !isInvalid) {
+            null
+        } else {
+            {
+                val message = if (isInvalid) {
+                    listOfNotNull(hint, "Dipakai: $value").joinToString(". ")
+                } else {
+                    hint.orEmpty()
+                }
+                Text(message)
+            }
         },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         modifier = modifier,
@@ -561,7 +601,9 @@ private fun QuickActionsSection(
                 ) {
                     if (isPinging) {
                         CircularProgressIndicator(
-                            modifier = Modifier.width(16.dp).height(16.dp),
+                            modifier = Modifier
+                                .width(16.dp)
+                                .height(16.dp),
                             strokeWidth = 2.dp,
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -596,14 +638,17 @@ private fun QuickActionsSection(
             Text(
                 text = when {
                     currentTarget != null &&
-                        pingTopAddress != null &&
-                        pingAddress != pingTopAddress ->
+                            pingTopAddress != null &&
+                            pingAddress != pingTopAddress ->
                         "PING saat ini ke $currentTarget. " +
-                            "Kartu paling atas yang menjawab adalah $pingTopLabel."
+                                "Kartu paling atas yang menjawab adalah $pingTopLabel."
+
                     currentTarget != null ->
                         "PING memakai kartu paling atas yang menjawab: $currentTarget."
+
                     pingTopLabel != null ->
                         "PING memakai kartu paling atas yang menjawab: $pingTopLabel."
+
                     else ->
                         "PING memakai kartu paling atas yang menjawab."
                 },
@@ -624,7 +669,9 @@ private fun QuickActionsSection(
             ) {
                 if (isPinging) {
                     CircularProgressIndicator(
-                        modifier = Modifier.width(16.dp).height(16.dp),
+                        modifier = Modifier
+                            .width(16.dp)
+                            .height(16.dp),
                         strokeWidth = 2.dp,
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -645,7 +692,9 @@ private fun QuickActionsSection(
             ) {
                 if (isPinging) {
                     CircularProgressIndicator(
-                        modifier = Modifier.width(16.dp).height(16.dp),
+                        modifier = Modifier
+                            .width(16.dp)
+                            .height(16.dp),
                         strokeWidth = 2.dp,
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -715,15 +764,16 @@ private fun BaudRateInfoBanner(
                 AdapterType.SIMPLE_TEXT -> {
                     Text(
                         text = "Simple Text protocol ke LED controller menggunakan " +
-                            "baud rate 2400 (standar OBU ↔ LED).",
+                                "baud rate 2400 (standar OBU ↔ LED).",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+
                 AdapterType.BX_5 -> {
                     Text(
                         text = "BX-5 protocol ke ONBON LED controller menggunakan " +
-                            "baud rate 57600 (TJBX → LED hardware).",
+                                "baud rate 57600 (TJBX → LED hardware).",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -735,8 +785,8 @@ private fun BaudRateInfoBanner(
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = "⚡ Baud rate saat ini ($currentBaudRate) berbeda dari " +
-                        "standar ${adapterType.defaultBaudRate}. " +
-                        "Pastikan controller display sudah di-set ke baud rate ini.",
+                            "standar ${adapterType.defaultBaudRate}. " +
+                            "Pastikan controller display sudah di-set ke baud rate ini.",
                     style = MaterialTheme.typography.bodySmall,
                     color = Color(0xFFFF9800),
                 )
@@ -751,7 +801,7 @@ private fun BaudRateInfoBanner(
             )
             Text(
                 text = "• Simple Text (OBU → LED): 2400\n" +
-                    "• BX-5 Binary (TJBX → ONBON): 57600",
+                        "• BX-5 Binary (TJBX → ONBON): 57600",
                 style = MaterialTheme.typography.bodySmall,
                 fontFamily = FontFamily.Monospace,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -784,7 +834,7 @@ private fun PingResultCard(
         Column(modifier = Modifier.padding(12.dp)) {
             val target = buildString {
                 if (pingResult.controllerAddress > 0) {
-                    append(" · alamat ${pingResult.controllerAddress}")
+                    append(" · request ${pingResult.controllerAddress}")
                 }
                 if (!btid.isNullOrBlank()) {
                     append(" · $btid")
@@ -807,11 +857,16 @@ private fun PingResultCard(
 
             if (pingResult.isConnected) {
                 if (pingResult.controllerAddress > 0) {
-                    InfoRow("Alamat", pingResult.controllerAddress.toString())
+                    InfoRow("Address Request", pingResult.controllerAddress.toString())
                 }
+
                 if (!btid.isNullOrBlank()) {
                     InfoRow("BTID", btidLabel(btid))
                 }
+                InfoRow(
+                    "Address Response",
+                    pingResult.responseAddress?.toString() ?: "—",
+                )
                 InfoRow("Type", pingResult.controllerType)
                 InfoRow("Firmware", pingResult.firmwareVersion)
                 InfoRow(
@@ -844,7 +899,7 @@ private fun PingResultCard(
                                 "Baud rate cocok: $appBaudRate"
                             } else {
                                 "Baud rate TIDAK cocok! " +
-                                    "Controller: ${pingResult.baudRate}, App: $appBaudRate"
+                                        "Controller: ${pingResult.baudRate}, App: $appBaudRate"
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = if (baudMatch) Color(0xFF4CAF50) else Color(0xFFF44336),

@@ -27,7 +27,7 @@ Default kartu:
 | 3 | `$100` | 64×16, color type 1 | Panel uji BX-5U1 |
 | 4 | `$100` | 96×16 | Samping, BTID sama dengan screen 3 |
 
-Ping yang berhasil menimpa width, height, dan color type bila masuk daftar: lebar kelipatan 16 dari 16 sampai 512, tinggi 16/32/48/64, warna 1/2/3. Angka di luar daftar dicatat di `pingNote` dan nilai lama tetap. Font default 14 (rentang UI 8–32). Speed 1–8, default 4. Alamat 1–65534.
+Ping yang berhasil menimpa width, height, dan color type bila masuk daftar: lebar kelipatan 16 dari 16 sampai 512, tinggi 16/32/48/64, warna 1/2/3. Angka di luar daftar dicatat di `pingNote` dan nilai lama tetap. Address Response terisi dari offset 11 dan tidak mengganti Address Request. Font (px) default 14. Speed dropdown 1–8, default 4. Address Request dan Font (px) adalah isian angka dengan hint, bukan batas yang menolak nilai. Dropdown Font memilih PT Sans Regular atau Bold, default Regular. Ping tidak mengubah ukuran maupun style. Selagi tersambung, style hanya bisa diganti pada screen yang menjawab, sama seperti BTID. Kiriman berikutnya memakai style itu.
 
 BTID boleh diganti selagi tersambung. Kiriman berikutnya memakai nilai baru. Hanya `$000`, `$100`, dan `$200` yang memilih bagian. String lain membuat screen itu terlewati.
 
@@ -43,7 +43,7 @@ flowchart LR
     H --> CRC["CRC-32 di ekor"]
 ```
 
-`Bx5BitmapRenderer` menggambar teks berwarna di atas latar hitam, rata tengah vertikal. Teks yang lebih lebar dari area dipotong menjadi beberapa page selebar area. `BxTextCaptionArea` menyimpan page itu.
+`Bx5BitmapRenderer` menggambar teks berwarna di atas latar hitam, dengan PT Sans Regular atau Bold sesuai pilihan kartu screen. Statis dan teks berjalan memakai satu baseline dari garis font yang sama, jadi tingginya sama dan ukuran font mengubah keduanya. Memusatkan tinta tiap string sendiri membuat label statis yang pendek, misalnya `1K|`, lebih rendah dari teks berjalan; teks berjalan sudah mengisi panel, sehingga mengubah ukuran font tampak hanya menggeser bagian statis. Keduanya baru kelihatan sama ketika ukuran font mengisi tinggi panel, misalnya 16 pada panel 16 baris. Anti-alias mati. Teks yang lebih lebar dari area dipotong menjadi beberapa page selebar area. `BxTextCaptionArea` menyimpan page itu. Lebar yang diukur mencakup tepi tinta huruf. Area statis lalu dibulatkan ke kelipatan 8 kolom, juga sesudah batang `|`, supaya area berjalan tidak menimpa huruf terakhir. Jarak antar huruf, pada statis maupun teks berjalan, adalah 1 kolom mati. Spasi antar kata tetap memakai lebar spasi font. Sisa pembulatan dibagi ke kiri teks statis, sebelum batang, dan sesudah batang, pada Regular dan Bold, tanpa bergantung pada jumlah huruf. Simbol `|` sendiri 1 kolom mati di kiri lalu 2 kolom menyala, tanpa celah wajib di kanannya.
 
 ### Header program, 23 byte
 
@@ -125,4 +125,4 @@ Tidak dibalik. Dua byte per piksel, little-endian: `RRRRR GGGGGG BBBBB` dengan R
 
 ## Yang tidak ikut dari XML
 
-[TJBX.txt](referensi/konfigurasi/TJBX.txt) menyimpan `DeviceType` Base64 per screen (`UgU=` = `52 05`). Header kirim PoC memakai `55 02` untuk semua alamat, karena panel yang menjawab adalah BX-5U1. Width, height, font, dan speed XML adalah nilai awal kartu 1, 2, dan 4. Setelah Ping, width, height, dan color type boleh terganti. Font tidak disamakan ke 12 px.
+[TJBX.txt](referensi/konfigurasi/TJBX.txt) menyimpan `DeviceType` Base64 per screen (`UgU=` = `52 05`). Header kirim PoC memakai `55 02` untuk semua alamat, karena panel yang menjawab adalah BX-5U1. Width, height, font, dan speed XML adalah nilai awal kartu 1, 2, dan 4. Setelah Ping, width, height, dan color type boleh terganti. Ukuran font tidak disamakan ke 12 px. Face caption adalah PT Sans Regular atau Bold yang dibundel, dipilih per kartu screen, bukan Tahoma di XML.
